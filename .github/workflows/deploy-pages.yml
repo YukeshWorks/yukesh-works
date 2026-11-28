@@ -20,6 +20,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -31,10 +32,13 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Lint
         run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
 
       - name: Run unit tests
         run: npm test
@@ -68,3 +72,19 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+
+      # Health check: fail the run (and alert by email) if the live site is not serving
+      # the new build. Retries with backoff while the Pages CDN propagates.
+      - name: Smoke test deployed site
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for delay in 5 10 20 40 60; do
+            sleep "$delay"
+            if curl -fsSL --max-time 15 "$PAGE_URL" | grep -q '<div id="root">' \
+              && curl -fsS -o /dev/null --max-time 15 "${PAGE_URL}services/"; then
+              echo "Site is healthy: $PAGE_URL"; exit 0
+            fi
+            echo "Not healthy yet, retrying in a moment..."
+          done
+          echo "::error::Deployed site failed its health check: $PAGE_URL"; exit 1
