@@ -157,6 +157,16 @@ const HomePage = () => {
               <span className="services-cta-bubble" aria-hidden="true">NEW · Tap to explore</span>
               <Link to="/services" className="services-cta-link px-5 py-2.5 rounded-2xl glass text-xs font-heading uppercase tracking-[0.2em] text-primary border-2 border-primary/70 inline-flex items-center justify-center">Digital Services</Link>
             </div>
+            <a
+              href="https://yukeshworks.github.io/bio-pulse/"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="BioPulse: daily biotech news and a compound explorer"
+              className="px-5 py-2.5 rounded-2xl glass text-xs font-heading uppercase tracking-[0.2em] hover:bg-primary/10 hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-foreground/30 inline-flex items-center justify-center gap-2"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" aria-hidden="true" />
+              BioPulse
+            </a>
           </div>
 
           <div

@@ -1,4 +1,7 @@
-import { CalendarClock, Github, Images, Instagram, ShieldCheck, Sparkles, Upload, type LucideIcon } from "lucide-react";
+import { CalendarClock, FlaskConical, Github, Globe, Images, Instagram, Leaf, Newspaper, ShieldCheck, Sparkles, Upload, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import BioPulseLive from "./BioPulseLive";
+import { BIOPULSE_URL } from "@/lib/biopulse";
 
 /*
  * Ideas: things Yukesh is building. Add a new idea by adding an entry to IDEAS.
@@ -16,9 +19,38 @@ type Idea = {
   highlights: string[];
   stack: string[];
   links: { label: string; href: string; icon: LucideIcon }[];
+  /** Optional live content shown under the summary (e.g. BioPulse's daily briefing). */
+  extra?: ReactNode;
 };
 
 const IDEAS: Idea[] = [
+  {
+    id: "biopulse",
+    icon: FlaskConical,
+    title: "BioPulse",
+    tagline: "Biotech in one sentence a day, and which living things make any compound.",
+    status: "Live · updates daily",
+    accent: "45, 212, 191",
+    summary:
+      "A free science site that runs itself. Every morning at 7:00 IST it reads PubMed, Europe PMC, bioRxiv, ClinicalTrials.gov and the FDA/EMA, checks every record, and publishes one evidence-labelled sentence about the day in biotech. Its compound explorer shows which plants, animals and microbes contain a molecule, with photos, legal status and safe research links.",
+    extra: <BioPulseLive />,
+    steps: [
+      { icon: Newspaper, title: "Collects the day's science", text: "Papers, preprints, trials and regulator news from official free sources." },
+      { icon: ShieldCheck, title: "Checks and labels it", text: "Real links, real dates, no duplicates. Preprints and patents are never passed off as proven." },
+      { icon: Leaf, title: "Explains it simply", text: "One plain sentence, top stories, and a compound explorer anyone can use." },
+    ],
+    highlights: [
+      "Updates itself daily with GitHub Actions, free to run",
+      "Never invents a headline; empty days say so",
+      "Hides suppliers and methods for controlled or dangerous substances",
+      "Over 150 automated tests, works on any phone",
+    ],
+    stack: ["React", "TypeScript", "GitHub Actions", "PubChem · Wikidata"],
+    links: [
+      { label: "Open BioPulse", href: BIOPULSE_URL, icon: Globe },
+      { label: "See the code", href: "https://github.com/YukeshWorks/bio-pulse", icon: Github },
+    ],
+  },
   {
     id: "instagram-auto-poster",
     icon: Instagram,
@@ -87,6 +119,8 @@ const IdeaCard = ({ idea, index }: { idea: Idea; index: number }) => {
       </header>
 
       <p className="relative mt-5 max-w-[65ch] text-[15px] leading-relaxed text-white/75">{idea.summary}</p>
+
+      {idea.extra && <div className="relative mt-6">{idea.extra}</div>}
 
       <ol className="relative mt-6 grid gap-3 sm:grid-cols-3">
         {idea.steps.map((s, i) => {
