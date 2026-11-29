@@ -23,7 +23,7 @@ export const buildCsp = (supabaseUrl?: string) => {
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https://cdn.pixabay.com",
-    ["connect-src 'self'", ...supabase].join(" "),
+    ["connect-src 'self' https://yukeshworks.github.io", ...supabase].join(" "),
     "worker-src 'self' blob:",
     "frame-src 'self'",
     "object-src 'none'",
