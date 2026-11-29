@@ -19,7 +19,7 @@ const LoadingScreen = ({ onLoadComplete }: LoadingScreenProps) => {
   useEffect(() => {
     let cancelled = false;
     let loaded = 0;
-    let completionTimer: ReturnType<typeof setTimeout> | undefined;
+    let completionTimer: number | undefined;
 
     const isMobile = window.innerWidth < 768;
     const priorityBg = isMobile ? mobileBg : homeBg;

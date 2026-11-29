@@ -128,7 +128,7 @@ export function useChessNet(cb: NetCallbacks) {
         if (m.game === x.game) doRematch();
         break;
       case "emote":
-        cbRef.current.onEmote(m.e.slice(0, 4), false);
+        cbRef.current.onEmote(m.e, false);
         break;
     }
   };

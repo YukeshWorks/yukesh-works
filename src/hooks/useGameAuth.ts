@@ -29,7 +29,8 @@ export const useGameAuth = () => {
   const signInWithGoogle = useCallback(async () => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin },
+      // Include the base path so GitHub Pages (/yukesh-works/) returns to the app, not a 404.
+      options: { redirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href },
     });
     if (error) throw error;
   }, []);

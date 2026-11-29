@@ -16,7 +16,8 @@ const ThemeToggle = ({ onThemeChange }: { onThemeChange?: (t: Theme) => void }) 
 
   // Read initial theme from localStorage
   useEffect(() => {
-    const saved = localStorage.getItem("portfolio-theme") as Theme;
+    let saved: Theme | null = null;
+    try { saved = localStorage.getItem("portfolio-theme") as Theme | null; } catch { /* storage blocked */ }
     if (saved && themes.find(t => t.id === saved)) { setCurrent(saved); apply(saved); }
   }, []);
 
@@ -41,7 +42,7 @@ const ThemeToggle = ({ onThemeChange }: { onThemeChange?: (t: Theme) => void }) 
   const cycle = () => {
     setAnim(true);
     const next = themes[(themes.findIndex(t => t.id === current) + 1) % themes.length].id;
-    setTimeout(() => { setCurrent(next); localStorage.setItem("portfolio-theme", next); apply(next); trackTheme(next); setTimeout(() => setAnim(false), 400); }, 200);
+    setTimeout(() => { setCurrent(next); try { localStorage.setItem("portfolio-theme", next); } catch { /* storage blocked */ } apply(next); trackTheme(next); setTimeout(() => setAnim(false), 400); }, 200);
   };
 
   const data = themes.find(t => t.id === current)!;

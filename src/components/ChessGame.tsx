@@ -9,7 +9,7 @@ import {
 import { ChessDefs, PieceSvg } from "./chessPieces";
 import { PIECE_SETS, PieceSetContext, type PieceSet } from "./chessPieceSet";
 import { useChessNet } from "./useChessNet";
-import { isRoomId } from "@/lib/chessNet";
+import { ALLOWED_EMOTES, isRoomId } from "@/lib/chessNet";
 import { unlock } from "@/lib/siteEvents";
 
 /*
@@ -26,7 +26,7 @@ import { unlock } from "@/lib/siteEvents";
 
 type Snapshot = { state: State; move: Move | null; san: string; key: string };
 type Mode = "ai" | "local" | "online";
-const EMOTES = ["👍", "😂", "😮", "🔥", "👑", "🤝"];
+const EMOTES = ALLOWED_EMOTES;
 type Ghost = { key: string; piece: Piece; v: number; delay: number; fade?: boolean };
 type Spark = { x: number; y: number; vx: number; vy: number; life: number; decay: number; size: number; rot: number; vr: number; color: string; kind: "shard" | "spark" | "ring" | "dust"; g: number };
 type SoundKind = "move" | "capture" | "castle" | "check" | "promote" | "win" | "lose" | "draw" | "select" | "whoosh" | "thud"

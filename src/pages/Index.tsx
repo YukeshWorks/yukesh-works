@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import Navbar from "@/components/Navbar";
 import BlinkAppPage from "@/components/BlinkAppPage";
 import HomePage from "@/components/HomePage";
@@ -207,7 +208,8 @@ const Index = () => {
       root.classList.add(activeTab === "info" ? "theme-red" : "theme-dark");
     } else if (prevThemeRef.current) {
       // Restore user's saved theme (or default blue) when back to home
-      const savedTheme = localStorage.getItem("portfolio-theme") || "blue";
+      let savedTheme = "blue";
+      try { savedTheme = localStorage.getItem("portfolio-theme") || "blue"; } catch { /* storage blocked */ }
       root.classList.remove("theme-blue", "theme-red", "theme-dark");
       root.classList.add(`theme-${savedTheme}`);
       prevThemeRef.current = null;
@@ -351,9 +353,11 @@ const Index = () => {
       )}
       <div className="page-container" style={{ perspective: '1500px' }}>
         <div className={getTransitionClasses()}>
-          <Suspense fallback={<div className="min-h-screen" />}>
-            {renderPage()}
-          </Suspense>
+          <ErrorBoundary key={activeTab}>
+            <Suspense fallback={<div className="min-h-screen" />}>
+              {renderPage()}
+            </Suspense>
+          </ErrorBoundary>
         </div>
       </div>
 

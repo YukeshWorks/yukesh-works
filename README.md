@@ -37,10 +37,27 @@ npm run dev
 Checks:
 
 ```sh
+npm ci            # exact install from package-lock.json (npm is the only package manager)
 npm run lint
+npm run typecheck
 npm test
 npm run build
 ```
+
+## Production hardening
+
+| Area | What is in place |
+| --- | --- |
+| Security headers | `vercel.json`: HSTS, `nosniff`, `X-Frame-Options`/`frame-ancestors`, Referrer-Policy, Permissions-Policy |
+| XSS / CSP | Build-time `Content-Security-Policy` meta tag (see `buildCsp` in `vite.config.ts`); works on GitHub Pages too. Update it when adding a new external host |
+| Untrusted input | Online chess messages are shape-checked (`parseNetMsg`) and rate-limited per sender before reaching the game |
+| Database | RLS on `game_scores`, plus CHECK constraints and an `UPDATE ... WITH CHECK` policy (migration `20261128000000`) |
+| Caching | Hashed `/assets/*` served `immutable` for a year; `index.html` always revalidated; stale chunks after a deploy trigger one reload |
+| Failure isolation | Error boundaries around the app and each section, so one broken game doesn't blank the site |
+| Dependencies | One lockfile; CI uses `npm ci` and fails on high-severity production advisories |
+| Health check | The GitHub Pages workflow smoke-tests the live site after each deploy, retrying with backoff |
+
+Known follow-ups: `react-router-dom` 6 has moderate advisories (SSR hydration and user-controlled `<Link>` targets, neither used here) fixed only in v7; Vite 5/Vitest 3 have dev-server-only advisories fixed in their next majors.
 
 ## Environment and Supabase
 
