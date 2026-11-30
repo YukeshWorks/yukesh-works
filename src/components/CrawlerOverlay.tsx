@@ -100,16 +100,16 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
 
     const targets = harvest(W, H, rootRef.current);
     let chips: Chip[] = [];
-    const eat = (t: Target) => {
+    const eat = (t: Target, accent: string) => {
       t.done = true;
       d.fillRect(t.x - 2, t.y - 2, t.w + 4, t.h + 4);
       mark(t.x, t.y, t.x + t.w, t.y + t.h);
       if (t.block) {
         // Rip blocks into shards.
         const n = Math.min(8, 2 + Math.floor((t.w * t.h) / 4000));
-        for (let i = 0; i < n; i++) chips.push({ x: t.x + rand(0, t.w), y: t.y + rand(0, t.h), vx: rand(-260, 260), vy: rand(-300, 60), a: 0, va: rand(-6, 6), w: rand(10, Math.min(70, t.w)), h: rand(8, Math.min(50, t.h)), t: "", color: Math.random() < 0.5 ? BODY : LEG, font: "", life: 4 });
+        for (let i = 0; i < n; i++) chips.push({ x: t.x + rand(0, t.w), y: t.y + rand(0, t.h), vx: rand(-260, 260), vy: rand(-300, 60), a: 0, va: rand(-6, 6), w: rand(10, Math.min(70, t.w)), h: rand(8, Math.min(50, t.h)), t: "", color: accent, font: "", life: 4 });
       } else if (Math.random() < 0.6) {
-        chips.push({ x: t.x + t.w / 2, y: t.y + t.h / 2, vx: rand(-220, 220), vy: rand(-320, 40), a: 0, va: rand(-5, 5), w: t.w, h: t.h, t: t.t, color: t.color, font: t.font, life: 4 });
+        chips.push({ x: t.x + t.w / 2, y: t.y + t.h / 2, vx: rand(-220, 220), vy: rand(-320, 40), a: 0, va: rand(-5, 5), w: t.w, h: t.h, t: t.t, color: accent, font: t.font, life: 4 });
       }
     };
 
@@ -117,17 +117,19 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
     const desktop = W >= 900;
     const SEG = desktop ? 34 : 26, gap = 19 * scale, reach = 150 * scale, mouth = 46 * scale;
     const PALETTES = [
-      { body: BODY, leg: LEG, glow: GLOW },
-      { body: "#f6f23c", leg: "#5b6cff", glow: "#7d8bff" },
-      { body: "#9ff8ff", leg: "#ff4f7a", glow: "#ff7aa0" },
+      { body: BODY, leg: LEG, glow: GLOW, accent: "#f4ff3a" },
+      { body: "#ffd8cc", leg: "#ff3a1e", glow: "#ff2a10", accent: "#ff2d20" },
+      { body: "#a6ff1e", leg: "#5cc8e0", glow: "#38d0ff", accent: "#ff1f66" },
     ];
-    type Creature = { head: { x: number; y: number; a: number }; spine: V[]; feet: { p: V; from: V; to: V; t: number }[]; pal: typeof PALETTES[number]; goal: V; phase: number };
+    type Kind = "centipede" | "spider" | "beetle";
+    const KINDS: Kind[] = ["centipede", "spider", "beetle"];
+    type Creature = { kind: Kind; head: { x: number; y: number; a: number }; spine: V[]; feet: { p: V; from: V; to: V; t: number }[]; pal: typeof PALETTES[number]; goal: V; phase: number };
     const starts = [{ x: -60, y: H * 0.35, a: 0 }, { x: W + 60, y: H * 0.7, a: Math.PI }, { x: W * 0.5, y: H + 60, a: -Math.PI / 2 }];
     const creatures: Creature[] = starts.slice(0, desktop ? 3 : 1).map((h, n) => ({
       head: { ...h },
       spine: Array.from({ length: SEG }, (_, i) => ({ x: h.x - Math.cos(h.a) * i * gap, y: h.y - Math.sin(h.a) * i * gap })),
       feet: Array.from({ length: SEG * 2 }, () => ({ p: { x: h.x, y: h.y }, from: { x: h.x, y: h.y }, to: { x: h.x, y: h.y }, t: 1 })),
-      pal: PALETTES[n], goal: { x: W / 2, y: H / 2 }, phase: n * 2.1,
+      kind: KINDS[n], pal: PALETTES[n], goal: { x: W / 2, y: H / 2 }, phase: n * 2.1,
     }));
     const pointer = { x: 0, y: 0, at: -1e9 };
 
@@ -136,6 +138,84 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       if (fill) { ctx.fillStyle = fill; ctx.fillRect(-w / 2, -h / 2, w, h); }
       ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.strokeRect(-w / 2, -h / 2, w, h); ctx.restore();
     };
+    // Foot planting: a foot stays put until its ideal spot drifts too far, then swings forward smoothly.
+    const ease = (t: number) => t * t * (3 - 2 * t);
+    const stepFoot = (c: Creature, i: number, root: V, ang: number, len: number, dt: number, rate = 8) => {
+      const f = c.feet[i], head = c.head;
+      const ideal = { x: root.x + Math.cos(ang) * len, y: root.y + Math.sin(ang) * len };
+      if (f.t >= 1 && Math.hypot(ideal.x - f.p.x, ideal.y - f.p.y) > len * 0.45) {
+        f.from = { ...f.p }; f.to = { x: ideal.x + Math.cos(head.a) * len * 0.35, y: ideal.y + Math.sin(head.a) * len * 0.35 }; f.t = 0;
+      }
+      if (f.t < 1) { f.t = Math.min(1, f.t + dt * rate); const e = ease(f.t); f.p = { x: f.from.x + (f.to.x - f.from.x) * e, y: f.from.y + (f.to.y - f.from.y) * e }; }
+      return f.p;
+    };
+    const dot = (q: V, r: number) => { ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 7); ctx.fill(); };
+
+    // Spider: fuzzy dashed red legs, two tiny square body plates, slow-turning ghost squares.
+    const drawSpider = (c: Creature, dt: number) => {
+      const { head, pal } = c, len = 100 * scale;
+      ctx.save(); ctx.shadowBlur = 0;
+      for (let n = 0; n < 4; n++) {
+        const r = (70 + n * 12) * scale, ga = head.a + time * (0.25 + n * 0.08) + n * 1.3;
+        ctx.globalAlpha = (1 - fade) * 0.22; ctx.fillStyle = "rgba(30,6,10,0.5)"; ctx.strokeStyle = "#d8c8cc"; ctx.lineWidth = 1;
+        ctx.save(); ctx.translate(head.x + Math.cos(ga) * 34 * scale, head.y + Math.sin(ga) * 34 * scale); ctx.rotate(ga);
+        ctx.fillRect(-r / 2, -r / 2, r, r); ctx.strokeRect(-r / 2, -r / 2, r, r); ctx.restore();
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1 - fade;
+      for (let i = 0; i < 8; i++) {
+        const side = i < 4 ? -1 : 1, k = (i % 4) / 3;
+        const ang = head.a + side * (0.45 + k * 2.15);
+        const root = { x: head.x + Math.cos(ang) * 8 * scale, y: head.y + Math.sin(ang) * 8 * scale };
+        const foot = stepFoot(c, i, root, ang, len * (0.85 + Math.sin(k * 3) * 0.15), dt, 10);
+        const dx = foot.x - root.x, dy = foot.y - root.y, bend = side * (k < 0.5 ? 1 : -1);
+        const knee = { x: root.x + dx * 0.5 - dy * 0.45 * bend, y: root.y + dy * 0.5 + dx * 0.45 * bend };
+        ctx.setLineDash([4 * scale, 3 * scale]); ctx.strokeStyle = pal.leg;
+        [0, 1.6, -1.6].forEach((o, j) => {
+          ctx.globalAlpha = (1 - fade) * (j ? 0.45 : 0.95); ctx.lineWidth = (j ? 1.2 : 2.2) * scale;
+          ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.quadraticCurveTo(knee.x + o * scale, knee.y - o * scale, foot.x, foot.y); ctx.stroke();
+        });
+        ctx.setLineDash([]); ctx.globalAlpha = 1 - fade; ctx.fillStyle = "#ffb8a0"; dot(foot, 1.8 * scale);
+      }
+      const ca = Math.cos(head.a), sa = Math.sin(head.a);
+      box(head.x - ca * 9 * scale, head.y - sa * 9 * scale, head.a + 0.785, 17 * scale, 17 * scale, pal.body, "rgba(60,8,8,0.8)");
+      box(head.x + ca * 9 * scale, head.y + sa * 9 * scale, head.a + 0.785, 13 * scale, 13 * scale, pal.body, "rgba(60,8,8,0.8)");
+      box(head.x - ca * 9 * scale, head.y - sa * 9 * scale, head.a + 0.785, 7 * scale, 7 * scale, pal.leg, pal.leg);
+      ctx.fillStyle = "#ff2d20"; dot({ x: head.x + ca * 9 * scale, y: head.y + sa * 9 * scale }, 2.6 * scale);
+    };
+
+    // Beetle: chunky grid-panel body with lime lights, long cyan legs with knee rings.
+    const drawBeetle = (c: Creature, dt: number) => {
+      const { head, pal } = c, len = 120 * scale, ca = Math.cos(head.a), sa = Math.sin(head.a);
+      const bw = 70 * scale, bh = 48 * scale;
+      for (let i = 0; i < 12; i++) {
+        const side = i < 6 ? -1 : 1, k = (i % 6) / 5;
+        const ang = head.a + side * (0.55 + k * 2.0);
+        const along = (0.5 - k) * bw * 0.8, out = side * bh * 0.45;
+        const root = { x: head.x + ca * along - sa * out, y: head.y + sa * along + ca * out };
+        const foot = stepFoot(c, i, root, ang, len * (0.8 + (i % 2) * 0.3), dt, 7);
+        const dx = foot.x - root.x, dy = foot.y - root.y;
+        const knee = { x: root.x + dx * 0.4 - dy * 0.3 * side, y: root.y + dy * 0.4 + dx * 0.3 * side };
+        const ankle = { x: root.x + dx * 0.78 - dy * 0.08 * side, y: root.y + dy * 0.78 + dx * 0.08 * side };
+        ctx.strokeStyle = pal.leg; ctx.lineWidth = Math.max(1, 1.3 * scale);
+        ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.lineTo(knee.x, knee.y); ctx.lineTo(ankle.x, ankle.y); ctx.lineTo(foot.x, foot.y); ctx.stroke();
+        ctx.fillStyle = "#d8f6ff"; [knee, ankle, foot].forEach(q => dot(q, 2 * scale));
+        ctx.globalAlpha = (1 - fade) * 0.4; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(knee.x, knee.y, 10 * scale, 0, 7); ctx.stroke(); ctx.globalAlpha = 1 - fade;
+      }
+      ctx.save(); ctx.translate(head.x, head.y); ctx.rotate(head.a);
+      ctx.fillStyle = "rgba(6,8,4,0.92)"; ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+      ctx.strokeStyle = "#5cc8e0"; ctx.lineWidth = 1.2; ctx.strokeRect(-bw / 2 - 4, -bh / 2 - 4, bw + 8, bh + 8);
+      // Grid panels.
+      const cells: [number, number, number, number, string][] = [
+        [-0.5, -0.5, 0.42, 0.5, pal.body], [-0.08, -0.5, 0.3, 0.5, "#0f1a06"], [-0.5, 0, 0.25, 0.5, "#0f1a06"],
+        [-0.25, 0, 0.47, 0.5, pal.body], [0.22, -0.5, 0.28, 1, "#1a0a14"],
+      ];
+      cells.forEach(([x, y, w, h, col]) => { ctx.fillStyle = col; ctx.fillRect(x * bw, y * bh, w * bw, h * bh); ctx.strokeStyle = "#2a3a10"; ctx.lineWidth = 1.5; ctx.strokeRect(x * bw, y * bh, w * bw, h * bh); });
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+      ctx.fillStyle = pal.body; for (let j = 0; j < 4; j++) dot({ x: bw * 0.36, y: (-0.36 + j * 0.24) * bh }, 3.2 * scale);
+      ctx.restore();
+    };
+
     const leg = (c: Creature, i: number, root: V, ang: number, len: number, side: number, dt: number) => {
       const f = c.feet[i], head = c.head;
       const ideal = { x: root.x + Math.cos(ang) * len, y: root.y + Math.sin(ang) * len };
@@ -196,11 +276,12 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
         const head = c.head;
         c.goal = following && n === 0 ? pointer : pickGoal(c);
         const want = Math.atan2(c.goal.y - head.y, c.goal.x - head.x);
-        head.a += Math.atan2(Math.sin(want - head.a), Math.cos(want - head.a)) * Math.min(1, dt * 5);
-        head.x += Math.cos(head.a) * speed * dt * (over ? 3 : 1); head.y += Math.sin(head.a) * speed * dt * (over ? 3 : 1);
+        head.a += Math.atan2(Math.sin(want - head.a), Math.cos(want - head.a)) * Math.min(1, dt * 3.5);
+        const sp = speed * (c.kind === "spider" ? 1.15 : c.kind === "beetle" ? 0.85 : 1) * (over ? 3 : 1);
+        head.x += Math.cos(head.a) * sp * dt; head.y += Math.sin(head.a) * sp * dt;
         if (!calm && !over) {
           bite(head.x + Math.cos(head.a) * 10, head.y + Math.sin(head.a) * 10, mouth);
-          for (const t of targets) if (!t.done && Math.hypot(t.x + t.w / 2 - head.x, t.y + t.h / 2 - head.y) < mouth + Math.min(t.w, t.h) / 2 + 8) { eat(t); shake = Math.min(6, shake + (t.block ? 4 : 0.6)); }
+          for (const t of targets) if (!t.done && Math.hypot(t.x + t.w / 2 - head.x, t.y + t.h / 2 - head.y) < mouth + Math.min(t.w, t.h) / 2 + 8) { eat(t, c.pal.accent); shake = Math.min(6, shake + (t.block ? 4 : 0.6)); }
         }
       });
       if (!over && (left / eaten.length < 0.015 || (now - startAt) / 1000 > MAX_TIME || calm)) { over = true; d.fillRect(0, 0, W, H); setDestroyed(true); }
@@ -228,7 +309,12 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       for (const c of chips) {
         c.vy += 700 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.va * dt;
         ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a);
-        if (c.t) { ctx.font = c.font; ctx.fillStyle = c.color; ctx.textBaseline = "middle"; ctx.fillText(c.t, -c.w / 2, 0); }
+        if (c.t) {
+          // Torn word in an outlined tag, like the reference.
+          ctx.fillStyle = "rgba(4,3,10,0.85)"; ctx.fillRect(-c.w / 2 - 4, -c.h / 2 - 2, c.w + 8, c.h + 4);
+          ctx.strokeStyle = c.color; ctx.lineWidth = 1; ctx.strokeRect(-c.w / 2 - 4, -c.h / 2 - 2, c.w + 8, c.h + 4);
+          ctx.font = c.font; ctx.fillStyle = c.color; ctx.textBaseline = "middle"; ctx.fillText(c.t, -c.w / 2, 0);
+        }
         else { ctx.fillStyle = "rgba(10,12,4,0.9)"; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); ctx.strokeStyle = c.color; ctx.lineWidth = 1.2; ctx.strokeRect(-c.w / 2, -c.h / 2, c.w, c.h); }
         ctx.restore();
       }
@@ -237,7 +323,12 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       for (const c of creatures) {
         const { head, spine, pal } = c;
         ctx.globalAlpha = 1 - fade;
+        // Highlight bars on the words it is about to eat.
+        if (!over) for (const t of targets) if (!t.done && !t.block && Math.hypot(t.x + t.w / 2 - head.x, t.y + t.h / 2 - head.y) < mouth * 2.3) {
+          ctx.fillStyle = pal.accent; ctx.globalAlpha = (1 - fade) * 0.9; ctx.fillRect(t.x - 1, t.y + t.h * 0.1, t.w + 2, t.h * 0.8); ctx.globalAlpha = 1 - fade;
+        }
         ctx.shadowColor = pal.glow; ctx.shadowBlur = desktop ? 6 : 5; ctx.lineCap = "round";
+        if (c.kind !== "centipede") { ctx.shadowColor = pal.glow; ctx.shadowBlur = 8; if (c.kind === "spider") drawSpider(c, dt); else drawBeetle(c, dt); continue; }
         spine[0] = { x: head.x, y: head.y };
         for (let i = 1; i < SEG; i++) {
           const p = spine[i - 1], q = spine[i], a = Math.atan2(q.y - p.y, q.x - p.x);
