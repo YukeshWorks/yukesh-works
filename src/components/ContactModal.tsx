@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { X, Mail, Send } from "lucide-react";
+import { X, Mail, Send, Check } from "lucide-react";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const reduceMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 interface ContactModalProps {
   isOpen: boolean;
@@ -9,8 +12,29 @@ interface ContactModalProps {
 const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
   const [formData, setFormData] = useState({ name: "", email: "", message: "" });
   const [status, setStatus] = useState<"idle" | "opening">("idle");
+  const [dodge, setDodge] = useState(0); // -1 left, 0 centre, 1 right
+  const [dodges, setDodges] = useState(0);
 
   if (!isOpen) return null;
+
+  const nameOk = formData.name.trim().length > 0;
+  const emailOk = EMAIL_RE.test(formData.email.trim());
+  const msgOk = formData.message.trim().length >= 5;
+  const valid = nameOk && emailOk && msgOk;
+  const offset = valid ? 0 : dodge;
+
+  // Runaway button: while the form is incomplete, it slides away from the pointer.
+  const runAway = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (valid || reduceMotion() || e.pointerType === "touch") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const fromLeft = e.clientX < r.left + r.width / 2;
+    setDodge(d => (d === 0 ? (fromLeft ? 1 : -1) : -d));
+    setDodges(n => n + 1);
+  };
+  const hint = valid ? "Ready to go — it's stopped running."
+    : dodges > 0 ? "Fill all three fields and it'll stop running away."
+    : "Complete the form to send.";
+  const tick = (ok: boolean) => ok ? <Check aria-hidden className="w-4 h-4 text-primary absolute right-3 top-1/2 -translate-y-1/2" /> : null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,19 +71,24 @@ const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="contact-name" className="text-xs font-medium text-muted-foreground mb-1.5 block">Name</label>
-              <input id="contact-name" type="text" required maxLength={120} value={formData.name} onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))} className="w-full px-4 py-2.5 rounded-lg glass bg-background/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200" placeholder="Your name" />
+              <div className="relative"><input id="contact-name" type="text" required maxLength={120} value={formData.name} onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))} className="w-full pl-4 pr-9 py-2.5 rounded-lg glass bg-background/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200" placeholder="Your name" />{tick(nameOk)}</div>
             </div>
             <div>
               <label htmlFor="contact-email" className="text-xs font-medium text-muted-foreground mb-1.5 block">Email</label>
-              <input id="contact-email" type="email" required maxLength={254} value={formData.email} onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))} className="w-full px-4 py-2.5 rounded-lg glass bg-background/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200" placeholder="your@email.com" />
+              <div className="relative"><input id="contact-email" type="email" required maxLength={254} value={formData.email} onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))} className="w-full pl-4 pr-9 py-2.5 rounded-lg glass bg-background/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200" placeholder="your@email.com" />{tick(emailOk)}</div>
             </div>
             <div>
               <label htmlFor="contact-message" className="text-xs font-medium text-muted-foreground mb-1.5 block">Message</label>
-              <textarea id="contact-message" required minLength={5} maxLength={5000} rows={4} value={formData.message} onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))} className="w-full px-4 py-2.5 rounded-lg glass bg-background/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 resize-none" placeholder="What would you like to say?" />
+              <div className="relative"><textarea id="contact-message" required minLength={5} maxLength={5000} rows={4} value={formData.message} onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))} className="w-full pl-4 pr-9 py-2.5 rounded-lg glass bg-background/50 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-200 resize-none" placeholder="What would you like to say?" />{msgOk ? <Check aria-hidden className="w-4 h-4 text-primary absolute right-3 top-3" /> : null}</div>
             </div>
-            <button type="submit" className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium flex items-center justify-center gap-2 hover:opacity-90 transition-all duration-200">
-              <Send className="w-4 h-4" /> Open email app
-            </button>
+            <div className="relative h-11 rounded-xl bg-background/40 border border-border/40 overflow-hidden">
+              <button type="submit" onPointerEnter={runAway}
+                style={{ transform: `translateX(${offset * 70}%) rotate(${offset * -4}deg)`, transition: "transform 420ms cubic-bezier(.34,1.56,.64,1), opacity 200ms" }}
+                className={`absolute inset-y-1 left-1/2 -ml-[22%] w-[44%] rounded-lg text-sm font-medium flex items-center justify-center gap-2 ${valid ? "bg-primary text-primary-foreground shadow-[0_0_18px_hsl(var(--primary)/0.45)]" : "bg-secondary text-muted-foreground"}`}>
+                <Send className="w-4 h-4" /> Send
+              </button>
+            </div>
+            <p aria-live="polite" className="text-[11px] text-center text-muted-foreground -mt-1">{hint}</p>
           </form>
         )}
 
