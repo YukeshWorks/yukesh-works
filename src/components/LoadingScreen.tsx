@@ -1,7 +1,11 @@
 import { useState, useEffect } from "react";
+import homeBg from "@/assets/home-bg.jpg";
+import mobileBg from "@/assets/mobile-bg.jpg";
 import profileImg from "@/assets/profile.jpg";
 import loadingSpy from "@/assets/loading-spy.gif";
 import navLogo from "@/assets/nav-logo.gif";
+import desktopBgVideo from "@/assets/desktop-bg-video.mp4";
+import mobileBgVideo from "@/assets/mobile-bg-video.mp4";
 
 interface LoadingScreenProps {
   onLoadComplete: () => void;
@@ -17,9 +21,11 @@ const LoadingScreen = ({ onLoadComplete }: LoadingScreenProps) => {
     let loaded = 0;
     let completionTimer: number | undefined;
 
-    // The home background is drawn in code now, so only images and fonts need loading.
-    const imageSources = [profileImg, navLogo];
-    const total = imageSources.length + 1;
+    const isMobile = window.innerWidth < 768;
+    const priorityBg = isMobile ? mobileBg : homeBg;
+    const priorityVideo = isMobile ? mobileBgVideo : desktopBgVideo;
+    const imageSources = [priorityBg, profileImg, navLogo];
+    const total = imageSources.length + 2;
 
     const tick = () => {
       loaded = Math.min(total, loaded + 1);
@@ -34,9 +40,33 @@ const LoadingScreen = ({ onLoadComplete }: LoadingScreenProps) => {
       image.src = src;
     });
 
+    const loadVideoMetadata = (src: string) => new Promise<void>((resolve) => {
+      const video = document.createElement("video");
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        video.onloadedmetadata = null;
+        video.onerror = null;
+        video.removeAttribute("src");
+        video.load();
+        tick();
+        resolve();
+      };
+      const timeout = window.setTimeout(done, 2500);
+      video.preload = "metadata";
+      video.muted = true;
+      video.onloadedmetadata = done;
+      video.onerror = done;
+      video.src = src;
+      video.load();
+    });
+
     const run = async () => {
       await Promise.all([
         ...imageSources.map(loadImage),
+        loadVideoMetadata(priorityVideo),
         Promise.resolve(document.fonts?.ready).then(() => tick()).catch(() => tick()),
       ]);
       if (cancelled) return;

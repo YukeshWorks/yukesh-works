@@ -4,7 +4,7 @@ import { Linkedin, Instagram, Mail, MessageCircle, Sparkles, Triangle, Circle } 
 import offlineCloud from "@/assets/offline-cloud.gif";
 import PortfolioModal from "./PortfolioModal";
 import ContactModal from "./ContactModal";
-import HeroShaderBackground from "./HeroShaderBackground";
+import VideoBackground from "./VideoBackground";
 import AudioController from "./AudioController";
 import { Magnetic, PointerTilt, ScrambleText } from "./HeroFx";
 
@@ -81,7 +81,7 @@ const HomePage = () => {
 
   return (
     <section className="min-h-screen flex items-center relative overflow-hidden page-transition">
-      <HeroShaderBackground beatIntensity={beatIntensity} onLoaded={handleBgLoaded} />
+      <VideoBackground beatIntensity={beatIntensity} onLoaded={handleBgLoaded} />
       <AudioController onBeat={handleBeat} />
 
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
