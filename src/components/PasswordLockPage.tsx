@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { ArrowLeft, ShieldCheck, ShieldX, CheckCircle2 } from "lucide-react";
 import skeletonGif from "@/assets/skeleton-red.gif";
 import redEyesGif from "@/assets/red-eyes.gif";
-import CrawlerOverlay from "@/components/CrawlerOverlay";
 
 const getAudioContext = (): AudioContext | null => {
   const AudioContextClass = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -192,12 +191,13 @@ const playIntroSound = () => {
 interface PasswordLockPageProps {
   onBack: () => void;
   onUnlock: () => void;
+  onWrong: () => void;
 }
 
 // This client-side code is intentionally an Easter egg, not real authentication.
 const demoCode = "0001";
 
-const PasswordLockPage = ({ onBack, onUnlock }: PasswordLockPageProps) => {
+const PasswordLockPage = ({ onBack, onUnlock, onWrong }: PasswordLockPageProps) => {
   const [showIntro, setShowIntro] = useState(true);
   const [introFading, setIntroFading] = useState(false);
   const [digits, setDigits] = useState<string[]>(["", "", "", ""]);
@@ -206,7 +206,6 @@ const PasswordLockPage = ({ onBack, onUnlock }: PasswordLockPageProps) => {
   const [attempts, setAttempts] = useState(0);
   const [shake, setShake] = useState(false);
   const [successPhase, setSuccessPhase] = useState(0);
-  const [showCrawlers, setShowCrawlers] = useState(false);
 
   // Auto-dismiss intro after 2.5s + play intro sound
   useEffect(() => {
@@ -245,22 +244,16 @@ const PasswordLockPage = ({ onBack, onUnlock }: PasswordLockPageProps) => {
           setShake(true);
           setTimeout(() => {
             setShake(false);
-            setShowCrawlers(true);
             playFailureSound();
+            onWrong();
           }, 500);
         }
       }, 200);
     } else {
       setActiveIndex(activeIndex + 1);
     }
-  }, [digits, activeIndex, status, onUnlock]);
+  }, [digits, activeIndex, status, onUnlock, onWrong]);
 
-  const handleRetry = useCallback(() => {
-    setShowCrawlers(false);
-    setDigits(["", "", "", ""]);
-    setActiveIndex(0);
-    setStatus("idle");
-  }, []);
 
   const handleDelete = useCallback(() => {
     if (status !== "idle") return;
@@ -289,7 +282,6 @@ const PasswordLockPage = ({ onBack, onUnlock }: PasswordLockPageProps) => {
 
   return (
     <>
-    {showCrawlers && <CrawlerOverlay onRetry={handleRetry} />}
     {showIntro && (
       <div className="fixed inset-0 z-[9999] bg-black" style={{ width: '100vw', height: '100vh', top: 0, left: 0 }}>
         <img

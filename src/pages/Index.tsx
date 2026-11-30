@@ -75,6 +75,7 @@ const VaultPage = lazyPage(() => import("@/components/VaultPage"));
 const InfoSection = lazyPage(() => import("@/components/InfoSection"));
 const IdeasPage = lazyPage(() => import("@/components/IdeasPage"));
 const PasswordLockPage = lazyPage(() => import("@/components/PasswordLockPage"));
+const CrawlerOverlay = lazyPage(() => import("@/components/CrawlerOverlay"));
 const WelcomePage = lazyPage(() => import("@/components/WelcomePage"));
 
 // Warm the lazy chunks once the home screen is idle so tab switches stay instant.
@@ -101,6 +102,7 @@ const Index = () => {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [showOfflinePage, setShowOfflinePage] = useState(!navigator.onLine);
   const [showPasswordLock, setShowPasswordLock] = useState(false);
+  const [crawling, setCrawling] = useState(false);
   const [showWelcomePage, setShowWelcomePage] = useState(false);
   const [show42Video, setShow42Video] = useState(false);
   const [sweep, setSweep] = useState(0);
@@ -270,6 +272,17 @@ const Index = () => {
     }, 200);
   };
 
+  // Wrong code: drop back to the live site, then let the creature eat it.
+  const handlePasswordWrong = () => {
+    handlePasswordBack();
+    setTimeout(() => setCrawling(true), 900);
+  };
+
+  const handleCrawlerRetry = useCallback(() => {
+    setCrawling(false);
+    handleLockClick();
+  }, []);
+
   const handlePasswordBack = () => {
     setTransitionDirection("prev");
     setSweep(k => k + 1);
@@ -317,7 +330,7 @@ const Index = () => {
       return <WelcomePage onBack={handleWelcomeBack} />;
     }
     if (showPasswordLock) {
-      return <PasswordLockPage onBack={handlePasswordBack} onUnlock={handlePasswordUnlock} />;
+      return <PasswordLockPage onBack={handlePasswordBack} onUnlock={handlePasswordUnlock} onWrong={handlePasswordWrong} />;
     }
     switch (activeTab) {
       case "home": return <HomePage />;
@@ -408,6 +421,7 @@ const Index = () => {
         </div>
       )}
 
+      {crawling && <Suspense fallback={null}><CrawlerOverlay onRetry={handleCrawlerRetry} /></Suspense>}
       <style>{`
         @keyframes warn42Enter {
           0% { opacity: 0; transform: translateX(-50%) translateY(-20px) scale(0.8); }
