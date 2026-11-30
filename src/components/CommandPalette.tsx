@@ -144,7 +144,7 @@ const CommandPalette = () => {
 
       {open && (
         <div className="fixed inset-0 z-[9990] flex items-start justify-center pt-[12vh] px-4" onMouseDown={close} style={{ animation: "cpFade 0.2s ease-out both" }}>
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-black/80" />
           <div
             className="relative w-full max-w-lg rounded-2xl overflow-hidden"
             onMouseDown={e => e.stopPropagation()}

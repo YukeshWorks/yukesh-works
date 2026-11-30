@@ -112,7 +112,7 @@ const Navbar = ({ activeTab, onTabChange, onLockClick, on42Click }: NavbarProps)
           className="relative flex items-center"
           style={{
             background: "rgba(0, 0, 0, 0.6)",
-            backdropFilter: "blur(20px)",
+            backdropFilter: "blur(12px)",
             borderRadius: "50px",
             padding: "4px 6px",
             border: "1px solid rgba(255,255,255,0.06)",
