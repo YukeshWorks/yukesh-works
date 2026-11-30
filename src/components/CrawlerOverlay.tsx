@@ -114,7 +114,7 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
     };
 
     // Body: a long chain of segments dragged by the head.
-    const SEG = 36, gap = 17 * scale, reach = 74 * scale, mouth = 46 * scale;
+    const SEG = 26, gap = 19 * scale, reach = 150 * scale, mouth = 46 * scale;
     const head = { x: -60, y: H * 0.35, a: 0 };
     const spine: V[] = Array.from({ length: SEG }, (_, i) => ({ x: head.x - i * gap, y: head.y }));
     const feet = Array.from({ length: SEG * 2 }, () => ({ p: { ...head } as V, from: { ...head } as V, to: { ...head } as V, t: 1 }));
@@ -132,11 +132,21 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
         f.from = { ...f.p }; f.to = { x: ideal.x + Math.cos(head.a) * len * 0.35, y: ideal.y + Math.sin(head.a) * len * 0.35 }; f.t = 0;
       }
       if (f.t < 1) { f.t = Math.min(1, f.t + dt * 8); f.p = { x: f.from.x + (f.to.x - f.from.x) * f.t, y: f.from.y + (f.to.y - f.from.y) * f.t }; }
+      // Long, thin, multi-jointed leg: root -> hip -> knee -> foot, dots at every joint.
       const dx = f.p.x - root.x, dy = f.p.y - root.y;
-      const knee = { x: root.x + dx * 0.5 - dy * 0.4 * side, y: root.y + dy * 0.5 + dx * 0.4 * side };
-      ctx.strokeStyle = LEG; ctx.lineWidth = 2 * scale;
-      ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.lineTo(knee.x, knee.y); ctx.lineTo(f.p.x, f.p.y); ctx.stroke();
-      ctx.fillStyle = BODY; ctx.beginPath(); ctx.arc(knee.x, knee.y, 2.5 * scale, 0, 7); ctx.fill();
+      const hip = { x: root.x + dx * 0.22 - dy * 0.28 * side, y: root.y + dy * 0.22 + dx * 0.28 * side };
+      const knee = { x: root.x + dx * 0.62 - dy * 0.22 * side, y: root.y + dy * 0.62 + dx * 0.22 * side };
+      ctx.strokeStyle = LEG; ctx.lineWidth = Math.max(1, 1.1 * scale); ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.lineTo(hip.x, hip.y); ctx.lineTo(knee.x, knee.y); ctx.lineTo(f.p.x, f.p.y); ctx.stroke();
+      ctx.fillStyle = "#d8ffd0";
+      [hip, knee, f.p].forEach(q => { ctx.beginPath(); ctx.arc(q.x, q.y, 1.8 * scale, 0, 7); ctx.fill(); });
+      // Faint wireframe plates riding on some legs, like the reference.
+      if (i % 3 === 0) {
+        ctx.globalAlpha = 0.35; ctx.strokeStyle = "#a9b8a0"; ctx.lineWidth = 0.8;
+        const ka = Math.atan2(f.p.y - knee.y, f.p.x - knee.x), mx = (knee.x + f.p.x) / 2, my = (knee.y + f.p.y) / 2;
+        ctx.save(); ctx.translate(mx, my); ctx.rotate(ka); ctx.strokeRect(-9 * scale, -7 * scale, 18 * scale, 14 * scale); ctx.restore();
+      }
+      ctx.globalAlpha = 1;
     };
 
     // Next meal: the nearest uneaten word/element, then the nearest untouched patch of screen.
@@ -200,7 +210,7 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       // Creature leaves after the site is gone.
       if (over) { head.x += Math.cos(head.a) * speed * dt * 2; }
       ctx.globalAlpha = 1 - fade;
-      ctx.shadowColor = GLOW; ctx.shadowBlur = 12; ctx.lineCap = "round";
+      ctx.shadowColor = GLOW; ctx.shadowBlur = 5; ctx.lineCap = "round";
       spine[0] = { x: head.x, y: head.y };
       for (let i = 1; i < SEG; i++) {
         const p = spine[i - 1], q = spine[i], a = Math.atan2(q.y - p.y, q.x - p.x);
@@ -208,22 +218,26 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       }
       for (let i = SEG - 1; i >= 0; i--) {
         const p = spine[i], prev = spine[i - 1] ?? { x: p.x + Math.cos(head.a), y: p.y + Math.sin(head.a) };
-        const a = Math.atan2(prev.y - p.y, prev.x - p.x), k = 1 - Math.abs(i / SEG - 0.3) * 0.75;
-        if (i > 0) [-1, 1].forEach((side, j) => leg(i * 2 + j, p, a + side * 1.75, reach * k, side, dt));
-        box(p.x, p.y, a, 14 * scale, 30 * scale * k, BODY, "rgba(8,10,2,0.85)");
-        box(p.x, p.y, a, 8 * scale, 15 * scale * k, BODY, i % 3 === 0 ? BODY : undefined);
+        const a = Math.atan2(prev.y - p.y, prev.x - p.x), k = 1 - Math.abs(i / SEG - 0.35) * 0.9;
+        if (i > 0) [-1, 1].forEach((side, j) => leg(i * 2 + j, p, a + side * (1.45 + (i / SEG) * 0.7), reach * (0.55 + k * 0.45), side, dt));
+        // Thin body: a chain of square plates, yellow with dark inner frames.
+        const sz = 19 * scale * (0.75 + k * 0.35);
+        box(p.x, p.y, a, sz, sz, "#2b2a05", BODY);
+        box(p.x, p.y, a, sz * 0.66, sz * 0.66, "#3a3806");
+        box(p.x, p.y, a, sz * 0.36, sz * 0.36, "#3a3806", i % 4 === 0 ? "#3a3806" : undefined);
       }
       // Head: armoured plate, mandibles snapping, antennae.
       const ca = Math.cos(head.a), sa = Math.sin(head.a), snap = Math.sin(time * 18) * 0.35;
-      box(head.x, head.y, head.a, 26 * scale, 34 * scale, BODY, "rgba(8,10,2,0.9)");
+      box(head.x, head.y, head.a, 18 * scale, 18 * scale, "#2b2a05", BODY);
+      box(head.x, head.y, head.a, 10 * scale, 10 * scale, "#3a3806");
       [-1, 1].forEach(s => {
         const bx = head.x + ca * 14 * scale - sa * s * 9 * scale, by = head.y + sa * 14 * scale + ca * s * 9 * scale;
         const ma = head.a - s * (0.5 + snap);
-        ctx.strokeStyle = BODY; ctx.lineWidth = 3 * scale;
+        ctx.strokeStyle = BODY; ctx.lineWidth = 2 * scale;
         ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(head.a + s * 0.4) * 18 * scale, by + Math.sin(head.a + s * 0.4) * 18 * scale, bx + Math.cos(ma) * 26 * scale, by + Math.sin(ma) * 26 * scale); ctx.stroke();
         const aa = head.a + s * (0.45 + Math.sin(time * 6 + s) * 0.15);
-        ctx.strokeStyle = LEG; ctx.lineWidth = 1.5 * scale;
-        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(aa) * 50 * scale, by + Math.sin(aa) * 50 * scale, bx + Math.cos(aa + s * 0.5) * 90 * scale, by + Math.sin(aa + s * 0.5) * 90 * scale); ctx.stroke();
+        ctx.strokeStyle = LEG; ctx.lineWidth = 1 * scale;
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(aa) * 70 * scale, by + Math.sin(aa) * 70 * scale, bx + Math.cos(aa + s * 0.5) * 130 * scale, by + Math.sin(aa + s * 0.5) * 130 * scale); ctx.stroke();
         ctx.fillStyle = "#ff2d20"; ctx.beginPath(); ctx.arc(head.x + ca * 6 * scale - sa * s * 8 * scale, head.y + sa * 6 * scale + ca * s * 8 * scale, 3 * scale, 0, 7); ctx.fill();
       });
       ctx.restore();
