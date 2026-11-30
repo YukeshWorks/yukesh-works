@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 // Wrong-passcode punishment: one giant centipede crawls over the live page and eats it.
-// Nothing in the real DOM is changed; "eaten" areas are painted black on a canvas above it,
+// Nothing in the real DOM is changed; "eaten" areas become live digital glitch on a canvas above it,
 // so closing the overlay restores the site exactly as it was.
 type V = { x: number; y: number };
 type Target = { x: number; y: number; w: number; h: number; t: string; color: string; font: string; block: boolean; done: boolean };
@@ -52,7 +52,34 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
     canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const scale = Math.max(0.9, Math.min(1.8, Math.min(W, H) / 400));
 
-    // Damage layer: everything painted here is gone for good.
+    // Glitch texture, rebuilt every frame at low resolution for chunky pixels.
+    const GQ = 4, gw = Math.ceil(W / GQ), gh = Math.ceil(H / GQ);
+    const glitch = document.createElement("canvas"); glitch.width = gw; glitch.height = gh;
+    const g = glitch.getContext("2d")!;
+    const GLITCH = ["#ff1f66", "#00f0ff", "#9dff4a", "#7a4dff", "#ffffff", "#f4ff3a"];
+    const paintGlitch = () => {
+      g.fillStyle = "#04030a"; g.fillRect(0, 0, gw, gh);
+      // Torn horizontal bands of colour, like a broken signal.
+      for (let i = 0; i < 26; i++) {
+        const y = Math.random() * gh, bh = rand(1, 6), x = rand(-gw * 0.3, gw), bw = rand(8, gw * 0.7);
+        g.globalAlpha = rand(0.25, 0.9); g.fillStyle = GLITCH[(Math.random() * GLITCH.length) | 0]; g.fillRect(x, y, bw, bh);
+      }
+      // Dead-pixel blocks and static.
+      for (let i = 0; i < 90; i++) {
+        g.globalAlpha = rand(0.2, 1); g.fillStyle = GLITCH[(Math.random() * GLITCH.length) | 0];
+        g.fillRect(Math.random() * gw, Math.random() * gh, rand(1, 4), rand(1, 3));
+      }
+      // Scanlines.
+      g.globalAlpha = 0.35; g.fillStyle = "#000";
+      for (let y = (frameNo & 1); y < gh; y += 2) g.fillRect(0, y, gw, 1);
+      g.globalAlpha = 1;
+    };
+    // Composite: glitch shown only where the mask (damage) has been eaten.
+    const comp = document.createElement("canvas"); comp.width = W; comp.height = H;
+    const cc = comp.getContext("2d")!;
+    let frameNo = 0;
+
+    // Damage layer: a mask of everything eaten so far.
     const dmg = document.createElement("canvas");
     dmg.width = canvas.width; dmg.height = canvas.height;
     const d = dmg.getContext("2d")!; d.setTransform(dpr, 0, 0, dpr, 0, 0); d.fillStyle = "#000";
@@ -141,14 +168,23 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
         bite(head.x + Math.cos(head.a) * 10, head.y + Math.sin(head.a) * 10, mouth);
         for (const t of targets) if (!t.done && Math.hypot(t.x + t.w / 2 - head.x, t.y + t.h / 2 - head.y) < mouth + Math.min(t.w, t.h) / 2 + 8) { eat(t); shake = Math.min(6, shake + (t.block ? 4 : 0.6)); }
       }
-      if (!over && (left / eaten.length < 0.015 || time > MAX_TIME || calm)) { over = true; }
-      if (over) fade = Math.min(1, fade + dt * (calm ? 0.7 : 0.9));
+      if (!over && (left / eaten.length < 0.015 || time > MAX_TIME || calm)) { over = true; d.fillRect(0, 0, W, H); setDestroyed(true); }
+      if (over) fade = Math.min(1, fade + dt * 0.8);
 
       ctx.save();
       shake *= 0.9;
       ctx.clearRect(0, 0, W, H);
       ctx.translate(rand(-shake, shake), rand(-shake, shake));
-      ctx.drawImage(dmg, 0, 0, W, H);
+      frameNo++;
+      if (frameNo % 2 === 0) paintGlitch();
+      cc.globalCompositeOperation = "source-over"; cc.clearRect(0, 0, W, H);
+      cc.imageSmoothingEnabled = false;
+      // RGB-split: draw the texture twice, slightly offset.
+      const jx = rand(-6, 6);
+      cc.drawImage(glitch, 0, 0, gw, gh, jx, 0, W, H);
+      cc.globalAlpha = 0.5; cc.drawImage(glitch, 0, 0, gw, gh, -jx * 1.5, rand(-2, 2), W, H); cc.globalAlpha = 1;
+      cc.globalCompositeOperation = "destination-in"; cc.drawImage(dmg, 0, 0, W, H);
+      ctx.drawImage(comp, 0, 0);
 
       // Debris falls off the screen.
       if (chips.length > 140) chips = chips.slice(-140);
@@ -161,7 +197,9 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
         ctx.restore();
       }
 
-      // Creature.
+      // Creature leaves after the site is gone.
+      if (over) { head.x += Math.cos(head.a) * speed * dt * 2; }
+      ctx.globalAlpha = 1 - fade;
       ctx.shadowColor = GLOW; ctx.shadowBlur = 12; ctx.lineCap = "round";
       spine[0] = { x: head.x, y: head.y };
       for (let i = 1; i < SEG; i++) {
@@ -190,8 +228,6 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       });
       ctx.restore();
 
-      if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
-      if (fade >= 1) { setDestroyed(true); return; }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -216,16 +252,18 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
   }, [onRetry]);
 
   return createPortal(
-    <div ref={rootRef} role="dialog" aria-modal="true" aria-label="Wrong passcode" className="fixed inset-0 z-[10000]" style={{ background: destroyed ? "#000" : "transparent" }}>
+    <div ref={rootRef} role="dialog" aria-modal="true" aria-label="Wrong passcode" className="fixed inset-0 z-[10000]" >
       <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full touch-none" />
       {destroyed && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4" style={{ animation: "pageFadeIn 0.6s ease-out" }}>
+        <div className="absolute inset-0 flex items-center justify-center" style={{ animation: "pageFadeIn 0.6s ease-out 0.4s both" }}>
+          <div className="flex flex-col items-center gap-4 rounded-2xl border border-red-500/30 bg-black/85 px-8 py-7 backdrop-blur-sm">
           <p className="font-display text-xs uppercase tracking-[0.3em] text-red-500">Wrong passcode</p>
-          <p className="text-[11px] tracking-widest text-white/40">Nothing left. The site was eaten.</p>
+          <p className="text-[11px] tracking-widest text-white/40">Signal lost. The site was eaten.</p>
           <button autoFocus onClick={onRetry}
             className="mt-2 rounded-xl border border-red-500/50 bg-red-600/15 px-6 py-2.5 font-display text-xs uppercase tracking-[0.2em] text-red-400 transition-transform hover:scale-105 active:scale-95">
             Rebuild &amp; Try Again
           </button>
+          </div>
         </div>
       )}
     </div>,
