@@ -113,11 +113,22 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       }
     };
 
-    // Body: a long chain of segments dragged by the head.
-    const SEG = 26, gap = 19 * scale, reach = 150 * scale, mouth = 46 * scale;
-    const head = { x: -60, y: H * 0.35, a: 0 };
-    const spine: V[] = Array.from({ length: SEG }, (_, i) => ({ x: head.x - i * gap, y: head.y }));
-    const feet = Array.from({ length: SEG * 2 }, () => ({ p: { ...head } as V, from: { ...head } as V, to: { ...head } as V, t: 1 }));
+    // Phones get one centipede; wide screens get a pack of three with extra detail.
+    const desktop = W >= 900;
+    const SEG = desktop ? 34 : 26, gap = 19 * scale, reach = 150 * scale, mouth = 46 * scale;
+    const PALETTES = [
+      { body: BODY, leg: LEG, glow: GLOW },
+      { body: "#f6f23c", leg: "#5b6cff", glow: "#7d8bff" },
+      { body: "#9ff8ff", leg: "#ff4f7a", glow: "#ff7aa0" },
+    ];
+    type Creature = { head: { x: number; y: number; a: number }; spine: V[]; feet: { p: V; from: V; to: V; t: number }[]; pal: typeof PALETTES[number]; goal: V; phase: number };
+    const starts = [{ x: -60, y: H * 0.35, a: 0 }, { x: W + 60, y: H * 0.7, a: Math.PI }, { x: W * 0.5, y: H + 60, a: -Math.PI / 2 }];
+    const creatures: Creature[] = starts.slice(0, desktop ? 3 : 1).map((h, n) => ({
+      head: { ...h },
+      spine: Array.from({ length: SEG }, (_, i) => ({ x: h.x - Math.cos(h.a) * i * gap, y: h.y - Math.sin(h.a) * i * gap })),
+      feet: Array.from({ length: SEG * 2 }, () => ({ p: { x: h.x, y: h.y }, from: { x: h.x, y: h.y }, to: { x: h.x, y: h.y }, t: 1 })),
+      pal: PALETTES[n], goal: { x: W / 2, y: H / 2 }, phase: n * 2.1,
+    }));
     const pointer = { x: 0, y: 0, at: -1e9 };
 
     const box = (x: number, y: number, a: number, w: number, h: number, stroke: string, fill?: string) => {
@@ -125,8 +136,8 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       if (fill) { ctx.fillStyle = fill; ctx.fillRect(-w / 2, -h / 2, w, h); }
       ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.strokeRect(-w / 2, -h / 2, w, h); ctx.restore();
     };
-    const leg = (i: number, root: V, ang: number, len: number, side: number, dt: number) => {
-      const f = feet[i];
+    const leg = (c: Creature, i: number, root: V, ang: number, len: number, side: number, dt: number) => {
+      const f = c.feet[i], head = c.head;
       const ideal = { x: root.x + Math.cos(ang) * len, y: root.y + Math.sin(ang) * len };
       if (f.t >= 1 && Math.hypot(ideal.x - f.p.x, ideal.y - f.p.y) > len * 0.5) {
         f.from = { ...f.p }; f.to = { x: ideal.x + Math.cos(head.a) * len * 0.35, y: ideal.y + Math.sin(head.a) * len * 0.35 }; f.t = 0;
@@ -136,50 +147,65 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       const dx = f.p.x - root.x, dy = f.p.y - root.y;
       const hip = { x: root.x + dx * 0.22 - dy * 0.28 * side, y: root.y + dy * 0.22 + dx * 0.28 * side };
       const knee = { x: root.x + dx * 0.62 - dy * 0.22 * side, y: root.y + dy * 0.62 + dx * 0.22 * side };
-      ctx.strokeStyle = LEG; ctx.lineWidth = Math.max(1, 1.1 * scale); ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = c.pal.leg; ctx.lineWidth = Math.max(1, 1.1 * scale); ctx.globalAlpha *= 0.85;
       ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.lineTo(hip.x, hip.y); ctx.lineTo(knee.x, knee.y); ctx.lineTo(f.p.x, f.p.y); ctx.stroke();
-      ctx.fillStyle = "#d8ffd0";
+      if (desktop) {
+        // Claw at the foot.
+        const fa = Math.atan2(dy, dx);
+        ctx.beginPath(); ctx.moveTo(f.p.x, f.p.y); ctx.lineTo(f.p.x + Math.cos(fa + side * 0.9) * 7 * scale, f.p.y + Math.sin(fa + side * 0.9) * 7 * scale); ctx.stroke();
+      }
+      ctx.fillStyle = "#e8ffe0";
       [hip, knee, f.p].forEach(q => { ctx.beginPath(); ctx.arc(q.x, q.y, 1.8 * scale, 0, 7); ctx.fill(); });
       // Faint wireframe plates riding on some legs, like the reference.
-      if (i % 3 === 0) {
-        ctx.globalAlpha = 0.35; ctx.strokeStyle = "#a9b8a0"; ctx.lineWidth = 0.8;
+      if (i % (desktop ? 2 : 3) === 0) {
+        ctx.globalAlpha *= 0.4; ctx.strokeStyle = "#a9b8a0"; ctx.lineWidth = 0.8;
         const ka = Math.atan2(f.p.y - knee.y, f.p.x - knee.x), mx = (knee.x + f.p.x) / 2, my = (knee.y + f.p.y) / 2;
-        ctx.save(); ctx.translate(mx, my); ctx.rotate(ka); ctx.strokeRect(-9 * scale, -7 * scale, 18 * scale, 14 * scale); ctx.restore();
+        ctx.save(); ctx.translate(mx, my); ctx.rotate(ka); ctx.strokeRect(-9 * scale, -7 * scale, 18 * scale, 14 * scale);
+        if (desktop) { ctx.beginPath(); ctx.moveTo(-9 * scale, -7 * scale); ctx.lineTo(9 * scale, 7 * scale); ctx.stroke(); }
+        ctx.restore();
       }
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1 - fade;
     };
 
-    // Next meal: the nearest uneaten word/element, then the nearest untouched patch of screen.
-    const pickGoal = (): V => {
+    // Next meal: the nearest uneaten word/element (not already chased by a packmate),
+    // then the nearest untouched patch of screen.
+    const pickGoal = (c: Creature): V => {
+      const head = c.head, others = creatures.filter(o => o !== c);
+      const taken = (x: number, y: number) => others.some(o => Math.hypot(o.goal.x - x, o.goal.y - y) < 160 * scale);
       let best: V | null = null, bd = Infinity;
       for (const t of targets) if (!t.done) {
         const cx = t.x + t.w / 2, cy = t.y + t.h / 2, dd = (cx - head.x) ** 2 + (cy - head.y) ** 2;
-        if (dd < bd) { bd = dd; best = { x: cx, y: cy }; }
+        if (dd < bd && !taken(cx, cy)) { bd = dd; best = { x: cx, y: cy }; }
       }
       if (best) return best;
       for (let i = 0; i < eaten.length; i++) if (!eaten[i]) {
         const cx = (i % cols + 0.5) * CELL, cy = (Math.floor(i / cols) + 0.5) * CELL, dd = (cx - head.x) ** 2 + (cy - head.y) ** 2;
-        if (dd < bd) { bd = dd; best = { x: cx, y: cy }; }
+        if (dd < bd && (others.length === 0 || !taken(cx, cy) || bd === Infinity)) { bd = dd; best = { x: cx, y: cy }; }
       }
       return best ?? { x: W / 2, y: H / 2 };
     };
 
+
+    const startAt = performance.now();
     let raf = 0, last = performance.now(), time = 0, shake = 0, over = false, fade = 0;
     const frame = (now: number) => {
       const dt = Math.min(0.033, (now - last) / 1000); last = now; time += dt;
       const following = now - pointer.at < 1200;
-      const goal = following ? pointer : pickGoal();
-      const want = Math.atan2(goal.y - head.y, goal.x - head.x);
-      head.a += Math.atan2(Math.sin(want - head.a), Math.cos(want - head.a)) * Math.min(1, dt * 5);
       const speed = (calm ? 0 : 240 + time * 9) * scale;
-      head.x += Math.cos(head.a) * speed * dt; head.y += Math.sin(head.a) * speed * dt;
-
-      if (!calm) {
-        bite(head.x + Math.cos(head.a) * 10, head.y + Math.sin(head.a) * 10, mouth);
-        for (const t of targets) if (!t.done && Math.hypot(t.x + t.w / 2 - head.x, t.y + t.h / 2 - head.y) < mouth + Math.min(t.w, t.h) / 2 + 8) { eat(t); shake = Math.min(6, shake + (t.block ? 4 : 0.6)); }
-      }
-      if (!over && (left / eaten.length < 0.015 || time > MAX_TIME || calm)) { over = true; d.fillRect(0, 0, W, H); setDestroyed(true); }
+      creatures.forEach((c, n) => {
+        const head = c.head;
+        c.goal = following && n === 0 ? pointer : pickGoal(c);
+        const want = Math.atan2(c.goal.y - head.y, c.goal.x - head.x);
+        head.a += Math.atan2(Math.sin(want - head.a), Math.cos(want - head.a)) * Math.min(1, dt * 5);
+        head.x += Math.cos(head.a) * speed * dt * (over ? 3 : 1); head.y += Math.sin(head.a) * speed * dt * (over ? 3 : 1);
+        if (!calm && !over) {
+          bite(head.x + Math.cos(head.a) * 10, head.y + Math.sin(head.a) * 10, mouth);
+          for (const t of targets) if (!t.done && Math.hypot(t.x + t.w / 2 - head.x, t.y + t.h / 2 - head.y) < mouth + Math.min(t.w, t.h) / 2 + 8) { eat(t); shake = Math.min(6, shake + (t.block ? 4 : 0.6)); }
+        }
+      });
+      if (!over && (left / eaten.length < 0.015 || (now - startAt) / 1000 > MAX_TIME || calm)) { over = true; d.fillRect(0, 0, W, H); setDestroyed(true); }
       if (over) fade = Math.min(1, fade + dt * 0.8);
+
 
       ctx.save();
       shake *= 0.9;
@@ -207,39 +233,56 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
         ctx.restore();
       }
 
-      // Creature leaves after the site is gone.
-      if (over) { head.x += Math.cos(head.a) * speed * dt * 2; }
-      ctx.globalAlpha = 1 - fade;
-      ctx.shadowColor = GLOW; ctx.shadowBlur = 5; ctx.lineCap = "round";
-      spine[0] = { x: head.x, y: head.y };
-      for (let i = 1; i < SEG; i++) {
-        const p = spine[i - 1], q = spine[i], a = Math.atan2(q.y - p.y, q.x - p.x);
-        spine[i] = { x: p.x + Math.cos(a) * gap, y: p.y + Math.sin(a) * gap };
+      // Creatures (they fade out once the site is gone).
+      for (const c of creatures) {
+        const { head, spine, pal } = c;
+        ctx.globalAlpha = 1 - fade;
+        ctx.shadowColor = pal.glow; ctx.shadowBlur = desktop ? 6 : 5; ctx.lineCap = "round";
+        spine[0] = { x: head.x, y: head.y };
+        for (let i = 1; i < SEG; i++) {
+          const p = spine[i - 1], q = spine[i], a = Math.atan2(q.y - p.y, q.x - p.x);
+          spine[i] = { x: p.x + Math.cos(a) * gap, y: p.y + Math.sin(a) * gap };
+        }
+        for (let i = SEG - 1; i >= 0; i--) {
+          const p = spine[i], prev = spine[i - 1] ?? { x: p.x + Math.cos(head.a), y: p.y + Math.sin(head.a) };
+          const a = Math.atan2(prev.y - p.y, prev.x - p.x), k = 1 - Math.abs(i / SEG - 0.35) * 0.9;
+          if (i > 0) [-1, 1].forEach((side, j) => leg(c, i * 2 + j, p, a + side * (1.45 + (i / SEG) * 0.7), reach * (0.55 + k * 0.45), side, dt));
+          // Thin body: a chain of square plates with dark inner frames.
+          const sz = 19 * scale * (0.75 + k * 0.35);
+          box(p.x, p.y, a, sz, sz, "#2b2a05", pal.body);
+          box(p.x, p.y, a, sz * 0.66, sz * 0.66, "#3a3806");
+          box(p.x, p.y, a, sz * 0.36, sz * 0.36, "#3a3806", i % 4 === 0 ? "#3a3806" : undefined);
+          if (desktop && i > 0) {
+            // Spiracles on each plate and a joint ring linking to the next one.
+            const ca = Math.cos(a), sa = Math.sin(a);
+            ctx.fillStyle = "#3a3806";
+            [-1, 1].forEach(sd => { ctx.beginPath(); ctx.arc(p.x - sa * sd * sz * 0.33, p.y + ca * sd * sz * 0.33, 1.3 * scale, 0, 7); ctx.fill(); });
+            ctx.strokeStyle = pal.body; ctx.lineWidth = 1; ctx.globalAlpha = (1 - fade) * 0.6;
+            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(prev.x, prev.y); ctx.stroke();
+            ctx.globalAlpha = 1 - fade;
+          }
+        }
+        // Tail: two trailing hooks.
+        const tail = spine[SEG - 1], tb = spine[SEG - 2], ta = Math.atan2(tail.y - tb.y, tail.x - tb.x);
+        ctx.strokeStyle = pal.body; ctx.lineWidth = 1.6 * scale;
+        [-1, 1].forEach(sd => { ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.quadraticCurveTo(tail.x + Math.cos(ta + sd * 0.4) * 22 * scale, tail.y + Math.sin(ta + sd * 0.4) * 22 * scale, tail.x + Math.cos(ta + sd * 0.15) * 40 * scale, tail.y + Math.sin(ta + sd * 0.15) * 40 * scale); ctx.stroke(); });
+        // Head: armoured plate, mandibles snapping, antennae.
+        const ca = Math.cos(head.a), sa = Math.sin(head.a), snap = Math.sin(time * 18 + c.phase) * 0.35;
+        box(head.x, head.y, head.a, 18 * scale, 18 * scale, "#2b2a05", pal.body);
+        box(head.x, head.y, head.a, 10 * scale, 10 * scale, "#3a3806");
+        [-1, 1].forEach(s => {
+          const bx = head.x + ca * 14 * scale - sa * s * 9 * scale, by = head.y + sa * 14 * scale + ca * s * 9 * scale;
+          const ma = head.a - s * (0.5 + snap);
+          ctx.strokeStyle = pal.body; ctx.lineWidth = 2 * scale;
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(head.a + s * 0.4) * 18 * scale, by + Math.sin(head.a + s * 0.4) * 18 * scale, bx + Math.cos(ma) * 26 * scale, by + Math.sin(ma) * 26 * scale); ctx.stroke();
+          const aa = head.a + s * (0.45 + Math.sin(time * 6 + s + c.phase) * 0.15);
+          ctx.strokeStyle = pal.leg; ctx.lineWidth = 1 * scale;
+          const tip = { x: bx + Math.cos(aa + s * 0.5) * 130 * scale, y: by + Math.sin(aa + s * 0.5) * 130 * scale };
+          ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(aa) * 70 * scale, by + Math.sin(aa) * 70 * scale, tip.x, tip.y); ctx.stroke();
+          if (desktop) { ctx.fillStyle = "#e8ffe0"; ctx.beginPath(); ctx.arc(tip.x, tip.y, 1.8 * scale, 0, 7); ctx.fill(); }
+          ctx.fillStyle = "#ff2d20"; ctx.beginPath(); ctx.arc(head.x + ca * 6 * scale - sa * s * 8 * scale, head.y + sa * 6 * scale + ca * s * 8 * scale, 3 * scale, 0, 7); ctx.fill();
+        });
       }
-      for (let i = SEG - 1; i >= 0; i--) {
-        const p = spine[i], prev = spine[i - 1] ?? { x: p.x + Math.cos(head.a), y: p.y + Math.sin(head.a) };
-        const a = Math.atan2(prev.y - p.y, prev.x - p.x), k = 1 - Math.abs(i / SEG - 0.35) * 0.9;
-        if (i > 0) [-1, 1].forEach((side, j) => leg(i * 2 + j, p, a + side * (1.45 + (i / SEG) * 0.7), reach * (0.55 + k * 0.45), side, dt));
-        // Thin body: a chain of square plates, yellow with dark inner frames.
-        const sz = 19 * scale * (0.75 + k * 0.35);
-        box(p.x, p.y, a, sz, sz, "#2b2a05", BODY);
-        box(p.x, p.y, a, sz * 0.66, sz * 0.66, "#3a3806");
-        box(p.x, p.y, a, sz * 0.36, sz * 0.36, "#3a3806", i % 4 === 0 ? "#3a3806" : undefined);
-      }
-      // Head: armoured plate, mandibles snapping, antennae.
-      const ca = Math.cos(head.a), sa = Math.sin(head.a), snap = Math.sin(time * 18) * 0.35;
-      box(head.x, head.y, head.a, 18 * scale, 18 * scale, "#2b2a05", BODY);
-      box(head.x, head.y, head.a, 10 * scale, 10 * scale, "#3a3806");
-      [-1, 1].forEach(s => {
-        const bx = head.x + ca * 14 * scale - sa * s * 9 * scale, by = head.y + sa * 14 * scale + ca * s * 9 * scale;
-        const ma = head.a - s * (0.5 + snap);
-        ctx.strokeStyle = BODY; ctx.lineWidth = 2 * scale;
-        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(head.a + s * 0.4) * 18 * scale, by + Math.sin(head.a + s * 0.4) * 18 * scale, bx + Math.cos(ma) * 26 * scale, by + Math.sin(ma) * 26 * scale); ctx.stroke();
-        const aa = head.a + s * (0.45 + Math.sin(time * 6 + s) * 0.15);
-        ctx.strokeStyle = LEG; ctx.lineWidth = 1 * scale;
-        ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(aa) * 70 * scale, by + Math.sin(aa) * 70 * scale, bx + Math.cos(aa + s * 0.5) * 130 * scale, by + Math.sin(aa + s * 0.5) * 130 * scale); ctx.stroke();
-        ctx.fillStyle = "#ff2d20"; ctx.beginPath(); ctx.arc(head.x + ca * 6 * scale - sa * s * 8 * scale, head.y + sa * 6 * scale + ca * s * 8 * scale, 3 * scale, 0, 7); ctx.fill();
-      });
       ctx.restore();
 
       raf = requestAnimationFrame(frame);
