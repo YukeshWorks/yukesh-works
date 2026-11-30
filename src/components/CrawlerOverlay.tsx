@@ -48,7 +48,7 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
     if (!canvas || !ctx) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const W = window.innerWidth, H = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // thin lines stay crisp; 2x would double the fill cost
     canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const scale = Math.max(0.9, Math.min(1.8, Math.min(W, H) / 400));
 

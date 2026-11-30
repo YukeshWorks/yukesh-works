@@ -238,6 +238,9 @@ interface LampSceneProps {
 const LampScene = ({ instant = false, opacity = 1, onReady, children }: LampSceneProps) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Static street and light cone live on their own canvases, so each frame only redraws what moves.
+  const staticRef = useRef<HTMLCanvasElement>(null);
+  const coneRef = useRef<HTMLCanvasElement>(null);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
   const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
@@ -245,15 +248,16 @@ const LampScene = ({ instant = false, opacity = 1, onReady, children }: LampScen
   useEffect(() => {
     const wrap = wrapRef.current;
     const canvas = canvasRef.current;
-    if (!wrap || !canvas) return;
+    const staticCanvas = staticRef.current;
+    const coneCanvas = coneRef.current;
+    if (!wrap || !canvas || !staticCanvas || !coneCanvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let L = getLayout(1, 1);
     let dpr = 1;
-    let staticLayer: HTMLCanvasElement | null = null;
-    let coneLayer: HTMLCanvasElement | null = null;
+    let coneOpacity = -1;
     let fogB: HTMLCanvasElement | null = null;
     let drops: Drop[] = [];
     let motes: Mote[] = [];
@@ -284,15 +288,21 @@ const LampScene = ({ instant = false, opacity = 1, onReady, children }: LampScen
       const w = wrap.clientWidth;
       const h = wrap.clientHeight;
       if (!w || !h) return;
-      dpr = Math.min(window.devicePixelRatio || 1, w < 768 ? 1.5 : 2);
+      // Rain, fog and glow are soft; 1x (1.25x on big screens) halves the per-frame fill cost.
+      dpr = Math.min(window.devicePixelRatio || 1, w < 768 ? 1 : 1.25);
       L = getLayout(w, h);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
 
-      const st = makeCanvas(w, h, dpr); drawStatic(st.ctx, L); staticLayer = st.c;
-      const co = makeCanvas(w, h, dpr); drawCone(co.ctx, L); coneLayer = co.c;
+      for (const [el, draw] of [[staticCanvas, drawStatic], [coneCanvas, drawCone]] as const) {
+        el.width = canvas.width; el.height = canvas.height;
+        el.style.width = `${w}px`; el.style.height = `${h}px`;
+        const c2 = el.getContext("2d");
+        if (c2) { c2.setTransform(dpr, 0, 0, dpr, 0, 0); draw(c2, L); }
+      }
+      coneOpacity = -1;
       // Fog is soft, so a half-resolution texture looks the same and is cheaper to blit.
       const fb = makeCanvas(w * 1.5, h, 0.5); drawFog(fb.ctx, w * 1.5, h, 91); fogB = fb.c;
 
@@ -374,16 +384,16 @@ const LampScene = ({ instant = false, opacity = 1, onReady, children }: LampScen
       mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 3);
       mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 3);
 
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (staticLayer) ctx.drawImage(staticLayer, 0, 0, w, h);
 
       const fogW = w * 1.5;
 
       // Beam and halo
-      if (coneLayer) {
-        ctx.globalAlpha = I;
-        ctx.drawImage(coneLayer, 0, 0, w, h);
-      }
+      // Beam brightness is a compositor opacity change, not a full-screen redraw.
+      const co = Math.round(I * 100) / 100;
+      if (co !== coneOpacity) { coneOpacity = co; coneCanvas.style.opacity = String(co); }
       ctx.globalAlpha = 1;
 
       // Bulb
@@ -516,7 +526,11 @@ const LampScene = ({ instant = false, opacity = 1, onReady, children }: LampScen
 
   return (
     <div ref={wrapRef} className="absolute inset-0 overflow-hidden">
-      <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" style={{ opacity }} aria-hidden="true" />
+      <div className="absolute inset-0 pointer-events-none" style={{ opacity }} aria-hidden="true">
+        <canvas ref={staticRef} className="absolute inset-0" />
+        <canvas ref={coneRef} className="absolute inset-0" style={{ opacity: 0 }} />
+        <canvas ref={canvasRef} className="absolute inset-0" />
+      </div>
       {/* Vignette on the compositor instead of an extra canvas pass every frame */}
       <div
         className="absolute inset-0 pointer-events-none"

@@ -104,7 +104,8 @@
 
 @layer components {
   .glass {
-    @apply bg-card/40 backdrop-blur-xl border border-white/10;
+    /* Tinted, not frosted: a blur here is re-run on every frame of the video behind it. */
+    @apply bg-card/65 border border-white/10;
     transition: background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
@@ -164,7 +165,7 @@
   .delay-600 { animation-delay: 0.6s; }
   .delay-700 { animation-delay: 0.7s; }
 
-  .breathing-glow { animation: breathingTextGlow 4s ease-in-out infinite; }
+  .breathing-glow { text-shadow: 0 0 30px hsl(var(--primary) / 0.55), 0 0 50px hsl(var(--primary) / 0.25); }
   .time-pulse { animation: timePulse 3s ease-in-out infinite; }
 
   .stagger-children > * {
@@ -197,6 +198,7 @@
   0%, 100% { opacity: 0.7; }
   50% { opacity: 1; }
 }
+/* Glow kept static: animating text-shadow repaints the headline every frame. */
 @keyframes breathingTextGlow {
   0%, 100% { text-shadow: 0 0 20px hsl(var(--primary) / 0.4); }
   50% { text-shadow: 0 0 40px hsl(var(--primary) / 0.7), 0 0 60px hsl(var(--primary) / 0.4); }
@@ -216,7 +218,7 @@
 }
 
 /* Float animation */
-.animate-float-slow { animation: floatSlow 8s ease-in-out infinite; }
+.animate-float-slow { animation: floatSlow 8s ease-in-out infinite; will-change: transform, opacity; }
 @keyframes floatSlow {
   0%, 100% { transform: translateY(0); opacity: 0.15; }
   50% { transform: translateY(-12px); opacity: 0.25; }
@@ -320,7 +322,7 @@
     0 0 34px hsl(var(--primary) / 0.26),
     0 0 62px hsl(var(--primary) / 0.16),
     inset 0 0 16px hsl(var(--primary) / 0.09);
-  animation: servicesCtaGlow 2.8s ease-in-out infinite;
+  /* Pulse comes from the halo and ripple below (opacity/transform only); no box-shadow animation. */
 }
 .services-cta-link:hover,
 .services-cta-link:focus-visible {
@@ -349,9 +351,10 @@
   z-index: -1;
   inset: -18px -24px;
   border-radius: 2rem;
-  background: hsl(var(--primary) / 0.2);
-  filter: blur(23px);
+  /* Soft halo from a gradient instead of filter: blur, so it animates on the compositor. */
+  background: radial-gradient(closest-side, hsl(var(--primary) / 0.32), hsl(var(--primary) / 0.12) 60%, transparent);
   opacity: 0.72;
+  will-change: transform, opacity;
   pointer-events: none;
   animation: servicesCtaHalo 2.8s ease-in-out infinite;
 }
@@ -457,12 +460,10 @@
 
 /* Vault "Games" button: glass pill lit by the street lamp, with a slow light sweep. */
 .vault-games-btn {
-  background: rgba(255, 244, 225, 0.05);
+  background: rgba(20, 16, 12, 0.55);
   border: 1px solid rgba(255, 240, 215, 0.16);
-  backdrop-filter: blur(6px);
   box-shadow: 0 0 22px rgba(255, 236, 205, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   overflow: hidden;
-  animation: vaultBtnGlow 3.2s ease-in-out infinite;
 }
 .vault-games-btn::before {
   content: "";
@@ -474,7 +475,7 @@
   pointer-events: none;
 }
 .vault-games-btn:hover {
-  background: rgba(255, 244, 225, 0.1);
+  background: rgba(40, 33, 26, 0.62);
   border-color: rgba(255, 240, 215, 0.32);
   box-shadow: 0 0 36px rgba(255, 236, 205, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
@@ -490,16 +491,15 @@
 
 /* Vault game cards: glass card, cursor spotlight and accent glow. */
 .vault-card {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(12, 12, 16, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(6px);
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s, box-shadow 0.4s, background-color 0.4s;
   transform-style: preserve-3d;
   will-change: transform;
 }
 .vault-card:hover {
   border-color: rgba(var(--accent), 0.45);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(22, 22, 28, 0.62);
   box-shadow: 0 10px 40px rgba(var(--accent), 0.18), 0 0 0 1px rgba(var(--accent), 0.15);
 }
 .vault-card:active { transform: scale(0.96) !important; }
@@ -562,3 +562,4 @@
   55% { transform: translateX(0); opacity: 1; }
   100% { transform: translateX(100vw); opacity: 0.6; }
 }
+

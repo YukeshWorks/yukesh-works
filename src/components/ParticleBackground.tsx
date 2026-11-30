@@ -28,8 +28,7 @@ const ParticleBackground = () => {
 
     let w = 0, h = 0;
     const resize = () => {
-      // Sharp on retina, capped at 2x to keep fill cost low.
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const dpr = 1; // Soft 1-2px dots look identical at 1x and cost a quarter of the fill.
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = Math.round(w * dpr);
@@ -58,6 +57,8 @@ const ParticleBackground = () => {
       // Scale movement by elapsed time so 60/90/120/144Hz screens all drift at the same speed.
       const step = last ? Math.min((t - last) / 16.67, 3) : 1;
       last = t;
+      // Nothing to animate under the command palette's dark overlay.
+      if (document.body.dataset.palette === "open") { rafRef.current = requestAnimationFrame(draw); return; }
       ctx.clearRect(0, 0, w, h);
       const { h: ch, s: cs, l: cl } = hslRef.current;
       ctx.fillStyle = `hsl(${ch}, ${cs}%, ${cl}%)`;
