@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Flame, Snowflake, Moon } from "lucide-react";
 import { trackTheme } from "@/lib/siteEvents";
+import { inkSplash } from "@/lib/inkSplash";
 
 type Theme = "blue" | "red" | "dark";
 
@@ -39,10 +40,16 @@ const ThemeToggle = ({ onThemeChange }: { onThemeChange?: (t: Theme) => void }) 
     onThemeChange?.(t);
   };
 
-  const cycle = () => {
+  const cycle = (e: React.MouseEvent<HTMLButtonElement>) => {
     setAnim(true);
     const next = themes[(themes.findIndex(t => t.id === current) + 1) % themes.length].id;
-    setTimeout(() => { setCurrent(next); try { localStorage.setItem("portfolio-theme", next); } catch { /* storage blocked */ } apply(next); trackTheme(next); setTimeout(() => setAnim(false), 400); }, 200);
+    const rect = e.currentTarget.getBoundingClientRect();
+    inkSplash(rect.left + rect.width / 2, rect.top + rect.height / 2, `theme-${next}`, () => {
+      setCurrent(next);
+      try { localStorage.setItem("portfolio-theme", next); } catch { /* storage blocked */ }
+      apply(next); trackTheme(next);
+      setTimeout(() => setAnim(false), 400);
+    });
   };
 
   const data = themes.find(t => t.id === current)!;
