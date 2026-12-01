@@ -75,14 +75,15 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       g.globalAlpha = 1;
     };
     // Composite: glitch shown only where the mask (damage) has been eaten.
-    const comp = document.createElement("canvas"); comp.width = W; comp.height = H;
+    const HQ = 2, hw = Math.ceil(W / HQ), hh = Math.ceil(H / HQ);
+    const comp = document.createElement("canvas"); comp.width = hw; comp.height = hh;
     const cc = comp.getContext("2d")!;
     let frameNo = 0;
 
     // Damage layer: a mask of everything eaten so far.
     const dmg = document.createElement("canvas");
-    dmg.width = canvas.width; dmg.height = canvas.height;
-    const d = dmg.getContext("2d")!; d.setTransform(dpr, 0, 0, dpr, 0, 0); d.fillStyle = "#000";
+    dmg.width = hw; dmg.height = hh;
+    const d = dmg.getContext("2d")!; d.setTransform(1 / HQ, 0, 0, 1 / HQ, 0, 0); d.fillStyle = "#000";
     const cols = Math.ceil(W / CELL), rows = Math.ceil(H / CELL);
     const eaten = new Uint8Array(cols * rows);
     let left = cols * rows;
@@ -198,7 +199,9 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
         const knee = { x: root.x + dx * 0.4 - dy * 0.3 * side, y: root.y + dy * 0.4 + dx * 0.3 * side };
         const ankle = { x: root.x + dx * 0.78 - dy * 0.08 * side, y: root.y + dy * 0.78 + dx * 0.08 * side };
         ctx.strokeStyle = pal.leg; ctx.lineWidth = Math.max(1, 1.3 * scale);
-        ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.lineTo(knee.x, knee.y); ctx.lineTo(ankle.x, ankle.y); ctx.lineTo(foot.x, foot.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.lineTo(knee.x, knee.y); ctx.lineTo(ankle.x, ankle.y); ctx.lineTo(foot.x, foot.y);
+        ctx.globalAlpha = (1 - fade) * 0.22; ctx.lineWidth = 4.5 * scale; ctx.strokeStyle = pal.glow; ctx.stroke();
+        ctx.globalAlpha = 1 - fade; ctx.lineWidth = Math.max(1, 1.3 * scale); ctx.strokeStyle = pal.leg; ctx.stroke();
         ctx.fillStyle = "#d8f6ff"; [knee, ankle, foot].forEach(q => dot(q, 2 * scale));
         ctx.globalAlpha = (1 - fade) * 0.4; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(knee.x, knee.y, 10 * scale, 0, 7); ctx.stroke(); ctx.globalAlpha = 1 - fade;
       }
@@ -228,7 +231,9 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       const hip = { x: root.x + dx * 0.22 - dy * 0.28 * side, y: root.y + dy * 0.22 + dx * 0.28 * side };
       const knee = { x: root.x + dx * 0.62 - dy * 0.22 * side, y: root.y + dy * 0.62 + dx * 0.22 * side };
       ctx.strokeStyle = c.pal.leg; ctx.lineWidth = Math.max(1, 1.1 * scale); ctx.globalAlpha *= 0.85;
-      ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.lineTo(hip.x, hip.y); ctx.lineTo(knee.x, knee.y); ctx.lineTo(f.p.x, f.p.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(root.x, root.y); ctx.lineTo(hip.x, hip.y); ctx.lineTo(knee.x, knee.y); ctx.lineTo(f.p.x, f.p.y);
+      const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.22; ctx.lineWidth = 4 * scale; ctx.strokeStyle = c.pal.glow; ctx.stroke();
+      ctx.globalAlpha = ga; ctx.lineWidth = Math.max(1, 1.1 * scale); ctx.strokeStyle = c.pal.leg; ctx.stroke();
       if (desktop) {
         // Claw at the foot.
         const fa = Math.atan2(dy, dx);
@@ -294,26 +299,30 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
       ctx.translate(rand(-shake, shake), rand(-shake, shake));
       frameNo++;
       if (frameNo % 2 === 0) paintGlitch();
-      cc.globalCompositeOperation = "source-over"; cc.clearRect(0, 0, W, H);
+      cc.globalCompositeOperation = "source-over"; cc.clearRect(0, 0, hw, hh);
       cc.imageSmoothingEnabled = false;
       // RGB-split: draw the texture twice, slightly offset.
       const jx = rand(-6, 6);
-      cc.drawImage(glitch, 0, 0, gw, gh, jx, 0, W, H);
-      cc.globalAlpha = 0.5; cc.drawImage(glitch, 0, 0, gw, gh, -jx * 1.5, rand(-2, 2), W, H); cc.globalAlpha = 1;
-      cc.globalCompositeOperation = "destination-in"; cc.drawImage(dmg, 0, 0, W, H);
-      ctx.drawImage(comp, 0, 0);
+      cc.drawImage(glitch, 0, 0, gw, gh, jx / HQ, 0, hw, hh);
+      cc.globalAlpha = 0.5; cc.drawImage(glitch, 0, 0, gw, gh, -jx * 1.5 / HQ, rand(-1, 1), hw, hh); cc.globalAlpha = 1;
+      cc.globalCompositeOperation = "destination-in"; cc.drawImage(dmg, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(comp, 0, 0, W, H);
+      ctx.imageSmoothingEnabled = true;
 
       // Debris falls off the screen.
       if (chips.length > 140) chips = chips.slice(-140);
       chips = chips.filter(c => (c.life -= dt) > 0 && c.y < H + 80);
+      let lastFont = "";
       for (const c of chips) {
         c.vy += 700 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.va * dt;
+        if (c.t && c.font !== lastFont) { ctx.font = c.font; lastFont = c.font; } // set before save so restore keeps it
         ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a);
         if (c.t) {
           // Torn word in an outlined tag, like the reference.
           ctx.fillStyle = "rgba(4,3,10,0.85)"; ctx.fillRect(-c.w / 2 - 4, -c.h / 2 - 2, c.w + 8, c.h + 4);
           ctx.strokeStyle = c.color; ctx.lineWidth = 1; ctx.strokeRect(-c.w / 2 - 4, -c.h / 2 - 2, c.w + 8, c.h + 4);
-          ctx.font = c.font; ctx.fillStyle = c.color; ctx.textBaseline = "middle"; ctx.fillText(c.t, -c.w / 2, 0);
+          ctx.fillStyle = c.color; ctx.textBaseline = "middle"; ctx.fillText(c.t, -c.w / 2, 0);
         }
         else { ctx.fillStyle = "rgba(10,12,4,0.9)"; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); ctx.strokeStyle = c.color; ctx.lineWidth = 1.2; ctx.strokeRect(-c.w / 2, -c.h / 2, c.w, c.h); }
         ctx.restore();
@@ -327,8 +336,9 @@ const CrawlerOverlay = ({ onRetry }: { onRetry: () => void }) => {
         if (!over) for (const t of targets) if (!t.done && !t.block && Math.hypot(t.x + t.w / 2 - head.x, t.y + t.h / 2 - head.y) < mouth * 2.3) {
           ctx.fillStyle = pal.accent; ctx.globalAlpha = (1 - fade) * 0.9; ctx.fillRect(t.x - 1, t.y + t.h * 0.1, t.w + 2, t.h * 0.8); ctx.globalAlpha = 1 - fade;
         }
-        ctx.shadowColor = pal.glow; ctx.shadowBlur = desktop ? 6 : 5; ctx.lineCap = "round";
-        if (c.kind !== "centipede") { ctx.shadowColor = pal.glow; ctx.shadowBlur = 8; if (c.kind === "spider") drawSpider(c, dt); else drawBeetle(c, dt); continue; }
+        // No shadowBlur: it re-blurs every stroke. Glow comes from a wide faint underlay on the legs instead.
+        ctx.shadowBlur = 0; ctx.lineCap = "round";
+        if (c.kind !== "centipede") { if (c.kind === "spider") drawSpider(c, dt); else drawBeetle(c, dt); continue; }
         spine[0] = { x: head.x, y: head.y };
         for (let i = 1; i < SEG; i++) {
           const p = spine[i - 1], q = spine[i], a = Math.atan2(q.y - p.y, q.x - p.x);
