@@ -302,12 +302,12 @@ const PasswordLockPage = ({ onBack, onUnlock, onWrong }: PasswordLockPageProps) 
       </div>
     )}
     <section className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden page-transition bg-background">
-      {/* Skeleton GIF background */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+      {/* Skeleton GIF background: sits up behind the title, clear of the keypad. */}
+      <div className="absolute inset-x-0 top-[30%] -translate-y-1/2 flex justify-center pointer-events-none">
         <img
           src={skeletonGif}
           alt=""
-          className="w-64 h-64 md:w-80 md:h-80 object-contain"
+          className="w-56 h-56 md:w-72 md:h-72 object-contain"
           style={{
             opacity: digits.some(d => d !== "") && status !== "success" ? 0.05 : 0.2,
             filter: "brightness(1.2) contrast(1.3)",
@@ -464,8 +464,8 @@ const PasswordLockPage = ({ onBack, onUnlock, onWrong }: PasswordLockPageProps) 
                     : "text-foreground hover:bg-primary/8 hover:text-primary"
                 }`}
                 style={{
-                  background: key === "del" ? "transparent" : "hsl(var(--card) / 0.4)",
-                  backdropFilter: "blur(8px)",
+                  // Solid keys: nothing behind the keypad shows through the numbers.
+                  background: key === "del" ? "hsl(var(--background))" : "hsl(var(--card))",
                   border: "1px solid hsl(var(--border) / 0.3)",
                 }}
               >
