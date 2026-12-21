@@ -49,7 +49,7 @@
       ]
     },
     {
-      "source": "/downloads/:file((?!pulsedeck).*).apk",
+      "source": "/downloads/BL1NK.apk",
       "headers": [
         {
           "key": "Content-Type",
