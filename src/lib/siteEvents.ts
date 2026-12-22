@@ -5,7 +5,7 @@
  * Progress lives in localStorage (per browser) and fails quietly if storage is blocked.
  */
 
-export type Tab = "home" | "puzzle" | "ideas" | "info" | "app" | "pulsedeck";
+export type Tab = "home" | "puzzle" | "ideas" | "info" | "app" | "pulsedeck" | "apps";
 export type GameId = "snake" | "scratch" | "memory" | "island" | "dino" | "orbit" | "chess" | "nine17" | "umbra";
 
 export type NavRequest =

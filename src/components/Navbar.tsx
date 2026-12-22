@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { KeyRound, Home, ShieldHalf, User, Lightbulb, Download, Bug } from "lucide-react";
+import { KeyRound, Home, ShieldHalf, User, Lightbulb, Download, Bug, LayoutGrid } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import type { Tab } from "@/lib/siteEvents";
 
@@ -17,6 +17,7 @@ const tabs = [
   { id: "info" as const, label: "ABOUT", icon: User },
   { id: "app" as const, label: "BL1NK", icon: Download },
   { id: "pulsedeck" as const, label: "PULSE", icon: Bug },
+  { id: "apps" as const, label: "APPS", icon: LayoutGrid },
 ];
 
 const Navbar = ({ activeTab, onTabChange, onLockClick, on42Click }: NavbarProps) => {
