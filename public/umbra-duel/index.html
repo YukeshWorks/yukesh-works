@@ -61,6 +61,14 @@ body.touch #gameHint{display:none!important}
 .pb.dlft{grid-column:1;grid-row:2}.pb.dgap{visibility:hidden}.pb.drt{grid-column:3;grid-row:2}
 .pb.dd{grid-column:2;grid-row:3}
 #gameHint{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);font-size:12px;opacity:.45;z-index:4;display:none;white-space:nowrap}
+
+#rot{display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.93);color:#f4eedd;align-items:center;justify-content:center;padding:24px;text-align:center;font:16px/1.45 system-ui,-apple-system,sans-serif}
+#rot.show{display:flex}
+#rot .rb{max-width:320px}
+#rot .rph{font-size:56px;display:inline-block;animation:rotSpin 2.4s ease-in-out infinite}
+#rot p{margin:14px 0 18px}
+#rot button{margin:5px;padding:10px 16px;border-radius:10px;border:1px solid #8a7a5a;background:#1a1612;color:#f4eedd;font:inherit;cursor:pointer}
+@keyframes rotSpin{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 </style></head><body>
 <canvas id="c"></canvas>
 
@@ -1102,5 +1110,29 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(100,now-lastT);
     if(!G)return;updParts(dt);render(now,dt);}
   else{ctx.setTransform(DPR,0,0,DPR,0,0);ctx.drawImage(stageCv(3),0,0,W,H);drawAmb(ctx,3,dt);if(screen==='loadout')drawPreviews(dt,now);}}
 requestAnimationFrame(loop);
+</script>
+<div id="rot"><div class="rb"><div class="rph">📱</div><p>Turn your phone sideways to play in landscape.</p><button id="rotGo">Go fullscreen</button><button id="rotNo">Keep portrait</button></div></div>
+<script>
+window.rotActive=function(){return document.body.classList.contains('ingame');};
+(function(){
+  var rot=document.getElementById('rot'), dismissed=false;
+  var mq=matchMedia('(orientation: portrait) and (pointer: coarse)');
+  var active=function(){ return typeof window.rotActive==='function' ? window.rotActive() : true; };
+  function upd(){ rot.classList.toggle('show', mq.matches && !dismissed && active()); }
+  mq.addEventListener && mq.addEventListener('change', upd);
+  window.addEventListener('resize', upd);
+  new MutationObserver(upd).observe(document.body,{attributes:true,attributeFilter:['class']});
+  document.getElementById('rotNo').onclick=function(){ dismissed=true; upd(); };
+  document.getElementById('rotGo').onclick=function(){
+    var de=document.documentElement;
+    var go=(de.requestFullscreen||de.webkitRequestFullscreen||function(){return Promise.reject();}).call(de);
+    Promise.resolve(go).catch(function(){}).then(function(){
+      try{ screen.orientation && screen.orientation.lock('landscape').catch(function(){}); }catch(e){}
+      setTimeout(upd,400);
+    });
+    dismissed=true; setTimeout(upd,400);
+  };
+  upd();
+})();
 </script>
 </body></html>
