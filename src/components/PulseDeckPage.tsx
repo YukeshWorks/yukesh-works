@@ -23,7 +23,7 @@ const creatures = [
 
 const downloads = [
   { icon: Monitor, title: "Windows", sub: "Windows 10 / 11 installer", file: "PulseDeck-Windows-Setup.exe", note: "Run it, pick a creature, done." },
-  { icon: Chrome, title: "Browser extension", sub: "Chrome, Edge, Brave", file: "PulseDeck-Extension.zip", note: "A creature walks along every web page." },
+  { icon: Chrome, title: "Browser extension", sub: "Chrome, Edge, Brave", file: "PulseDeck-Extension.zip", note: "A creature walks along every web page.", href: "/extension/" },
   { icon: Smartphone, title: "Android", sub: "APK · original spider edition", file: "PulseDeck-Android-1.9.apk", note: "Edge panel, widget, RAM tools and the corner spider." },
   { icon: Apple, title: "Mac & Linux", sub: "Source + build script", file: "PulseDeck-Source.zip", note: "Unzip and run build_mac.sh (Mac) or run.sh (Linux)." },
 ];
@@ -106,7 +106,7 @@ const PulseDeckPage = () => {
         <h2 id="pd-downloads" className="mt-16 font-display text-2xl font-bold text-foreground scroll-mt-24">Download</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {downloads.map((d) => (
-            <a key={d.file} href={REL + d.file} className="group rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex gap-4 transition hover:border-primary/60">
+            <a key={d.file} href={(d as { href?: string }).href ?? REL + d.file} className="group rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex gap-4 transition hover:border-primary/60">
               <d.icon className="w-7 h-7 shrink-0 text-primary" />
               <div className="min-w-0">
                 <h3 className="font-display text-base font-semibold text-foreground">{d.title} <span className="text-foreground/50 font-normal text-sm">· {d.sub}</span></h3>

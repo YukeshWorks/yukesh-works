@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/extension/",
+      "destination": "/extension/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -69,6 +73,13 @@
           "value": "attachment"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/extension",
+      "destination": "/extension/",
+      "permanent": false
     }
   ]
 }
