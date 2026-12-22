@@ -129,7 +129,7 @@ const PulseDeckPage = () => {
             <div className="mt-4 grid gap-3 text-foreground/80">
               <p>Hi, I'm Yukesh, an 18-year-old from Coimbatore, India. By day I study biotechnology; at night I build apps under the name YukeshWorks.</p>
               <p>PulseDeck started as a tiny spider in the corner of my Android phone. I wanted something that felt alive, not another widget, so it grew a mood, a web it rebuilds when you break it, and an evil twin called Hex.</p>
-              <p>Then it moved to my laptop, then my browser. Every creature here was designed by me with ChatGPT, piece by piece, and coded with Claude. No studio, no team, just a lot of late nights and "one more feature".</p>
+              <p>Then it moved to my laptop, then my browser. Every creature here was designed and coded by me, piece by piece. No studio, no team, just a lot of late nights and "one more feature".</p>
               <p>Everything is free. If PulseDeck made your screen a little more fun, you can support me to keep building more things like this.</p>
             </div>
           </div>
