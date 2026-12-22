@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, ExternalLink, Gamepad2, Smartphone, Monitor } from "lucide-react";
 import { navigate } from "@/lib/siteEvents";
 import qr from "@/assets/pulsedeck/upi-qr.png";
+import jarGif from "@/assets/apps/donate-jar.gif";
+import coinSheet from "@/assets/apps/donate-coin-sheet.png";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -70,45 +72,68 @@ const btn =
 const UPI_ID = "mailtoyukesh33-1@okicici";
 const UPI_LINK = `upi://pay?pa=${UPI_ID}&pn=Yukesh%20Kumar&tn=Support%20YukeshWorks&cu=INR`;
 const TIPS = ["Thanks, Sir!", "Ka-ching!", "Coin for the arcade!", "The jar is happy!", "Legend. 🪙"];
+const FRAMES = 12;
+const COLS = 6;
 
 const DonateBox = () => {
-  const [tipping, setTipping] = useState(false);
-  const [msg, setMsg] = useState(TIPS[0]);
+  const [frame, setFrame] = useState(-1);
+  const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (frame < 0) return;
+    if (frame >= FRAMES) { setFrame(-1); return; }
+    const t = window.setTimeout(() => setFrame((f) => f + 1), 90);
+    return () => window.clearTimeout(t);
+  }, [frame]);
+
   const tip = () => {
-    if (tipping) return;
+    if (frame >= 0) return;
     setMsg(TIPS[Math.floor(Math.random() * TIPS.length)]);
-    setTipping(true);
-    window.setTimeout(() => setTipping(false), 1400);
+    setFrame(0);
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(UPI_ID); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
   };
+  const col = frame >= 0 ? frame % COLS : 0;
+  const row = frame >= 0 ? Math.floor(frame / COLS) : 0;
+
   return (
     <div className="mt-16 rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8 grid gap-8 md:grid-cols-[1fr_auto] items-center">
-      <style>{`
-        @keyframes coinDrop { 0% { transform: translate(-50%, -190%) rotate(0deg); opacity: 0; } 15% { opacity: 1; } 60% { transform: translate(-50%, 40%) rotate(540deg); } 75% { transform: translate(-50%, 0) rotate(600deg); } 88% { transform: translate(-50%, 8%) rotate(610deg); } 100% { transform: translate(-50%, 40%) rotate(610deg); opacity: 0; } }
-        @keyframes jarWobble { 0%,100% { transform: rotate(0deg); } 20% { transform: rotate(-6deg) scale(1.04, .96); } 40% { transform: rotate(5deg) scale(.97, 1.03); } 60% { transform: rotate(-3deg); } 80% { transform: rotate(2deg); } }
-        @keyframes tipPop { 0% { opacity: 0; transform: translateY(6px) scale(.9); } 20%,80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-        @media (prefers-reduced-motion: reduce) { .coin-anim, .jar-anim, .tip-anim { animation: none !important; } }
-      `}</style>
       <div className="min-w-0">
         <h2 className="font-display text-2xl font-bold text-foreground">Donate</h2>
         <p className="mt-2 text-foreground/70 max-w-md">
           Everything here is free. If you like something, drop a coin in the jar. Scan the QR with any UPI app, or tap the jar for a tip-jar moment.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={tip} className="relative inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
-            <span className={`jar-anim inline-block text-xl ${tipping ? "" : ""}`} style={tipping ? { animation: "jarWobble .6s ease-in-out" } : undefined}>🫙</span>
-            Tip a coin
-            {tipping && <span className="coin-anim pointer-events-none absolute left-1/2 -top-2 text-xl" style={{ animation: "coinDrop 1.2s ease-in forwards" }}>🪙</span>}
-          </button>
-          <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2.5 text-sm font-semibold text-foreground hover:border-primary">
-            {copied ? "Copied" : "Copy UPI ID"}
-          </button>
-          <a href={UPI_LINK} className="inline-flex items-center rounded-full border border-white/15 px-4 py-2.5 text-sm font-semibold text-foreground hover:border-primary sm:hidden">Pay with UPI app</a>
+          <div className="relative">
+            <img src={jarGif} alt="Tip jar mascot" loading="lazy" className="w-28 h-28 object-contain" />
+            {frame >= 0 && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-28 h-28"
+                style={{
+                  backgroundImage: `url(${coinSheet})`,
+                  backgroundSize: `${COLS * 100}% 200%`,
+                  backgroundPosition: `${(col * 100) / (COLS - 1)}% ${row * 100}%`,
+                  backgroundRepeat: "no-repeat",
+                }}
+              />
+            )}
+          </div>
+          <div className="flex flex-col gap-3">
+            <button type="button" onClick={tip} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+              Tip a coin
+            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-foreground hover:border-primary">
+                {copied ? "Copied" : "Copy UPI ID"}
+              </button>
+              <a href={UPI_LINK} className="inline-flex items-center rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-foreground hover:border-primary sm:hidden">Pay with UPI app</a>
+            </div>
+          </div>
         </div>
-        <p className="tip-anim mt-4 h-5 text-sm text-primary" key={msg + String(tipping)} style={tipping ? { animation: "tipPop 1.4s ease forwards" } : { opacity: 0 }}>{msg}</p>
+        <p className="mt-4 h-5 text-sm text-primary" aria-live="polite">{msg}</p>
         <p className="mt-1 text-xs text-foreground/50 break-all">{UPI_ID}</p>
       </div>
       <img src={qr} alt="UPI QR code to donate to Yukesh Kumar" loading="lazy" className="mx-auto w-40 h-40 rounded-xl bg-white p-2" style={{ imageRendering: "pixelated" }} />
