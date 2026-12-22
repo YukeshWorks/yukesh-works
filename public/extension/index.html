@@ -62,7 +62,7 @@ h2{font-size:32px;font-weight:850;letter-spacing:-.02em;margin-bottom:24px}
 .qr code{display:block;margin:10px 0;color:var(--ink)}
 .btn2{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit;font-size:14px}
 .btn2:hover{border-color:var(--acc)}
-footer{padding:40px 0 60px;text-align:center;color:var(--dim);font-size:14px}
+footer{padding:40px 0 110px;text-align:center;color:var(--dim);font-size:14px}
 /* install modal */
 .modal{position:fixed;inset:0;background:rgba(3,5,8,.78);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal.on{display:flex;animation:fade .2s}
@@ -81,6 +81,10 @@ footer{padding:40px 0 60px;text-align:center;color:var(--dim);font-size:14px}
 .copy code{flex:1;background:#151b24;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}
 .bar{height:4px;background:#151b24;border-radius:4px;overflow:hidden;margin:6px 0 2px}
 .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width 1.2s ease}
+.donate{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;background:#0c1016ee;backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:99px;padding:8px 8px 8px 18px;box-shadow:0 10px 40px #000a;font-size:14px;white-space:nowrap;transition:opacity .3s,transform .3s}
+.donate.hide{opacity:0;transform:translate(-50%,20px);pointer-events:none}
+.donate a{background:linear-gradient(90deg,var(--acc),var(--acc2));color:#04120f;font-weight:800;text-decoration:none;border-radius:99px;padding:8px 16px}
+.donate button{background:none;border:0;color:var(--dim);font-size:18px;cursor:pointer;padding:0 6px}
 @media (max-width:720px){.shot,.support{grid-template-columns:1fr}.hero{padding-top:40px}}
 @media (prefers-reduced-motion:reduce){.walker{display:none}*{animation:none!important;transition:none!important}}
 </style>
@@ -159,7 +163,10 @@ footer{padding:40px 0 60px;text-align:center;color:var(--dim);font-size:14px}
     </div>
   </section>
 
-  <footer>PulseDeck © 2026 Yukesh Kumar · YukeshWorks</footer>
+  <footer>PulseDeck © 2026 Yukesh Kumar · YukeshWorks<br><a href="#support" style="color:var(--acc)">♥ Donate to support Yukesh</a></footer>
+</div>
+<div class="donate" id="don"><span>♥ Like PulseDeck? Support an 18-year-old maker</span><a href="#support">Donate</a><button id="donx" aria-label="Hide">×</button></div>
+<div>
 </div>
 
 <div class="modal" id="m" role="dialog" aria-modal="true" aria-labelledby="mt">
@@ -197,6 +204,9 @@ document.getElementById("mx").onclick=close;
 m.onclick=e=>{if(e.target===m)close()};
 addEventListener("keydown",e=>{if(e.key==="Escape")close()});
 
+const don=document.getElementById("don"),sup=document.getElementById("support");
+document.getElementById("donx").onclick=()=>don.remove();
+new IntersectionObserver(e=>don.classList.toggle("hide",e[0].isIntersecting)).observe(sup);
 // creatures walking across the strip
 const strip=document.getElementById("strip");
 const imgs=["firefly","mantis","scorpion","dragonfly","volt"];
