@@ -166,6 +166,7 @@ const SCENES=[
  ["ink","🖋️","Living ink","Morphs: spider, moth, firefly. Tap to splash."],
  ["heart","❤️‍🔥","Dragon heart","Cracked heart beating fire waves out to its radius."],
  ["mecha","⚙️","Mecha core","Robot heart with spinning rings and sparks."],
+ ["yumi","🐰","Yumi","A tiny bunny spirit. Reacts to touch, charging, night and you picking up the phone."],
  ["web","🕸️","Spider web","A glowing web with 1 to 4 spiders living on it."],
  ["pulse","🕷️","Pulse","The street spider. Walks its little patrol."],
  ["hex","🔥","Hex","The void spider, galaxy and flames inside."],
@@ -446,6 +447,39 @@ function spiderScene(key){let x,y,ang=0,T=0,tx,ty,wait=0,moving=0;
 scene.pulse=spiderScene("pulse");scene.hex=spiderScene("hex");scene.mechspider=spiderScene("mech");scene.glitch=spiderScene("glitch");
 
 
+
+// YUMI — 7 hand-drawn reactions x 12 frames (rows of yumi84: idle, happy, surprise, touch, charging, sleep, wake)
+scene.yumi=(()=>{const ROW={idle:0,happy:1,surprise:2,touch:3,charging:4,sleep:5,wake:6};
+  const MS={idle:170,happy:95,surprise:90,touch:95,charging:130,sleep:260,wake:110};
+  let state="happy",f=0,acc=0,prevF=null,prevRow=0,fade=1,wasSleep=false,wasPick=0,x,y;
+  function go(s){if(s===state)return;prevRow=ROW[state];prevF=f;fade=0;state=s;f=0;acc=0}
+  function init(){const a=anc(SZ()*.2);x=a[0];y=a[1];state="happy";f=0}
+  function center(){return[x,y-SZ()*.12]}
+  function cell(row,col,alpha,s){const im=IMG.yumi84;ctx.globalAlpha=alpha;ctx.drawImage(im,col*120,row*120,120,120,x-s/2,y-s*112/120,s,s);ctx.globalAlpha=1}
+  function draw(dt,t){const s=SZ()*.42;[x,y]=anc(s*.5);y+=s*.38;
+    if(!ok("yumi84"))return;
+    // automatic reactions
+    const sleeping=st.sleepy||st.full;
+    if(st.tap){go(sleeping?"wake":"touch")}
+    else if(st.picked>5.9&&state!=="surprise"){go(sleeping?"wake":"surprise")}
+    else if(sleeping&&!["sleep","wake"].includes(state)&&!["touch","surprise","happy"].includes(state))go("sleep");
+    acc+=dt*1000;const ms=MS[state]*(state==="sleep"&&f>=5?1.6:1);
+    while(acc>=ms){acc-=ms;prevRow=ROW[state];prevF=f;fade=0;f++;
+      if(f>=12){
+        if(state==="sleep"){f=5}                       // stay lying down: loop frames 6-11
+        else if(["happy","surprise","touch","wake"].includes(state)){state=sleeping&&state!=="wake"?"sleep":(st.charging?"charging":"idle");f=0}
+        else {f=0;if(st.charging&&state==="idle")state="charging";if(!st.charging&&state==="charging")state="idle"}
+      }}
+    fade=Math.min(1,fade+dt/0.09);
+    // soft lavender glow behind her so the outline reads on black
+    dot(x,y-s*.42,s*.62,"#b9a3ff",.14+(state==="charging"?.08*Math.sin(t*Math.PI*2/2.4)+.06:0));
+    const br=state==="idle"||state==="charging"?Math.sin(t*Math.PI*2/2.6):0;
+    ctx.save();ctx.translate(x,y);ctx.scale(1-.008*br,1+.018*br);ctx.translate(-x,-y);
+    if(fade<1&&prevF!=null)cell(prevRow,prevF,1-fade,s);
+    cell(ROW[state],f,fade<1?fade:1,s);
+    ctx.restore();
+  }return{init,draw,center}})();
+
 // SPIDER WEB (corner or round web, 1-4 spiders living on it)
 scene.web=(()=>{let geo=null,sp=[];
   function build(){const z=SZ();const round=S.webType==="round"||!["tl","tr","bl","br"].includes(S.pos);
@@ -563,7 +597,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
     st.charging=pvMode==="charge"||(pvMode==="normal"&&false);if(pvMode==="charge"){st.level=.72;st.full=false}st.night=pvMode==="night";st.sleepy=st.night?1:0;
     ctx.save();ctx.beginPath();ctx.roundRect(r.left+2,r.top+2,r.width-4,r.height-4,26);ctx.clip();ctx.translate(r.left+2,r.top+2);W=r.width-4;H=r.height-4}
   else ctx.setTransform(DPR,0,0,DPR,shift.x*DPR,shift.y*DPR);
-  const sc=(st.night&&S.guard)?scene.guard:cur;
+  const sc=(st.night&&S.guard&&cur!==scene.yumi)?scene.guard:cur;
   if(sc!==drawn){drawn=sc;sc.init()}
   curSc=sc;
   if(intro&&drawIntro(dt)){}else{intro=null;drawScene(dt)}
