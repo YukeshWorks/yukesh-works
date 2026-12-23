@@ -186,6 +186,7 @@ const SCENES=[
  ["mecha","⚙️","Mecha core","Robot heart with spinning rings and sparks."],
  ["yumi","🐰","Yumi","A tiny bunny spirit with 15 moods. Charging pool, moonlit nights, and she reacts to you."],
  ["nyx","🦊","Nyx","A tiny void fox. Wakes up, pounces, curls up to charge, sleeps under the stars."],
+ ["rift","🦇","Rift","Long-winged glitch bat. Every wing joint flaps, ears twitch, tail swishes, glitch-teleports, hangs from the notch at night."],
  ["bat","🦇","Vesper","A night bat. Hovers, swoops, flies around, and sleeps hanging from a branch."],
  ["custom","🖼️","Your image","Upload your own picture or GIF and it lives on your AOD."],
  ["web","🕸️","Spider web","A glowing web with 1 to 4 spiders living on it."],
@@ -777,6 +778,78 @@ scene.nyx=(()=>{
 
 
 // VESPER — bat, 11 animations x 12 drawings, each with 2 generated in-betweens (36 frames per animation)
+// RIFT — long-winged glitch bat built from separate parts: shoulder, elbow and wrist all bend,
+// membranes stretch between the bones, ears twitch, a 3-piece tail swishes, and it glitch-teleports.
+const RIFT={"rift_core": {"w": 264, "h": 676, "p": [132.0, 338.0]}, "rift_earL": {"w": 264, "h": 676, "p": [100, 140]}, "rift_earR": {"w": 264, "h": 676, "p": [164, 140]}, "rift_tail1": {"w": 264, "h": 676, "p": [137.51470588235293, 470.0]}, "rift_tail2": {"w": 264, "h": 676, "p": [161.5, 540.0]}, "rift_tail3": {"w": 264, "h": 676, "p": [104.0, 610.0]}, "rift_upper": {"w": 352, "h": 142, "p": [35.5, 91.5], "len": 302.5}, "rift_fore": {"w": 380, "h": 91, "p": [34.5, 47.5], "len": 331.5}, "rift_outer": {"w": 407, "h": 512, "p": [29, 101], "len": 175.0}, "rift_inner": {"w": 303, "h": 397, "p": null}, "rift_glitch": {"w": 475, "h": 485, "p": null}, "rift_eyes": {"w": 170, "h": 95, "p": null}};
+scene.rift=(()=>{
+  let ox=0,oy=0,tx=0,ty=0,ph=0,mode="hover",mt=0,next=0,gl=0,blink=0,earT=[0,0],earA=[0,0],tilt=0,hang=null,ghost=null,x=0,y=0,k=1,teleT=0;
+  const D=Math.PI/180;
+  function init(){ox=oy=tx=ty=0;mode="hover";mt=0;next=st.t+rnd(6,10);hang=null;gl=0}
+  function center(){return[x,y]}
+  function img(n,dx,dy,w,h,al=1){if(!ok(n))return;ctx.globalAlpha=al;ctx.drawImage(IMG[n],dx,dy,w??META[n][0],h??META[n][1]);ctx.globalAlpha=1}
+  function bone(n,p,a,sy=1){const m=RIFT[n];ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(a);ctx.scale(1,sy);img(n,-m.p[0],-m.p[1]);ctx.restore();return[p[0]+Math.cos(a)*m.len,p[1]+Math.sin(a)*m.len]}
+  function wing(a1,a2,a3,spread){const S_=[50,-40];
+    const E=[S_[0]+Math.cos(a1)*RIFT.rift_upper.len,S_[1]+Math.sin(a1)*RIFT.rift_upper.len],Wr=[E[0]+Math.cos(a2)*RIFT.rift_fore.len,E[1]+Math.sin(a2)*RIFT.rift_fore.len];
+    // inner membrane stretched between the body side and the wrist
+    const dx=Wr[0]-S_[0],dy=Wr[1]-S_[1],d=Math.hypot(dx,dy);if(ok("rift_inner")){ctx.save();ctx.translate(S_[0]+dx*.5,S_[1]+dy*.5+d*.28*spread);ctx.rotate(Math.atan2(dy,dx));
+      const w=d*1.05,h=w*META.rift_inner[1]/META.rift_inner[0]*.62*spread;ctx.drawImage(IMG.rift_inner,-w/2,-h/2,w,h);ctx.restore()}
+    // outer membrane with the finger bones, hinged at the wrist
+    const m=RIFT.rift_outer;ctx.save();ctx.translate(Wr[0],Wr[1]);ctx.rotate(a3);ctx.scale(1,.55+.45*spread);img("rift_outer",-m.p[0],-m.p[1]);
+    if(gl>0||Math.random()<.015){ctx.globalCompositeOperation="lighter";const j=(Math.random()-.5)*30;img("rift_glitch",-m.p[0]+j-60,-m.p[1]-10,null,null,.5+Math.random()*.5);ctx.globalCompositeOperation="source-over"}
+    ctx.restore();
+    bone("rift_upper",S_,a1);bone("rift_fore",E,a2)}
+  function body(t,flapK){const c=[132,338];ctx.save();ctx.translate(-c[0],-c[1]);
+    // tail: three pieces bending one after another
+    const ta=[.22*Math.sin(t*2.1),.3*Math.sin(t*2.1-.9),.38*Math.sin(t*2.1-1.8)];let acc=0;ctx.save();
+    for(let i=0;i<3;i++){const m=RIFT["rift_tail"+(i+1)];acc+=ta[i];ctx.translate(m.p[0],m.p[1]);ctx.rotate(ta[i]);ctx.translate(-m.p[0],-m.p[1]);img("rift_tail"+(i+1),0,0)}ctx.restore();
+    // ears: idle sway + quick twitches
+    for(const i of[0,1]){earT[i]-=1/30;if(earT[i]<0){earT[i]=rnd(1.5,5);earA[i]=(i?1:-1)*rnd(.15,.3)}earA[i]*=.9;const n=i?"rift_earR":"rift_earL",m=RIFT[n];
+      ctx.save();ctx.translate(m.p[0],m.p[1]);ctx.rotate(earA[i]+(i?1:-1)*.05*Math.sin(t*1.3+i)+flapK*.04*(i?1:-1));ctx.translate(-m.p[0],-m.p[1]);img(n,0,0);ctx.restore()}
+    img("rift_core",0,0);ctx.restore();
+    // eyes: glow pulse + blink
+    blink-=1/30;let ey=1;if(blink<0){if(blink<-.12)blink=rnd(2.5,6);ey=.1}
+    if(ok("rift_eyes")){const w=134,h=75*ey;ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.55+.35*Math.sin(t*3);ctx.drawImage(IMG.rift_eyes,-w/2,-338+222-h/2,w,h);ctx.restore()}}
+  function bat(t,a1,a2,a3,spread,flapK){wingPair(t,a1,a2,a3,spread);body(t,flapK)}
+  function wingPair(t,a1,a2,a3,spread){for(const sd of[1,-1]){ctx.save();ctx.scale(sd,1);wing(a1,a2,a3,spread);ctx.restore()}}
+  function draw(dt,t){const sz=SZ()*.3;k=sz/676;let [ax,ay]=anc(sz*1.1);
+    const night=!!st.sleepy;mt+=dt;gl=Math.max(0,gl-dt);
+    if(st.tap&&mode!=="hang"){gl=.6;mode="dash";mt=0;tx=clamp(ox+rnd(-1,1)*sz*1.5,-ax+sz,W-ax-sz);ty=clamp(oy+rnd(-1,.3)*sz,-ay+sz,H-ay-sz*.5)}
+    if(night&&mode!=="hang"&&mode!=="toNotch"){mode="toNotch";mt=0}
+    if(!night&&mode==="hang"&&(hang.up=1));
+    if(mode==="hover"&&t>next){const r=Math.random();mt=0;
+      if(r<.35){mode="dash";tx=clamp(rnd(-1,1)*sz*(S.pos==="w"?4:1.6),-ax+sz,W-ax-sz);ty=clamp(rnd(-1,1)*sz*.6,-ay+sz,H-ay-sz*.5)}
+      else if(r<.6)mode="glide";else if(r<.8){mode="tele";teleT=0}else{mode="toNotch"}
+      next=t+rnd(7,14)}
+    let rate=2.4,amp=1,spread=1,bobK=1;
+    if(mode==="dash"){rate=4.2;const d=Math.hypot(tx-ox,ty-oy);ox=lerp(ox,tx,Math.min(1,dt*2.2));oy=lerp(oy,ty,Math.min(1,dt*2.2));tilt=lerp(tilt,clamp((tx-ox)/sz,-1,1)*.35,dt*5);if(d<4){mode="hover";tilt*=.5}}
+    else if(mode==="glide"){rate=.0;amp=.15;oy+=dt*sz*.08;if(mt>3){mode="hover"}}
+    else if(mode==="tele"){teleT+=dt;gl=.3;if(teleT>.5&&!ghost){ghost=1;ox=clamp(rnd(-1,1)*sz*1.8,-ax+sz,W-ax-sz);oy=clamp(rnd(-1,.5)*sz,-ay+sz,H-ay-sz*.5)}if(teleT>1){mode="hover";ghost=null}}
+    else{tilt=lerp(tilt,0,dt*3);ox+=Math.sin(t*.37)*sz*.004;oy+=Math.cos(t*.29)*sz*.003}
+    ph+=dt*rate*Math.PI*2;
+    const sn=Math.sin(ph);
+    let a1=(-32+30*sn*amp)*D,a2=a1+(28-26*Math.sin(ph+.7)*amp)*D,a3=a2+(4+16*Math.sin(ph+1.2)*amp)*D;spread=.78+.22*Math.cos(ph)*amp;
+    if(mode==="glide"){a1=-22*D;a2=a1+20*D;a3=a2+6*D;spread=1}
+    x=ax+ox;y=ay+oy-(mode==="glide"?0:sn*sz*.05);
+    // ---- hanging from the camera notch ----
+    if(mode==="toNotch"||mode==="hang"){
+      if(mode==="toNotch"){const nx=W/2,ny=sz*.62;x=lerp(x,nx,Math.min(1,mt*.6));y=lerp(y,ny,Math.min(1,mt*.6));ox=x-ax;oy=y-ay;if(mt>2.2){mode="hang";hang={t:0,sw:0,sv:0,up:0,stay:night?1e9:rnd(15,30)}}}
+      else{hang.t+=dt;hang.stay-=dt;if(st.tap)hang.sv+=2.5;hang.sv+=(-hang.sw*5-hang.sv*.6)*dt;hang.sw+=hang.sv*dt;
+        if((!night&&hang.stay<0)||(st.tap&&!night)){mode="dash";mt=0;tx=0;ty=0;gl=.4}}
+      if(mode==="hang"){const sw=.14*Math.sin(t*1.6)+.04*Math.sin(t*3.7)+hang.sw,nx=W/2;
+        ctx.save();ctx.translate(nx,4);ctx.rotate(sw);ctx.translate(0,sz*.58);ctx.scale(k*(1+.02*Math.sin(t*2.4)),-k);ctx.rotate(0);
+        // wings wrapped around the body, ears hanging down, feet holding on at the top
+        bat(t,80*D,(80+160)*D,(80+178)*D,.45,0);ctx.restore();
+        ctx.strokeStyle="rgba(200,240,255,.25)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(nx-6,0);ctx.lineTo(nx-6,6);ctx.moveTo(nx+6,0);ctx.lineTo(nx+6,6);ctx.stroke();return}}
+    // glow + charging energy
+    dot(x,y,sz*.9,"#a65cff",.06+(st.charging&&S.charge?.08+.05*Math.sin(t*4):0));
+    // glitch: RGB split copies + slice jitter
+    const glitching=gl>0||Math.random()<.01;
+    ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(k,k);
+    if(glitching){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.35;for(const [dx,col] of [[-14,"#00f0ff"],[14,"#ff2bd6"]]){ctx.save();ctx.translate(dx,0);bat(t,a1,a2,a3,spread,sn);ctx.restore()}ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}
+    if(mode==="tele"&&teleT>.35&&teleT<.65){ctx.restore();return}
+    bat(t,a1,a2,a3,spread,sn);ctx.restore();
+    if(glitching&&running){for(let i=0;i<3;i++){const yy=y+rnd(-sz*.4,sz*.4),hh=rnd(2,6);ctx.drawImage(cv,(x-sz*1.4)*DPR,yy*DPR,sz*2.8*DPR,hh*DPR,x-sz*1.4+rnd(-10,10),yy,sz*2.8,hh)}}
+  }return{init,draw,center,_m:m=>{mode=m;mt=0;teleT=0}}})();
 scene.bat=(()=>{
   const A={hover:0,sleep:1,wake:2,fly:3,swoop:4,surprise:5,touch:6,angry:7,dizzy:8,charging:9,sparkle:10};
   const MATCH={"sleep": [0, 0], "wake": [0, 6], "fly": [0, 0], "swoop": [5, 5], "surprise": [11, 11], "touch": [11, 6], "angry": [11, 11], "dizzy": [11, 11], "charging": [6, 11], "sparkle": [11, 11]};   // hover drawing that best matches each animation's first / last drawing
@@ -1164,7 +1237,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   if(pv){ctx.restore();W=pv.W;H=pv.H;st.charging=pv.c;st.night=pv.n;readBattery&&readBattery()}
 }
 let drawn=null,curSc=null,regOff={x:0,y:0},runStart=0;
-const OWNNIGHT=()=>[scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch];
+const OWNNIGHT=()=>[scene.rift,scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch];
 function drawScene(dt){const sc=curSc;if(!sc)return;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}sc.draw(dt,st.t)}
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
   const f=p(S.nFrom),to=p(S.nTo);return f<to?(m>=f&&m<to):(m>=f||m<to)}
@@ -1203,7 +1276,7 @@ function status(){const c=[];c.push(["wakeLock"in navigator,"Screen stays on"]);
   $("status").innerHTML=c.map(([ok,n])=>`<span class="chip ${ok?"ok":""}">${ok?"✓":"–"} ${n}</span>`).join("")}
 
 buildMenu();setScene(S.scene);status();requestAnimationFrame(frame);
-const VER="25";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="26";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
