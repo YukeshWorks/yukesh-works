@@ -448,35 +448,48 @@ scene.pulse=spiderScene("pulse");scene.hex=spiderScene("hex");scene.mechspider=s
 
 
 
-// YUMI — 7 hand-drawn reactions x 12 frames (rows of yumi84: idle, happy, surprise, touch, charging, sleep, wake)
-scene.yumi=(()=>{const ROW={idle:0,happy:1,surprise:2,touch:3,charging:4,sleep:5,wake:6};
-  const MS={idle:170,happy:95,surprise:90,touch:95,charging:130,sleep:260,wake:110};
-  let state="happy",f=0,acc=0,prevF=null,prevRow=0,fade=1,wasSleep=false,wasPick=0,x,y;
-  function go(s){if(s===state)return;prevRow=ROW[state];prevF=f;fade=0;state=s;f=0;acc=0}
-  function init(){const a=anc(SZ()*.2);x=a[0];y=a[1];state="happy";f=0}
-  function center(){return[x,y-SZ()*.12]}
-  function cell(row,col,alpha,s){const im=IMG.yumi84;ctx.globalAlpha=alpha;ctx.drawImage(im,col*120,row*120,120,120,x-s/2,y-s*112/120,s,s);ctx.globalAlpha=1}
-  function draw(dt,t){const s=SZ()*.42;[x,y]=anc(s*.5);y+=s*.38;
-    if(!ok("yumi84"))return;
-    // automatic reactions
+// YUMI — sharp sheet (yumi66: 6 reactions x 11 frames, 240px cells) + charging row from yumi84.
+// Each reaction: quick build-up -> LONG hold on the main moment (★) -> quick settle.
+scene.yumi=(()=>{
+  const ROW={idle:0,happy:1,sleep:2,surprise:3,touch:4,wake:5};
+  const T={            // ms per frame; ★ = main moment held long
+    idle:    [1600,180,520,560,120,320,260,900,1000,300,1400],          // ★ 7-8 curious look-up (5 = blink, kept short)
+    happy:   [300,140,140,170,220,750,950,320,230,230,450],             // ★ 5-6 laugh + bounce
+    surprise:[260,150,200,200,260,850,950,320,240,240,320],             // ★ 5-6 the "!" shock
+    touch:   [200,240,200,200,260,800,1000,850,320,250,320],            // ★ 5-7 hearts
+    wake:    [450,450,260,260,260,800,1000,420,260,300,450],            // ★ 5-6 big stretch + smile
+    sleep:   [300,300,450,520,480,480,1800,2000,2000,2400],             // falls asleep, then loops 6-9 (zz)
+    charging:[260,260,300,300,320,850,950,900,300,260,260,260]          // ★ 5-7 energy rings (yumi84 row 4)
+  };
+  const PEAK={idle:[7,8],happy:[5,6],surprise:[5,6],touch:[5,6,7],wake:[5,6],sleep:[],charging:[5,6,7]};
+  let state="happy",f=0,acc=0,prev=null,fade=1,pop=0,x,y;
+  function go(s_){if(s_===state)return;prev={s:state,f};fade=0;state=s_;f=0;acc=0}
+  function init(){state="happy";f=0;acc=0;prev=null}
+  function center(){return[x,y-SZ()*.14]}
+  function cell(sn,col,alpha,s){
+    if(sn==="charging"){if(!ok("yumi84"))return;const k=.75*s;ctx.globalAlpha=alpha;ctx.drawImage(IMG.yumi84,col*120,4*120,120,120,x-k/2,y-k*112/120,k,k)}
+    else{if(!ok("yumi66"))return;ctx.globalAlpha=alpha;ctx.drawImage(IMG.yumi66,col*240,ROW[sn]*240,240,240,x-s/2,y-s*226/240,s,s)}
+    ctx.globalAlpha=1}
+  function draw(dt,t){const s=SZ()*.5;[x,y]=anc(s*.42);y+=s*.36;
     const sleeping=st.sleepy||st.full;
-    if(st.tap){go(sleeping?"wake":"touch")}
-    else if(st.picked>5.9&&state!=="surprise"){go(sleeping?"wake":"surprise")}
-    else if(sleeping&&!["sleep","wake"].includes(state)&&!["touch","surprise","happy"].includes(state))go("sleep");
-    acc+=dt*1000;const ms=MS[state]*(state==="sleep"&&f>=5?1.6:1);
-    while(acc>=ms){acc-=ms;prevRow=ROW[state];prevF=f;fade=0;f++;
-      if(f>=12){
-        if(state==="sleep"){f=5}                       // stay lying down: loop frames 6-11
-        else if(["happy","surprise","touch","wake"].includes(state)){state=sleeping&&state!=="wake"?"sleep":(st.charging?"charging":"idle");f=0}
-        else {f=0;if(st.charging&&state==="idle")state="charging";if(!st.charging&&state==="charging")state="idle"}
+    if(st.tap)go(sleeping||state==="sleep"?"wake":"touch");
+    else if(st.picked>5.9&&!["surprise","wake"].includes(state))go(state==="sleep"?"wake":"surprise");
+    else if(sleeping&&["idle","charging"].includes(state))go("sleep");
+    acc+=dt*1000;
+    while(acc>=T[state][f]){acc-=T[state][f];prev={s:state,f};fade=0;f++;
+      if(PEAK[state].includes(f))pop=1;
+      if(f>=T[state].length){
+        if(state==="sleep")f=6;                                   // stay asleep: loop the zz frames
+        else if(state==="idle"||state==="charging"){f=0;const want=st.charging?"charging":"idle";if(want!==state){state=want}}
+        else{state=sleeping&&state!=="wake"?"sleep":(st.charging?"charging":"idle");f=0}
       }}
-    fade=Math.min(1,fade+dt/0.09);
-    // soft lavender glow behind her so the outline reads on black
-    dot(x,y-s*.42,s*.62,"#b9a3ff",.14+(state==="charging"?.08*Math.sin(t*Math.PI*2/2.4)+.06:0));
-    const br=state==="idle"||state==="charging"?Math.sin(t*Math.PI*2/2.6):0;
-    ctx.save();ctx.translate(x,y);ctx.scale(1-.008*br,1+.018*br);ctx.translate(-x,-y);
-    if(fade<1&&prevF!=null)cell(prevRow,prevF,1-fade,s);
-    cell(ROW[state],f,fade<1?fade:1,s);
+    fade=Math.min(1,fade+dt/0.09);pop=Math.max(0,pop-dt*4);
+    dot(x,y-s*.36,s*.55,"#b9a3ff",.13+(state==="charging"?.06+.06*Math.sin(t*Math.PI*2/2.4):0));
+    const br=(state==="idle"||state==="charging"||state==="sleep")?Math.sin(t*Math.PI*2/(state==="sleep"?3.6:2.6)):0;
+    const p=Math.sin(pop*Math.PI)*.035;                           // tiny squash-pop as the main moment lands
+    ctx.save();ctx.translate(x,y);ctx.scale(1-.008*br+p,1+.018*br-p*.6);ctx.translate(-x,-y);
+    if(fade<1&&prev)cell(prev.s,prev.f,1-fade,s);
+    cell(state,f,fade<1?fade:1,s);
     ctx.restore();
   }return{init,draw,center}})();
 
