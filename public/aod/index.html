@@ -101,6 +101,7 @@ const SCENES=[
  ["ink","🖋️","Living ink","Morphs: spider, moth, firefly. Tap to splash."],
  ["heart","❤️‍🔥","Dragon heart","Cracked heart beating fire waves out to its radius."],
  ["mecha","⚙️","Mecha core","Robot heart with spinning rings and sparks."],
+ ["paws","🐾","Paw trail","Chalky glowing paw prints wander across the dark."],
  ["guard","🛏️","Sleep guardian","Watches over you while you sleep."],
 ];
 const $=id=>document.getElementById(id);
@@ -307,6 +308,33 @@ scene.guard=(()=>{let zs=[],gx,gy,awake=0,blink=0;
     ctx.fillStyle="#cfefff55";ctx.beginPath();ctx.arc(gx,gy,gs*.7,Math.PI,0);for(let i=0;i<=5;i++)ctx.lineTo(gx+gs*.7-i*gs*.28,gy+gs*.6+(i%2?gs*.12:0)+Math.sin(t*4+i)*2);ctx.fill();
     blink-=dt;let open=.18+.12*Math.sin(t*.6);if(awake>0)open=Math.max(open,awake);if(blink<0){if(blink<-.15)blink=rnd(3,6);open=Math.min(open,.08)}
     const look=awake>.3?[0,-.6]:[-1,.3];eyes(gx,gy-gs*.05,gs*.14,"#7ee8ff",open,look);
+  }return{init,draw,center}})();
+
+// PAW TRAIL (chalky glowing prints)
+scene.paws=(()=>{let spr=null,prints=[],x,y,ang,stepT=0,side=1;
+  function makeSprite(){const n=160,c=document.createElement("canvas");c.width=c.height=n;const g=c.getContext("2d");
+    const blobs=[[0,18,30,25],[-30,-16,10,14],[-11,-34,10,15],[11,-34,10,15],[30,-16,10,14]];
+    // soft glow
+    g.filter="blur(10px)";g.fillStyle="#ffffff";for(const [bx,by,rx,ry] of blobs){g.beginPath();g.ellipse(n/2+bx,n/2+by,rx+6,ry+6,0,0,7);g.globalAlpha=.55;g.fill()}
+    g.filter="none";g.globalAlpha=1;
+    // chalky grain
+    for(const [bx,by,rx,ry] of blobs){const k=rx*ry*3.4;for(let i=0;i<k;i++){const a=Math.random()*7,r=Math.sqrt(Math.random());
+      const px=n/2+bx+Math.cos(a)*r*rx,py=n/2+by+Math.sin(a)*r*ry;if(r>.85&&Math.random()<.5)continue;
+      g.fillStyle=`rgba(255,255,255,${.55+Math.random()*.45})`;g.fillRect(px,py,1.6,1.6)}
+      for(let i=0;i<k*.015;i++){const a=Math.random()*7,r=Math.random()*.7;g.clearRect(n/2+bx+Math.cos(a)*r*rx,n/2+by+Math.sin(a)*r*ry,2,2)}}
+    return c}
+  function init(){if(!spr)spr=makeSprite();prints=[];x=rnd(W*.2,W*.8);y=H*.85;ang=-Math.PI/2;stepT=0}
+  function center(){return[x,y]}
+  function draw(dt,t){const sz=Math.min(W,H)*.18;
+    stepT-=dt;if(stepT<0){stepT=st.sleepy?1.6:.75;
+      let tgt=st.touch?Math.atan2(st.touch.y-y,st.touch.x-x):ang+noise1(t*.3)*.5;
+      if(x<W*.12)tgt=0;else if(x>W*.88)tgt=Math.PI;if(y<H*.12)tgt=Math.PI/2;else if(y>H*.88)tgt=-Math.PI/2;
+      let d=tgt-ang;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;ang+=clamp(d,-.5,.5);
+      x+=Math.cos(ang)*sz*.75;y+=Math.sin(ang)*sz*.75;side=-side;
+      prints.push({x:x+Math.cos(ang+Math.PI/2)*side*sz*.32,y:y+Math.sin(ang+Math.PI/2)*side*sz*.32,a:ang,life:1})}
+    for(const p of prints){p.life-=dt/(st.sleepy?10:7);const al=clamp(p.life*1.4,0,1)*(p.life>.95?(1-p.life)/.05:1);
+      ctx.save();ctx.globalAlpha=al;ctx.translate(p.x,p.y);ctx.rotate(p.a+Math.PI/2);ctx.drawImage(spr,-sz/2,-sz/2,sz,sz);ctx.restore()}
+    ctx.globalAlpha=1;prints=prints.filter(p=>p.life>0);
   }return{init,draw,center}})();
 
 let cur=scene[S.scene]||scene.ghost;
