@@ -85,6 +85,12 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
 <canvas id="c"></canvas>
 <svg id="hold" viewBox="0 0 84 84"><circle cx="42" cy="42" r="38" fill="none" stroke="#2be3c4" stroke-width="3" stroke-dasharray="239" stroke-dashoffset="239" stroke-linecap="round" transform="rotate(-90 42 42)"/></svg>
 <div id="toast"></div>
+<div id="areaLayer" style="position:fixed;inset:0;z-index:30;display:none;background:rgba(0,0,0,.6);touch-action:none">
+  <div style="position:absolute;top:calc(20px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#eef3f8;font:600 15px system-ui">Drag on the screen to draw the area</div>
+  <div id="areaBox" style="position:absolute;border:2px dashed #2be3c4;background:rgba(43,227,196,.08);border-radius:10px;display:none"></div>
+  <div style="position:absolute;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:10px">
+    <button id="areaCancel" class="go" style="background:#1b2533;color:#eef3f8;box-shadow:none">Cancel</button><button id="areaSave" class="go">Save area</button></div>
+</div>
 
 <div id="menu">
   <header class="hd"><div><h1>PulseDeck <span>AOD</span></h1><p>A tiny living creature for your black screen</p></div></header>
@@ -104,6 +110,12 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
 
   <section class="tab" data-p="c">
     <div class="scenes" id="scenes"></div>
+    <div id="customOpts" class="card" style="display:none">
+      <b class="ct">Your own image</b><p class="sub2">PNG, GIF or WebP. Animated GIF/WebP plays too. Black or transparent background looks best.</p>
+      <label class="go" style="display:block;text-align:center;margin-top:10px;padding:12px;font-size:15px">Choose image<input type="file" id="customFile" accept="image/*" hidden></label>
+      <p class="lbl">Motion</p>
+      <div class="seg wide" id="customMotion"><button data-cm="float">Float</button><button data-cm="breathe">Breathe</button><button data-cm="still">Still</button></div>
+    </div>
     <div id="webOpts" class="card" style="display:none">
       <b class="ct">Web setup</b>
       <div class="seg wide" id="webTypeSeg"><button data-w="corner">Corner web</button><button data-w="round">Round web</button></div>
@@ -126,6 +138,9 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
       </div>
       <button class="wander" data-pos="w">✦ Wander everywhere</button>
     </div>
+    <div class="card"><b class="ct">Animation area</b><p class="sub2" id="areaNote">Full screen</p>
+      <div class="seg wide" style="margin-top:10px"><button id="areaFull">Full screen</button><button id="areaDraw">✎ Draw my area</button></div>
+      <p class="sub2" style="margin-top:8px">Draw a box on your screen: the creature only lives inside it. Some need full screen (spider webs, wander).</p></div>
     <div class="card"><div class="rowc"><b class="ct">Size</b><output id="sizeOut"></output></div><input type="range" id="size" min="12" max="170"></div>
     <div class="card"><div class="rowc"><b class="ct">Glow brightness</b><output id="brightOut"></output></div><input type="range" id="bright" min="25" max="100"></div>
     <div class="card" id="radiusCard"><div class="rowc"><b class="ct">Heart pulse radius</b></div><input type="range" id="radius" min="60" max="170"></div>
@@ -169,6 +184,7 @@ const SCENES=[
  ["yumi","🐰","Yumi","A tiny bunny spirit with 15 moods. Charging pool, moonlit nights, and she reacts to you."],
  ["nyx","🦊","Nyx","A tiny void fox. Wakes up, pounces, curls up to charge, sleeps under the stars."],
  ["bat","🦇","Vesper","A night bat. Hovers, swoops, flies around, and sleeps hanging from a branch."],
+ ["custom","🖼️","Your image","Upload your own picture or GIF and it lives on your AOD."],
  ["web","🕸️","Spider web","A glowing web with 1 to 4 spiders living on it."],
  ["pulse","🕷️","Pulse","The street spider. Walks its little patrol."],
  ["hex","🔥","Hex","The void spider, galaxy and flames inside."],
@@ -184,7 +200,10 @@ function buildMenu(){
   for(const [k,ic,n,d] of SCENES){const b=document.createElement("button");b.className="sc"+(S.scene===k?" on":"");
     b.innerHTML=`<i>${ic}</i><b>${n}</b>`;b.onclick=()=>{S.scene=k;save();buildMenu();setScene(k)};box.appendChild(b)}
   const me=SCENES.find(x=>x[0]===S.scene)||SCENES[0];$("pvIcon").textContent=me[1];$("pvName").textContent=me[2];$("pvDesc").textContent=me[3];
-  $("webOpts").style.display=S.scene==="web"?"block":"none";$("radiusCard").style.display=S.scene==="heart"?"block":"none";
+  $("webOpts").style.display=S.scene==="web"?"block":"none";$("customOpts").style.display=S.scene==="custom"?"block":"none";
+  document.querySelectorAll("#customMotion button").forEach(b=>{b.classList.toggle("on",b.dataset.cm===(S.cmotion||"float"));b.onclick=()=>{S.cmotion=b.dataset.cm;save();buildMenu()}});
+  $("areaNote").textContent=S.region?`Custom area (${Math.round(S.region.w*100)}% × ${Math.round(S.region.h*100)}% of the screen)`:"Full screen";
+  $("areaFull").classList.toggle("on",!S.region);$("areaDraw").classList.toggle("on",!!S.region);$("radiusCard").style.display=S.scene==="heart"?"block":"none";
   document.querySelectorAll("#webTypeSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.w===S.webType);b.onclick=()=>{S.webType=b.dataset.w;save();buildMenu();drawn=null}});
   document.querySelectorAll("[data-sp]").forEach(c=>{c.checked=!!S.webSp[c.dataset.sp];c.onchange=()=>{S.webSp[c.dataset.sp]=c.checked;if(!Object.values(S.webSp).some(Boolean)){S.webSp[c.dataset.sp]=true;c.checked=true;toast("Keep at least one spider")}save();drawn=null}});
   document.querySelectorAll("[data-pos]").forEach(b=>{b.classList.toggle("on",b.dataset.pos===S.pos);b.onclick=()=>{S.pos=b.dataset.pos;save();buildMenu();drawn=null}});
@@ -196,6 +215,33 @@ function outs(){$("sizeOut").textContent=S.size+"%";$("brightOut").textContent=S
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll(".tab").forEach(p=>p.hidden=p.dataset.p!==b.dataset.t)});
 document.querySelectorAll("#pvMode button").forEach(b=>b.onclick=()=>{pvMode=b.dataset.m;document.querySelectorAll("#pvMode button").forEach(x=>x.classList.toggle("on",x===b));drawn=null});
+
+// ---------- custom image ----------
+let CUSTOM={frames:null,durs:null,img:null,total:0};
+async function loadCustom(){CUSTOM={frames:null,durs:null,img:null,total:0};let data=null;try{data=localStorage.getItem("pdaodImg")}catch(e){}if(!data)return;
+  try{if("ImageDecoder"in window){const blob=await (await fetch(data)).blob();if(/gif|webp|png/.test(blob.type)){
+      const dec=new ImageDecoder({data:blob.stream(),type:blob.type});await dec.tracks.ready;const n=Math.min(dec.tracks.selectedTrack.frameCount,240);
+      if(n>1){const fr=[],du=[];for(let i=0;i<n;i++){const r=await dec.decode({frameIndex:i});fr.push(await createImageBitmap(r.image));du.push(Math.max(20,(r.image.duration||100000)/1000));r.image.close()}
+        CUSTOM.frames=fr;CUSTOM.durs=du;CUSTOM.total=du.reduce((a,b)=>a+b,0);return}}}}catch(e){}
+  const im=new Image();im.src=data;await im.decode().catch(()=>{});CUSTOM.img=im}
+document.addEventListener("change",async e=>{if(e.target.id!=="customFile")return;const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=async()=>{let d=rd.result;
+    if(f.size>3.5e6&&!/gif|webp/.test(f.type)){const im=new Image();im.src=d;await im.decode();const k=Math.min(1,600/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);d=c.toDataURL("image/png")}
+    try{localStorage.setItem("pdaodImg",d)}catch(err){toast("Image too big. Try a smaller one (under 4 MB).");return}
+    await loadCustom();toast("Image added");drawn=null};rd.readAsDataURL(f)});
+loadCustom();
+
+// ---------- draw your area ----------
+(()=>{const L=$("areaLayer"),B=$("areaBox");let a=null,r=null;
+  $("areaDraw").onclick=()=>{L.style.display="block";B.style.display="none";r=null};
+  $("areaFull").onclick=()=>{S.region=null;save();buildMenu();drawn=null;toast("Full screen")};
+  $("areaCancel").onclick=()=>{L.style.display="none"};
+  $("areaSave").onclick=()=>{if(!r||r.w<40||r.h<40){toast("Draw a bigger box");return}
+    S.region={x:r.x/innerWidth,y:r.y/innerHeight,w:r.w/innerWidth,h:r.h/innerHeight};save();L.style.display="none";buildMenu();drawn=null;toast("Area saved")};
+  L.addEventListener("pointerdown",e=>{if(e.target.tagName==="BUTTON")return;a={x:e.clientX,y:e.clientY};r={x:a.x,y:a.y,w:0,h:0};B.style.display="block";L.setPointerCapture(e.pointerId)});
+  L.addEventListener("pointermove",e=>{if(!a)return;r={x:Math.min(a.x,e.clientX),y:Math.min(a.y,e.clientY),w:Math.abs(e.clientX-a.x),h:Math.abs(e.clientY-a.y)};
+    Object.assign(B.style,{left:r.x+"px",top:r.y+"px",width:r.w+"px",height:r.h+"px"})});
+  L.addEventListener("pointerup",()=>{a=null});})();
 
 // ---------- canvas ----------
 const cv=$("c"),ctx=cv.getContext("2d");
@@ -431,45 +477,74 @@ function drawRig(Rg,T,st_){const P=Math.PI,{bw,bh,LS}=Rg,L1=Rg.L1*LS,L2=Rg.L2*LS
     ctx.translate(ox+Rg.gc[0],oy+Rg.gc[1]);ctx.scale(pu,pu);ctx.drawImage(IMG["rig_"+Rg.g],-m[0]/2,-m[1]/2,m[0],m[1]);ctx.restore()}}
 }
 function spiderScene(key){
-  // Story: drops from the camera notch on a silk line -> crawls to its corner -> weaves its own web
-  // strand by strand -> lowers itself on a thread and hangs, gently swinging.
-  let ph,pt,x,y,ang,T,geo,prog,swingA,swingV,L,hang,lastTouch=0;
+  // How a real orb-weaver builds, step by step:
+  // drop from the notch -> walk to anchor A -> lay the BRIDGE line A->B -> drop to the HUB (frame Y)
+  // -> lay RADII one by one (out and back) -> a few wide AUXILIARY spiral turns outward
+  // -> sticky CAPTURE spiral from the outside in (tight, slightly sagging, tiny dew) while the
+  // auxiliary spiral is removed -> rest at the hub -> lower on a thread and hang, swinging.
+  let ph,pt,x,y,ang,T,g,swingA,swingV,L,lastTouch=0,dew=[];
   function corner(){return ["tl","tr","bl","br"].includes(S.pos)?S.pos:"tr"}
-  function build(){const z=SZ(),c=corner(),R=z*.62;const C={tl:[0,0,0],tr:[W,0,Math.PI/2],br:[W,H,Math.PI],bl:[0,H,Math.PI*1.5]}[c];
-    const rays=[];for(let k=0;k<=7;k++){const a=C[2]+Math.PI/2*k/7;rays.push({a,len:R*(.86+.14*Math.sin(k*2.3))})}
-    geo={cx:C[0],cy:C[1]+(c[0]==="t"?22:0),rays,rings:[.24,.36,.48,.6,.72,.84,.94],c}}
-  const P=(ri,f)=>{const r=geo.rays[ri];return[geo.cx+Math.cos(r.a)*r.len*f,geo.cy+Math.sin(r.a)*r.len*f]};
-  function init(){build();ph="drop";pt=0;x=W/2;y=-SZ()*.1;ang=Math.PI/2;T=0;prog=0;swingA=.5;swingV=0;L=SZ()*.22;
-    const mid=P(4,.6);hang={x:mid[0],y:mid[1]}}
+  function build(){const z=SZ(),R=z*.78,c=corner(),top=c[0]==="t",left=c[1]==="l";
+    const C=[left?0:W,top?6:H],A=[left?R:W-R,top?6:H],B=[left?0:W,top?6+R*1.05:H-R*1.05];
+    // hub = incenter of the frame triangle
+    const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),a=d(A,B),b=d(C,B),cc=d(C,A),P=a+b+cc;
+    const hub=[(a*C[0]+b*A[0]+cc*B[0])/P,(a*C[1]+b*A[1]+cc*B[1])/P];
+    const tri=[C,A,B],N=18,radii=[];
+    for(let k=0;k<N;k++){const th=k/N*Math.PI*2+.13,dx=Math.cos(th),dy=Math.sin(th);let best=1e9;
+      for(let e=0;e<3;e++){const p=tri[e],q=tri[(e+1)%3],ex=q[0]-p[0],ey=q[1]-p[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-6)continue;
+        const tt=((p[0]-hub[0])*ey-(p[1]-hub[1])*ex)/den,u=((p[0]-hub[0])*dy-(p[1]-hub[1])*dx)/den;if(tt>0&&u>=0&&u<=1)best=Math.min(best,tt)}
+      radii.push({th,len:best*.97})}
+    g={C,A,B,hub,radii,top};
+    dew=[];for(let k=0;k<26;k++)dew.push({f:rnd(.3,.95),th:rnd(0,Math.PI*2),p:rnd(3,7),o:rnd(0,7)})}
+  const lenAt=th=>{const N=g.radii.length;let u=((th-g.radii[0].th)/(Math.PI*2))*N;u=((u%N)+N)%N;const k=Math.floor(u),fr=u-k;return lerp(g.radii[k].len,g.radii[(k+1)%N].len,fr)};
+  const sway=t=>[Math.sin(t*Math.PI*2/7)*1.2,Math.sin(t*Math.PI*2/5+1)*.8];
+  const polar=(th,f,t)=>{const r=lenAt(th)*f,sw=sway(t);return[g.hub[0]+Math.cos(th)*r+sw[0]*f,g.hub[1]+Math.sin(th)*r+sw[1]*f]};
+  // spiral as a function of turns: capture spiral goes inward from f=.95 to f=.18
+  const TURNS=16,AUX=4;
+  const capPt=(u,t)=>{const th=g.radii[0].th+u*Math.PI*2*TURNS,f=.95-(.77*u);return polar(th,f,t)};
+  const auxPt=(u,t)=>{const th=g.radii[0].th+u*Math.PI*2*AUX,f=.12+.7*u;return polar(th,f,t)};
+  const DUR={bridge:3,hub:2,radii:9,aux:3.5,capture:16,rest:1.5};
+  function init(){build();ph="drop";pt=0;x=W/2;y=-SZ()*.1;ang=Math.PI/2;T=0;swingA=.45;swingV=0;L=SZ()*.2}
   function center(){return[x,y]}
-  function moveTo(tx,ty,sp,dt){const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy);if(d<1)return true;const m=Math.min(d,sp*dt);x+=dx/d*m;y+=dy/d*m;
-    let ta=Math.atan2(dy,dx),da=ta-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;ang+=clamp(da,-3*dt,3*dt);T+=dt*1.1;return false}
-  function drawWeb(p){ctx.lineCap="round";const nR=geo.rays.length,rayP=Math.min(1,p/.35),ringP=clamp((p-.35)/.65,0,1);
-    for(let k=0;k<nR;k++){const g=clamp(rayP*nR-k,0,1);if(g<=0)continue;const e=P(k,g);ctx.strokeStyle="rgba(200,235,255,.26)";ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(geo.cx,geo.cy);ctx.lineTo(...e);ctx.stroke()}
-    const total=geo.rings.length*(nR-1);let left=ringP*total;
-    for(const f of geo.rings){if(left<=0)break;const segs=Math.min(nR-1,left);left-=segs;ctx.strokeStyle="rgba(200,235,255,.2)";ctx.lineWidth=.9;ctx.beginPath();
-      for(let k=0;k<=Math.ceil(segs);k++){const kk=Math.min(k,segs),k0=Math.floor(kk),fr=kk-k0;const a=P(k0,f),b=P(Math.min(k0+1,nR-1),f);const q=[lerp(a[0],b[0],fr),lerp(a[1],b[1],fr)];k?ctx.lineTo(...q):ctx.moveTo(...q)}ctx.stroke()}
-    return {rayP,ringP}}
-  function weaverPos(p){const nR=geo.rays.length;if(p<.35){const k=Math.min(nR-1,Math.floor(p/.35*nR)),g=p/.35*nR-k;return P(k,clamp(g,0,1))}
-    const total=geo.rings.length*(nR-1),q=clamp((p-.35)/.65,0,1)*total;const ri=Math.min(geo.rings.length-1,Math.floor(q/(nR-1)));const kk=q-ri*(nR-1),k0=Math.min(nR-2,Math.floor(kk)),fr=kk-k0;
-    const a=P(k0,geo.rings[ri]),b=P(k0+1,geo.rings[ri]);return[lerp(a[0],b[0],fr),lerp(a[1],b[1],fr)]}
-  function draw(dt,t){const s=SZ()*.12,Rg=RIGS[key];if(!geo)build();pt+=dt;
+  function goto(tx,ty,dt,sp){const dx=tx-x,dy=ty-y,dd=Math.hypot(dx,dy);if(dd<.5)return true;const m=Math.min(dd,sp*dt);x+=dx/dd*m;y+=dy/dd*m;
+    let ta=Math.atan2(dy,dx),da=ta-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;ang+=clamp(da,-6*dt,6*dt);T+=dt*1.2;return false}
+  function line(p,q,a,w=.9){ctx.strokeStyle=`rgba(215,238,255,${a})`;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke()}
+  function drawWeb(t,st_){const sw=sway(t),A=[g.A[0]+sw[0]*.3,g.A[1]],B=[g.B[0],g.B[1]+sw[1]*.3],H_=polar(0,0,t);
+    if(st_.bridge>0){const q=[lerp(A[0],B[0],Math.min(1,st_.bridge)),lerp(A[1],B[1],Math.min(1,st_.bridge))];line(A,q,.35,1)}
+    if(st_.hub>0){const mid=[(A[0]+B[0])/2,(A[1]+B[1])/2];line(mid,[lerp(mid[0],H_[0],st_.hub),lerp(mid[1],H_[1],st_.hub)],.3);if(st_.hub>=1){line(H_,g.C,.22)}}
+    const N=g.radii.length,nr=st_.radii*N;
+    for(let k=0;k<N;k++){const gg=clamp(nr-k,0,1);if(gg<=0)break;const e=polar(g.radii[k].th,gg,t);line(H_,e,.24,.8)}
+    ctx.lineWidth=.7;
+    if(st_.aux>0&&st_.auxFade<1){ctx.strokeStyle=`rgba(215,238,255,${.16*(1-st_.auxFade)})`;ctx.beginPath();const n=Math.floor(160*st_.aux);for(let k=0;k<=n;k++){const p=auxPt(k/160,t);k?ctx.lineTo(...p):ctx.moveTo(...p)}ctx.stroke()}
+    if(st_.cap>0){ctx.strokeStyle="rgba(225,242,255,.30)";ctx.lineWidth=.75;ctx.beginPath();const n=Math.floor(TURNS*N*st_.cap);let prev=null;
+      for(let k=0;k<=n;k++){const u=k/(TURNS*N),p=capPt(u,t);if(!prev){ctx.moveTo(...p)}else{const mx=(p[0]+prev[0])/2,my=(p[1]+prev[1])/2;ctx.quadraticCurveTo(lerp(mx,H_[0],.035),lerp(my,H_[1],.035),p[0],p[1])}prev=p}
+      ctx.stroke();
+      for(const d of dew){if(d.f<.95-.77*st_.cap)continue;const p=polar(d.th,d.f,t),tw=.5+.5*Math.sin(t*Math.PI*2/d.p+d.o);if(tw>.75)dot(p[0],p[1],2.2,"#e6f6ff",(tw-.75)*2.4)}}
+  }
+  function draw(dt,t){const s=SZ()*.12,Rg=RIGS[key];if(!g)build();pt+=dt;
     if(st.tap&&ph==="hang"){swingV+=(st.tap.x<x?-1:1)*1.6;lastTouch=t}
-    // silk + web
-    ctx.strokeStyle="rgba(220,240,255,.45)";ctx.lineWidth=1;
-    if(ph==="drop"){const ty=Math.min(H*.2,H*.06+pt*s*.9);moveTo(W/2,ty,s*1.2,dt);ang=Math.PI/2;ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(x,y);ctx.stroke();
-      if(pt>4.2){ph="crawl";pt=0}}
-    else if(ph==="crawl"){const tgt=P(0,.05);const sp=Math.max(s*1.4,Math.hypot(W,H)/10);ctx.globalAlpha=Math.max(0,1-pt);ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H*.2);ctx.stroke();ctx.globalAlpha=1;
-      if(moveTo(tgt[0],tgt[1],sp,dt)){ph="weave";pt=0}}
-    else if(ph==="weave"){prog=Math.min(1,pt/16);drawWeb(prog);const w=weaverPos(prog);moveTo(w[0],w[1],s*6,dt);if(prog>=1){ph="lower";pt=0}}
-    else{drawWeb(1);
-      if(ph==="lower"){if(moveTo(hang.x,hang.y,s*1.2,dt)){ph="hang";pt=0}}
-      else{const len=Math.min(L,pt*s*.6)+L*.0;const k=st.sleepy?.6:1;
-        swingV+=(-swingA*2.2*k-swingV*.18)*dt;swingA+=swingV*dt;if(Math.abs(swingA)<.18&&t-lastTouch>6)swingV+=Math.sign(swingV||1)*.05*dt*10;
-        x=hang.x+Math.sin(swingA)*len;y=hang.y+Math.cos(swingA)*len;ang=Math.PI/2+swingA*-1;
-        ctx.beginPath();ctx.moveTo(hang.x,hang.y);ctx.lineTo(x,y);ctx.stroke();T+=dt*.12}}
-    const sc=s/1700*3.2,moving=ph==="crawl"||ph==="weave"||ph==="lower"?1:0;
-    ctx.save();ctx.translate(x,y);ctx.rotate((ph==="drop"||ph==="hang")?(ph==="hang"?-swingA:0):ang-Math.PI/2);ctx.scale(sc,sc);drawRig(Rg,T,.15+moving*.85);ctx.restore();
+    const S_={bridge:0,hub:0,radii:0,aux:0,auxFade:0,cap:0};let silk=null;   // silk = line from the spider back to where it is attaching
+    const order=["drop","walk","bridge","hub","radii","aux","capture","rest","lower","hang"],idx=order.indexOf(ph);
+    if(idx>order.indexOf("bridge"))S_.bridge=1;if(idx>order.indexOf("hub"))S_.hub=1;if(idx>order.indexOf("radii"))S_.radii=1;if(idx>order.indexOf("aux"))S_.aux=1;if(idx>order.indexOf("capture")){S_.cap=1;S_.auxFade=1}
+    const pr=ph in DUR?Math.min(1,pt/DUR[ph]):0;
+    if(ph==="drop"){const ty=Math.min(H*.18,H*.05+pt*s*.9);goto(W/2,ty,dt,s*1.2);ang=Math.PI/2;line([W/2,0],[x,y],.4);if(pt>4){ph="walk";pt=0}}
+    else if(ph==="walk"){ctx.globalAlpha=Math.max(0,1-pt);line([W/2,0],[W/2,H*.18],.4);ctx.globalAlpha=1;if(goto(g.A[0],g.A[1]+(g.top?4:-4),dt,Math.max(s*1.6,W/6))){ph="bridge";pt=0}}
+    else if(ph==="bridge"){S_.bridge=pr;x=lerp(g.A[0],g.B[0],pr);y=lerp(g.A[1],g.B[1],pr);ang=Math.atan2(g.B[1]-g.A[1],g.B[0]-g.A[0]);T+=dt*1.2;if(pr>=1){ph="hub";pt=0}}
+    else if(ph==="hub"){S_.hub=pr;const mid=[(g.A[0]+g.B[0])/2,(g.A[1]+g.B[1])/2];x=lerp(mid[0],g.hub[0],pr);y=lerp(mid[1],g.hub[1],pr);ang=Math.atan2(g.hub[1]-mid[1],g.hub[0]-mid[0]);T+=dt*1.2;if(pr>=1){ph="radii";pt=0}}
+    else if(ph==="radii"){S_.radii=pr;const N=g.radii.length,u=pr*N,k=Math.min(N-1,Math.floor(u)),fr=u-k;const out=fr<.5?fr*2:2-fr*2;const p=polar(g.radii[k].th,Math.max(.02,out),t);
+      ang=g.radii[k].th+(fr<.5?0:Math.PI);x=p[0];y=p[1];T+=dt*2;silk=[polar(0,0,t),p]}
+    else if(ph==="aux"){S_.aux=pr;const p=auxPt(pr,t);goto(p[0],p[1],dt,s*20);x=p[0];y=p[1]}
+    else if(ph==="capture"){S_.cap=pr;S_.aux=1;S_.auxFade=pr;const p=capPt(pr,t);const q=capPt(Math.max(0,pr-.002),t);ang=Math.atan2(p[1]-q[1],p[0]-q[0]);x=p[0];y=p[1];T+=dt*2.4}
+    else if(ph==="rest"){goto(g.hub[0],g.hub[1],dt,s*2);if(pt>DUR.rest){ph="lower";pt=0}}
+    drawWeb(t,S_);
+    if(silk)line(silk[0],silk[1],.18,.6);
+    if(ph==="lower"||ph==="hang"){const len=Math.min(L,pt*s*.7);const k=st.sleepy?.6:1;
+      if(ph==="lower"&&len>=L){ph="hang";pt=0}
+      swingV+=(-swingA*2.2*k-swingV*.16)*dt;swingA+=swingV*dt;if(Math.abs(swingA)<.16&&t-lastTouch>6)swingV+=Math.sign(swingV||1)*.5*dt;
+      const hb=polar(0,0,t);x=hb[0]+Math.sin(swingA)*len;y=hb[1]+Math.cos(swingA)*len;line(hb,[x,y],.42);T+=dt*.1}
+    const sc=s/1700*3.2,moving=["walk","bridge","hub","radii","aux","capture","rest"].includes(ph)?1:0;
+    ctx.save();ctx.translate(x,y);ctx.rotate(ph==="drop"?0:(ph==="lower"||ph==="hang")?-swingA:ang-Math.PI/2);ctx.scale(sc,sc);drawRig(Rg,T,.15+moving*.85);ctx.restore();
+    if(["radii","aux","capture"].includes(ph)&&pr>=1){ph=ph==="radii"?"aux":ph==="aux"?"capture":"rest";pt=0}
   }return{init,draw,center}}
 scene.pulse=spiderScene("pulse");scene.hex=spiderScene("hex");scene.mechspider=spiderScene("mech");scene.glitch=spiderScene("glitch");
 
@@ -707,6 +782,23 @@ scene.bat=(()=>{
     cell(idx(state,Math.max(0,Math.min(f,35))),s,state==="fly"&&dir<0);
   }return{init,draw,center,_go:(k,to)=>{if(to!=null)tox=to;start(k)}}})();
 
+
+// YOUR IMAGE — any picture or animated GIF/WebP, living gently on the black screen
+scene.custom=(()=>{let x,y,bounce=0;
+  function init(){}
+  function center(){return[x,y]}
+  function draw(dt,t){const s=SZ()*.5;[x,y]=anc(s*.55);if(st.tap)bounce=1;bounce=Math.max(0,bounce-dt*2.5);
+    let src=null,w=1,h=1;
+    if(CUSTOM.frames){const tt=(t*1000)%CUSTOM.total;let acc=0,k=0;for(;k<CUSTOM.frames.length;k++){acc+=CUSTOM.durs[k];if(tt<acc)break}src=CUSTOM.frames[Math.min(k,CUSTOM.frames.length-1)];w=src.width;h=src.height}
+    else if(CUSTOM.img&&CUSTOM.img.naturalWidth){src=CUSTOM.img;w=src.naturalWidth;h=src.naturalHeight}
+    if(!src){ctx.fillStyle="#5d6676";ctx.font="13px system-ui";ctx.textAlign="center";ctx.fillText("Add your image in the Creature tab",x,y);ctx.textAlign="start";return}
+    const k=s/Math.max(w,h),m=S.cmotion||"float";let dy=0,sc=1;
+    if(m==="float")dy=Math.sin(t*Math.PI*2/3.2)*s*.04;
+    if(m==="breathe")sc=1+.025*Math.sin(t*Math.PI*2/2.8);
+    sc*=1+Math.sin(bounce*Math.PI)*.08;
+    ctx.save();ctx.translate(x,y+dy);ctx.scale(sc,sc);ctx.drawImage(src,-w*k/2,-h*k/2,w*k,h*k);ctx.restore();
+  }return{init,draw,center}})();
+
 // SPIDER WEB (corner or round web, 1-4 spiders living on it)
 scene.web=(()=>{let geo=null,sp=[];
   function build(){const z=SZ();const round=S.webType==="round"||!["tl","tr","bl","br"].includes(S.pos);
@@ -824,25 +916,29 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
     st.charging=pvMode==="charge"||(pvMode==="normal"&&false);if(pvMode==="charge"){st.level=.72;st.full=false}st.night=pvMode==="night";st.sleepy=st.night?1:0;
     ctx.save();ctx.beginPath();ctx.roundRect(r.left+2,r.top+2,r.width-4,r.height-4,26);ctx.clip();ctx.translate(r.left+2,r.top+2);W=r.width-4;H=r.height-4}
   else ctx.setTransform(DPR,0,0,DPR,shift.x*DPR,shift.y*DPR);
+  let rg=null;
+  if(S.region){const R0={x:S.region.x*W,y:S.region.y*H,w:S.region.w*W,h:S.region.h*H};ctx.save();ctx.beginPath();ctx.rect(R0.x,R0.y,R0.w,R0.h);ctx.clip();ctx.translate(R0.x,R0.y);
+    rg={W,H,R0};regOff=pv?{x:0,y:0}:{x:R0.x,y:R0.y};W=R0.w;H=R0.h}else regOff={x:0,y:0};
   const sc=(st.night&&S.guard&&cur!==scene.yumi&&cur!==scene.nyx&&cur!==scene.bat)?scene.guard:cur;
   if(sc!==drawn){drawn=sc;sc.init()}
   curSc=sc;
   if(intro&&drawIntro(dt)){}else{intro=null;drawScene(dt)}
   st.tap=null;
+  if(rg){ctx.restore();W=rg.W;H=rg.H;if(pv){ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle="rgba(43,227,196,.5)";ctx.lineWidth=1;ctx.strokeRect(rg.R0.x+.5,rg.R0.y+.5,rg.R0.w-1,rg.R0.h-1);ctx.restore()}}
   // global brightness + night tint
   if(!pv)ctx.setTransform(DPR,0,0,DPR,0,0);
   const b=S.bright/100*(st.night?(curSc===scene.yumi||curSc===scene.nyx||curSc===scene.bat?.8:.55):1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
   if(st.night&&curSc!==scene.yumi&&curSc!==scene.nyx&&curSc!==scene.bat){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
   if(pv){ctx.restore();W=pv.W;H=pv.H;st.charging=pv.c;st.night=pv.n;readBattery&&readBattery()}
 }
-let drawn=null,curSc=null;
+let drawn=null,curSc=null,regOff={x:0,y:0};
 function drawScene(dt){const sc=curSc;if(!sc)return;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}sc.draw(dt,st.t)}
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
   const f=p(S.nFrom),to=p(S.nTo);return f<to?(m>=f&&m<to):(m>=f||m<to)}
 
 // ---------- input ----------
 let holdT=null,holdStart=0;const ring=document.querySelector("#hold circle");
-function pt(e){const p=e.touches?e.touches[0]:e;return{x:p.clientX-shift.x,y:p.clientY-shift.y}}
+function pt(e){const p=e.touches?e.touches[0]:e;return{x:p.clientX-shift.x-regOff.x,y:p.clientY-shift.y-regOff.y}}
 cv.addEventListener("pointerdown",e=>{st.touch=pt(e);st.tap=pt(e);if(!running)return;holdStart=performance.now();$("hold").style.opacity=1;
   holdT=setInterval(()=>{const k=(performance.now()-holdStart)/1000;ring.style.strokeDashoffset=239*(1-Math.min(1,k));if(k>=1){clearInterval(holdT);holdT=null;stopAOD()}},30)});
 cv.addEventListener("pointermove",e=>{if(st.touch)st.touch=pt(e)});
