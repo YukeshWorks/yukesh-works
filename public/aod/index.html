@@ -186,6 +186,7 @@ const SCENES=[
  ["bat","🦇","Vesper","A night bat. Hovers, swoops, flies around, and sleeps hanging from a branch."],
  ["custom","🖼️","Your image","Upload your own picture or GIF and it lives on your AOD."],
  ["web","🕸️","Spider web","A glowing web with 1 to 4 spiders living on it."],
+ ["nox","🕷️","Nox","Long-legged rune spider. Drops from the notch, weaves a real web, hangs and swings."],
  ["pulse","🕷️","Pulse","The street spider. Walks its little patrol."],
  ["hex","🔥","Hex","The void spider, galaxy and flames inside."],
  ["mechspider","🤖","Mech spider","Armored spider with a living reactor core."],
@@ -450,11 +451,48 @@ const RIGS={
  pulse:{b:"body",u:"upper",l:"lower",bw:534,bh:752,LS:.92,L1:299,L2:311,lp:[34,.45],up:32,ay:.5,ax:.42,st:170,pl:.22,bob:10,sw:14,wv:0,f:null},
  hex:{b:"hex_body",u:"hex_upper",l:"hex_lower",bw:458,bh:650,LS:.82,L1:280,L2:359,lp:[32,.5],up:30,ay:.52,ax:.40,st:185,pl:.24,bob:6,sw:8,wv:1,f:"hex_flames"},
  mech:{b:"mech_body",u:"mech_upper",l:"mech_lower",g:"mech_glow",gc:[273,272],bw:544,bh:829,LS:.85,L1:300,L2:380,lp:[93,.5],up:100,ay:.5,ax:.30,st:175,pl:.22,bob:5,sw:7,wv:0,f:null},
+ nox:{nox:1},
  glitch:{b:"glitch_body",u:"glitch_upper",l:"glitch_lower",g:"glitch_glow",gc:[293,314],bw:543,bh:785,LS:.85,L1:300,L2:360,lp:[83,.5],up:82,ay:.5,ax:.30,st:230,pl:.34,bob:0,sw:0,wv:1.6,f:null,glitch:1},
 };
 function rimg(k,X,Y,a,s,px,py,flip,alpha=1){const im=IMG["rig_"+k],m=META["rig_"+k];if(!ok("rig_"+k)||!m)return;
   ctx.save();ctx.globalAlpha=alpha;ctx.translate(X,Y);ctx.rotate(a);if(flip)ctx.scale(1,-1);ctx.drawImage(im,-px*s,-py*s,m[0]*s,m[1]*s);ctx.restore()}
-function drawRig(Rg,T,st_){const P=Math.PI,{bw,bh,LS}=Rg,L1=Rg.L1*LS,L2=Rg.L2*LS;
+// NOX — long-legged spider: painted body + 8 code-drawn legs, each in 3 parts (femur, tibia, glowing claw)
+function noxSeg(p,q,w0,w1,fill,edge){const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
+  ctx.beginPath();ctx.moveTo(p[0]+nx*w0,p[1]+ny*w0);ctx.lineTo(q[0]+nx*w1,q[1]+ny*w1);ctx.lineTo(q[0]-nx*w1,q[1]-ny*w1);ctx.lineTo(p[0]-nx*w0,p[1]-ny*w0);ctx.closePath();
+  ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=7;ctx.stroke()}
+function drawNox(T,st_){const P=Math.PI,L1=300,L2=360,L3=290,BW=360,BH=BW*674/396,t=st.t;
+  const sway=Math.sin(T*2*P*2)*.025*st_;
+  for(const side of[-1,1])for(let k=0;k<4;k++){
+    const rx=side*(78+Math.abs(k-1.5)*6),ry=205-k*48;
+    const base=[62,22,-16,-58][k]*P/180,dir=side>0?base:P-base;
+    const reach=(L1+L2+L3)*.78,fx0=rx+Math.cos(dir)*reach,fy0=ry+Math.sin(dir)*reach;
+    const grp=(k+(side<0?0:1))%2,ph=((T+grp*.5)%1+1)%1,mul=[1.1,1,1,1.25][k],stride=230*mul*st_;
+    let off,lift;if(ph<.5){off=stride/2-stride*(ph/.5);lift=0}else{const f=(ph-.5)/.5,e=.5-.5*Math.cos(P*f);off=-stride/2+stride*e;lift=Math.sin(P*f)*Math.min(1,st_*2)}
+    const pull=1-.2*lift;const Fx=rx+(fx0-rx)*pull,Fy=ry+(fy0-ry)*pull+off;
+    // claw points outward from the ankle; solve femur+tibia to the ankle (2-bone IK), knee bends outward
+    const td=Math.atan2(Fy-ry,Fx-rx)+side*.32,Ax=Fx-Math.cos(td)*L3,Ay=Fy-Math.sin(td)*L3;
+    const dx=Ax-rx,dy=Ay-ry,d=Math.max(1,Math.min(Math.hypot(dx,dy),L1+L2-1)),bs=Math.atan2(dy,dx);
+    const A=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1));
+    const Ka=[rx+Math.cos(bs+A)*L1,ry+Math.sin(bs+A)*L1],Kb=[rx+Math.cos(bs-A)*L1,ry+Math.sin(bs-A)*L1];
+    const K=side*Ka[0]>side*Kb[0]?Ka:Kb;   // knee always bends outward, away from the body
+    const R0=[rx,ry],AN=[Ax,Ay],F=[Fx,Fy];
+    const sc=1+.12*lift;ctx.save();ctx.translate(rx,ry);ctx.scale(sc,sc);ctx.translate(-rx,-ry);
+    noxSeg(R0,K,26,20,"#1c1430","#6b3fd6");                    // femur
+    noxSeg(K,AN,20,13,"#181028","#7a48ee");                    // tibia
+    ctx.fillStyle="#9a63ff";for(const j of[K,AN]){ctx.beginPath();ctx.arc(j[0],j[1],17,0,2*P);ctx.fill()}   // joints
+    const glow=.55+.45*(1-lift);ctx.save();ctx.shadowColor="#3ff0ff";ctx.shadowBlur=40*glow;
+    const gr=ctx.createLinearGradient(AN[0],AN[1],F[0],F[1]);gr.addColorStop(0,"#3a2a7a");gr.addColorStop(.35,`rgba(60,240,255,${.7*glow+.3})`);gr.addColorStop(1,"#bffcff");
+    noxSeg(AN,F,13,1.5,gr,"rgba(80,245,255,.9)");ctx.restore();  // claw
+    // footfall: a small cyan ring the moment a claw lands
+    if(st_>.3&&ph<.12){const r=(ph/.12),a=(1-r)*.6;ctx.strokeStyle=`rgba(120,250,255,${a})`;ctx.lineWidth=6;ctx.beginPath();ctx.arc(F[0],F[1],20+r*70,0,2*P);ctx.stroke()}
+    ctx.restore()}
+  ctx.save();ctx.rotate(sway);
+  if(ok("nox_body"))ctx.drawImage(IMG.nox_body,-BW/2,-BH/2,BW,BH);
+  // living glow: eyes and rune pulse
+  const pu=.5+.5*Math.sin(t*P*2/2.2);ctx.globalCompositeOperation="lighter";
+  for(const ex of[-1,1])ctx.drawImage(glow("#30eaff"),ex*BW*.15-55,BH*.405-55,110,110);ctx.globalAlpha=.4+.4*pu;
+  ctx.drawImage(glow("#30eaff"),-130,-BH*.3-130,260,260);ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.restore()}
+function drawRig(Rg,T,st_){if(Rg.nox){drawNox(T,st_);return}const P=Math.PI,{bw,bh,LS}=Rg,L1=Rg.L1*LS,L2=Rg.L2*LS;
   const bob=Rg.bob*.2*Math.sin(T*4*P),sway=Rg.sw*.15*Math.sin(T*2*P)*Math.min(1,st_);const ox=-bw/2+sway,oy=-bh/2+bob;
   for(const side of[-1,1])for(let k=0;k<4;k++){
     const ay=oy+bh*(Rg.ay+.1*k),ax=sway+side*bw*(Rg.ax-.03*Math.abs(k-1.5));const base=[72,30,-18,-60][k]*P/180,reach=(L1+L2)*.88;
@@ -546,7 +584,7 @@ function spiderScene(key){
     ctx.save();ctx.translate(x,y);ctx.rotate(ph==="drop"?0:(ph==="lower"||ph==="hang")?-swingA:ang-Math.PI/2);ctx.scale(sc,sc);drawRig(Rg,T,.15+moving*.85);ctx.restore();
     if(["radii","aux","capture"].includes(ph)&&pr>=1){ph=ph==="radii"?"aux":ph==="aux"?"capture":"rest";pt=0}
   }return{init,draw,center}}
-scene.pulse=spiderScene("pulse");scene.hex=spiderScene("hex");scene.mechspider=spiderScene("mech");scene.glitch=spiderScene("glitch");
+scene.nox=spiderScene("nox");scene.pulse=spiderScene("pulse");scene.hex=spiderScene("hex");scene.mechspider=spiderScene("mech");scene.glitch=spiderScene("glitch");
 
 
 
