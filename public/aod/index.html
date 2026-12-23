@@ -168,6 +168,7 @@ const SCENES=[
  ["mecha","⚙️","Mecha core","Robot heart with spinning rings and sparks."],
  ["yumi","🐰","Yumi","A tiny bunny spirit with 15 moods. Charging pool, moonlit nights, and she reacts to you."],
  ["nyx","🦊","Nyx","A tiny void fox. Wakes up, pounces, curls up to charge, sleeps under the stars."],
+ ["bat","🦇","Vesper","A night bat. Hovers, swoops, flies around, and sleeps hanging from a branch."],
  ["web","🕸️","Spider web","A glowing web with 1 to 4 spiders living on it."],
  ["pulse","🕷️","Pulse","The street spider. Walks its little patrol."],
  ["hex","🔥","Hex","The void spider, galaxy and flames inside."],
@@ -429,21 +430,46 @@ function drawRig(Rg,T,st_){const P=Math.PI,{bw,bh,LS}=Rg,L1=Rg.L1*LS,L2=Rg.L2*LS
   if(Rg.g){const m=META["rig_"+Rg.g];if(ok("rig_"+Rg.g)&&m){const pu=1+.1*Math.sin(T*2*P)+.03*Math.sin(T*13.7);ctx.save();ctx.globalAlpha=.55+.35*(.5+.5*Math.sin(T*2*P));
     ctx.translate(ox+Rg.gc[0],oy+Rg.gc[1]);ctx.scale(pu,pu);ctx.drawImage(IMG["rig_"+Rg.g],-m[0]/2,-m[1]/2,m[0],m[1]);ctx.restore()}}
 }
-function spiderScene(key){let x,y,ang=0,T=0,tx,ty,wait=0,moving=0;
-  function pick(){const s=SZ()*.12,[ax,ay]=anc(s*1.6);const r=s*roam()*3;tx=clamp(ax+rnd(-r,r),s,W-s);ty=clamp(ay+rnd(-r,r),s*1.2,H-s*1.2)}
-  function init(){const a=anc(SZ()*.2);x=a[0];y=a[1];pick();wait=1}
+function spiderScene(key){
+  // Story: drops from the camera notch on a silk line -> crawls to its corner -> weaves its own web
+  // strand by strand -> lowers itself on a thread and hangs, gently swinging.
+  let ph,pt,x,y,ang,T,geo,prog,swingA,swingV,L,hang,lastTouch=0;
+  function corner(){return ["tl","tr","bl","br"].includes(S.pos)?S.pos:"tr"}
+  function build(){const z=SZ(),c=corner(),R=z*.62;const C={tl:[0,0,0],tr:[W,0,Math.PI/2],br:[W,H,Math.PI],bl:[0,H,Math.PI*1.5]}[c];
+    const rays=[];for(let k=0;k<=7;k++){const a=C[2]+Math.PI/2*k/7;rays.push({a,len:R*(.86+.14*Math.sin(k*2.3))})}
+    geo={cx:C[0],cy:C[1]+(c[0]==="t"?22:0),rays,rings:[.24,.36,.48,.6,.72,.84,.94],c}}
+  const P=(ri,f)=>{const r=geo.rays[ri];return[geo.cx+Math.cos(r.a)*r.len*f,geo.cy+Math.sin(r.a)*r.len*f]};
+  function init(){build();ph="drop";pt=0;x=W/2;y=-SZ()*.1;ang=Math.PI/2;T=0;prog=0;swingA=.5;swingV=0;L=SZ()*.22;
+    const mid=P(4,.6);hang={x:mid[0],y:mid[1]}}
   function center(){return[x,y]}
-  function draw(dt,t){const s=SZ()*.12;const Rg=RIGS[key];
-    if(st.touch){tx=st.touch.x;ty=st.touch.y;wait=0}
-    const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy);
-    if(wait>0){wait-=dt;moving=lerp(moving,0,dt*4);if(wait<=0)pick()}
-    else if(d<s*.2){wait=st.sleepy||st.full?rnd(6,12):rnd(2,6)}
-    else{moving=lerp(moving,1,dt*3);let ta=Math.atan2(dy,dx),da=ta-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;ang+=clamp(da,-2.5*dt,2.5*dt);
-      const sp=s*(st.sleepy?.35:.7)*moving*(Math.abs(da)<1?1:.3);x+=Math.cos(ang)*sp*dt;y+=Math.sin(ang)*sp*dt}
-    T+=dt*(.25+moving*.9)*(st.sleepy?.5:1);
-    const sc=s/1700*3.2;ctx.save();ctx.translate(x,y);ctx.rotate(ang-Math.PI/2);ctx.scale(sc,sc);
-    // keep head pointing where it walks; rig head is +y
-    drawRig(Rg,T,.15+moving*.85);ctx.restore();
+  function moveTo(tx,ty,sp,dt){const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy);if(d<1)return true;const m=Math.min(d,sp*dt);x+=dx/d*m;y+=dy/d*m;
+    let ta=Math.atan2(dy,dx),da=ta-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;ang+=clamp(da,-3*dt,3*dt);T+=dt*1.1;return false}
+  function drawWeb(p){ctx.lineCap="round";const nR=geo.rays.length,rayP=Math.min(1,p/.35),ringP=clamp((p-.35)/.65,0,1);
+    for(let k=0;k<nR;k++){const g=clamp(rayP*nR-k,0,1);if(g<=0)continue;const e=P(k,g);ctx.strokeStyle="rgba(200,235,255,.26)";ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(geo.cx,geo.cy);ctx.lineTo(...e);ctx.stroke()}
+    const total=geo.rings.length*(nR-1);let left=ringP*total;
+    for(const f of geo.rings){if(left<=0)break;const segs=Math.min(nR-1,left);left-=segs;ctx.strokeStyle="rgba(200,235,255,.2)";ctx.lineWidth=.9;ctx.beginPath();
+      for(let k=0;k<=Math.ceil(segs);k++){const kk=Math.min(k,segs),k0=Math.floor(kk),fr=kk-k0;const a=P(k0,f),b=P(Math.min(k0+1,nR-1),f);const q=[lerp(a[0],b[0],fr),lerp(a[1],b[1],fr)];k?ctx.lineTo(...q):ctx.moveTo(...q)}ctx.stroke()}
+    return {rayP,ringP}}
+  function weaverPos(p){const nR=geo.rays.length;if(p<.35){const k=Math.min(nR-1,Math.floor(p/.35*nR)),g=p/.35*nR-k;return P(k,clamp(g,0,1))}
+    const total=geo.rings.length*(nR-1),q=clamp((p-.35)/.65,0,1)*total;const ri=Math.min(geo.rings.length-1,Math.floor(q/(nR-1)));const kk=q-ri*(nR-1),k0=Math.min(nR-2,Math.floor(kk)),fr=kk-k0;
+    const a=P(k0,geo.rings[ri]),b=P(k0+1,geo.rings[ri]);return[lerp(a[0],b[0],fr),lerp(a[1],b[1],fr)]}
+  function draw(dt,t){const s=SZ()*.12,Rg=RIGS[key];if(!geo)build();pt+=dt;
+    if(st.tap&&ph==="hang"){swingV+=(st.tap.x<x?-1:1)*1.6;lastTouch=t}
+    // silk + web
+    ctx.strokeStyle="rgba(220,240,255,.45)";ctx.lineWidth=1;
+    if(ph==="drop"){const ty=Math.min(H*.2,H*.06+pt*s*.9);moveTo(W/2,ty,s*1.2,dt);ang=Math.PI/2;ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(x,y);ctx.stroke();
+      if(pt>4.2){ph="crawl";pt=0}}
+    else if(ph==="crawl"){const tgt=P(0,.05);const sp=Math.max(s*1.4,Math.hypot(W,H)/10);ctx.globalAlpha=Math.max(0,1-pt);ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H*.2);ctx.stroke();ctx.globalAlpha=1;
+      if(moveTo(tgt[0],tgt[1],sp,dt)){ph="weave";pt=0}}
+    else if(ph==="weave"){prog=Math.min(1,pt/16);drawWeb(prog);const w=weaverPos(prog);moveTo(w[0],w[1],s*6,dt);if(prog>=1){ph="lower";pt=0}}
+    else{drawWeb(1);
+      if(ph==="lower"){if(moveTo(hang.x,hang.y,s*1.2,dt)){ph="hang";pt=0}}
+      else{const len=Math.min(L,pt*s*.6)+L*.0;const k=st.sleepy?.6:1;
+        swingV+=(-swingA*2.2*k-swingV*.18)*dt;swingA+=swingV*dt;if(Math.abs(swingA)<.18&&t-lastTouch>6)swingV+=Math.sign(swingV||1)*.05*dt*10;
+        x=hang.x+Math.sin(swingA)*len;y=hang.y+Math.cos(swingA)*len;ang=Math.PI/2+swingA*-1;
+        ctx.beginPath();ctx.moveTo(hang.x,hang.y);ctx.lineTo(x,y);ctx.stroke();T+=dt*.12}}
+    const sc=s/1700*3.2,moving=ph==="crawl"||ph==="weave"||ph==="lower"?1:0;
+    ctx.save();ctx.translate(x,y);ctx.rotate((ph==="drop"||ph==="hang")?(ph==="hang"?-swingA:0):ang-Math.PI/2);ctx.scale(sc,sc);drawRig(Rg,T,.15+moving*.85);ctx.restore();
   }return{init,draw,center}}
 scene.pulse=spiderScene("pulse");scene.hex=spiderScene("hex");scene.mechspider=spiderScene("mech");scene.glitch=spiderScene("glitch");
 
@@ -633,6 +659,54 @@ scene.nyx=(()=>{
     cell(SEQ[state][i],fade<1?fade:1,s);ctx.restore();
   }return{init,draw,center,_go:go}})();
 
+
+// VESPER — bat, 11 animations x 12 drawings, each with 2 generated in-betweens (36 frames per animation)
+scene.bat=(()=>{
+  const A={hover:0,sleep:1,wake:2,fly:3,swoop:4,surprise:5,touch:6,angry:7,dizzy:8,charging:9,sparkle:10};
+  const MATCH={"sleep": [0, 0], "wake": [0, 6], "fly": [0, 0], "swoop": [5, 5], "surprise": [11, 11], "touch": [11, 6], "angry": [11, 11], "dizzy": [11, 11], "charging": [6, 11], "sparkle": [11, 11]};   // hover drawing that best matches each animation's first / last drawing
+  const LOOPS=["hover","sleep","fly","charging"];
+  const MS=36;                                   // ~28 fps, normal speed, plain order
+  let state="hover",f=0,acc=0,pending=null,rev=false,x,y,ox=0,tox=0,dir=1,taps=[],lastTap=0,nextFun=0,wasNight=false,flying=false;
+  const idx=(a,fi)=>A[a]*36+fi;
+  const len=a=>LOOPS.includes(a)?36:34;          // one-shots end exactly on their 12th drawing
+  function start(a,reverse=false){state=a;rev=reverse;f=reverse?len(a)-1:0;acc=0;pending=null}
+  // reactions wait for the hover to reach the matching drawing, so the join is seamless
+  function want(a){if(state!=="hover"){if(LOOPS.includes(state)||state===a)return;}pending=a}
+  function init(){start("hover");ox=0;tox=0;nextFun=st.t+rnd(20,40)}
+  function center(){return[x,y]}
+  function cell(k,s,flip){if(!ok("bat"))return;const r=Math.floor(k/12),c=k%12;ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(IMG.bat,c*180,r*180,180,180,-s/2,-s/2,s,s);ctx.restore()}
+  function draw(dt,t){const s=SZ()*.55;let ax,ay;[ax,ay]=anc(s*.42);x=ax+ox;y=ay;
+    const night=!!st.sleepy;
+    if(st.tap){taps=taps.filter(v=>t-v<3);taps.push(t);
+      if(state==="sleep"){start("wake")}
+      else if(taps.length>=5){want("angry");taps=[]}else if(t-lastTap<.4)want("sparkle");else want("touch");lastTap=t}
+    else if(st.picked>5.9&&state==="hover")want("surprise");
+    if(night&&!wasNight&&!["sleep","wake"].includes(state)){start("wake",true)}      // fly up and hang from the branch
+    if(!night&&wasNight&&state==="sleep")start("wake");wasNight=night;
+    if(st.charging&&state==="hover"&&!night&&!pending)want("charging");
+    if(!st.charging&&state==="charging")state="hover";
+    if(state==="hover"&&!night&&!st.charging&&t>nextFun&&!pending){
+      const k=["swoop","fly","sparkle","dizzy","fly"][Math.random()*5|0];
+      if(k==="fly"){const range=S.pos==="w"?W*.35:s*(S.pos==="c"?1.1:.7);tox=clamp(ox+rnd(-range,range),-ax+s*.4,W-ax-s*.4);if(Math.abs(tox-ox)<s*.3)tox=ox+(ox>0?-1:1)*s*.5}
+      want(k);nextFun=t+rnd(25,55)}
+    acc+=dt*1000;
+    while(acc>=MS){acc-=MS;
+      if(rev){f--;if(f<0){start("sleep")}continue}
+      f++;
+      // join a waiting reaction at its matching hover drawing
+      if(state==="hover"&&pending&&f%3===0&&f/3===MATCH[pending][0]){start(pending);continue}
+      if(f>=len(state)){
+        if(LOOPS.includes(state))f=0;
+        else{const back=MATCH[state]?MATCH[state][1]:0;state="hover";f=back*3}}
+    }
+    if(state==="fly"){const sp=s*.9*dt,d=tox-ox;dir=d<0?-1:1;if(Math.abs(d)<=sp){ox=tox;state="hover";f=MATCH.fly[1]*3}else ox+=Math.sign(d)*sp}
+    if(night&&Math.abs(ox)>1)ox*=.97;
+    if(night){const g=ctx.createRadialGradient(x,y,0,x,y,s*1.2);g.addColorStop(0,"rgba(60,30,120,.2)");g.addColorStop(1,"rgba(60,30,120,0)");ctx.fillStyle=g;ctx.fillRect(x-s*1.2,y-s*1.2,s*2.4,s*2.4)}
+    else if(st.charging)dot(x,y+s*.12,s*.5,"#c07cff",.18+.08*Math.sin(t*Math.PI*2/2.4));
+    else dot(x,y,s*.5,"#9a5cff",.08);
+    cell(idx(state,Math.max(0,Math.min(f,35))),s,state==="fly"&&dir<0);
+  }return{init,draw,center,_go:(k,to)=>{if(to!=null)tox=to;start(k)}}})();
+
 // SPIDER WEB (corner or round web, 1-4 spiders living on it)
 scene.web=(()=>{let geo=null,sp=[];
   function build(){const z=SZ();const round=S.webType==="round"||!["tl","tr","bl","br"].includes(S.pos);
@@ -750,15 +824,15 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
     st.charging=pvMode==="charge"||(pvMode==="normal"&&false);if(pvMode==="charge"){st.level=.72;st.full=false}st.night=pvMode==="night";st.sleepy=st.night?1:0;
     ctx.save();ctx.beginPath();ctx.roundRect(r.left+2,r.top+2,r.width-4,r.height-4,26);ctx.clip();ctx.translate(r.left+2,r.top+2);W=r.width-4;H=r.height-4}
   else ctx.setTransform(DPR,0,0,DPR,shift.x*DPR,shift.y*DPR);
-  const sc=(st.night&&S.guard&&cur!==scene.yumi&&cur!==scene.nyx)?scene.guard:cur;
+  const sc=(st.night&&S.guard&&cur!==scene.yumi&&cur!==scene.nyx&&cur!==scene.bat)?scene.guard:cur;
   if(sc!==drawn){drawn=sc;sc.init()}
   curSc=sc;
   if(intro&&drawIntro(dt)){}else{intro=null;drawScene(dt)}
   st.tap=null;
   // global brightness + night tint
   if(!pv)ctx.setTransform(DPR,0,0,DPR,0,0);
-  const b=S.bright/100*(st.night?(curSc===scene.yumi||curSc===scene.nyx?.8:.55):1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
-  if(st.night&&curSc!==scene.yumi&&curSc!==scene.nyx){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
+  const b=S.bright/100*(st.night?(curSc===scene.yumi||curSc===scene.nyx||curSc===scene.bat?.8:.55):1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
+  if(st.night&&curSc!==scene.yumi&&curSc!==scene.nyx&&curSc!==scene.bat){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
   if(pv){ctx.restore();W=pv.W;H=pv.H;st.charging=pv.c;st.night=pv.n;readBattery&&readBattery()}
 }
 let drawn=null,curSc=null;
