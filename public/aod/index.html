@@ -416,7 +416,7 @@ $("start").onclick=startAOD;
 let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3000)}
 
 // ---------- battery ----------
-(async()=>{try{const b=await navigator.getBattery();const upd=()=>{const was=st.charging;st.charging=b.charging;st.level=b.level;st.full=b.charging&&b.level>=.999;
+(async()=>{try{const b=await navigator.getBattery();let first=true;const upd=()=>{const was=first?b.charging:st.charging;first=false;st.charging=b.charging;st.level=b.level;st.full=b.charging&&b.level>=.999;
     if(!was&&st.charging&&S.autoCharge&&!running)startAOD();status()};
   b.addEventListener("chargingchange",upd);b.addEventListener("levelchange",upd);upd()}catch(e){}})();
 
