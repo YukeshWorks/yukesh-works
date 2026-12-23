@@ -167,6 +167,7 @@ const SCENES=[
  ["heart","❤️‍🔥","Dragon heart","Cracked heart beating fire waves out to its radius."],
  ["mecha","⚙️","Mecha core","Robot heart with spinning rings and sparks."],
  ["yumi","🐰","Yumi","A tiny bunny spirit with 15 moods. Charging pool, moonlit nights, and she reacts to you."],
+ ["nyx","🦊","Nyx","A tiny void fox. Wakes up, pounces, curls up to charge, sleeps under the stars."],
  ["web","🕸️","Spider web","A glowing web with 1 to 4 spiders living on it."],
  ["pulse","🕷️","Pulse","The street spider. Walks its little patrol."],
  ["hex","🔥","Hex","The void spider, galaxy and flames inside."],
@@ -583,6 +584,55 @@ scene.yumi=(()=>{
     ctx.restore();
   }return{init,draw,center,_go:(k,to)=>{if(to!=null)tox=to;go(k)}}})();
 
+
+// NYX — void fox, 48 frames (nyx48: rows intro / build-up / peak / outro, 12 each, 200px cells)
+scene.nyx=(()=>{
+  const r=(a,b)=>{const o=[];for(let i=a;i<=b;i++)o.push(i);return o};
+  const SEQ={ // normal speed; main frames bounce (e.g. ... 32 33 32 33 ...)
+    intro:  [...r(0,8),9,10,9,10,9,10,11],
+    idle:   [11,11,11,11,8,7,6,7,8,11,11,11],
+    touch:  [...r(12,17),18,19,18,19,18,19,...r(20,23),11],
+    pounce: [...r(24,31),32,33,32,33,32,33,34,35,11],
+    love:   [...r(36,40),41,40,41,40,41,40,11],
+    angry:  [2,3,4,3,4,3,4,3,4,5,11],
+    alert:  [8,9,10,9,10,9,10,11],
+    charging:[18,19,20,21,22,23,22,21,20,19],
+    sleep:  [42,43,44,45,46,47,46,45,44,43]
+  };
+  const MS={intro:110,idle:240,touch:105,pounce:95,love:110,angry:95,alert:110,charging:170,sleep:420};
+  const LOOP=["idle","charging","sleep"];
+  let state="intro",i=0,acc=0,prev=null,fade=1,x,y,taps=[],lastTap=0,nextFun=0,stars=[];
+  function base(){return st.sleepy||st.full?"sleep":st.charging?"charging":"idle"}
+  function go(k){if(k===state)return;prev=SEQ[state][i];fade=0;state=k;i=0;acc=0}
+  function init(){state="intro";i=0;acc=0;prev=null;nextFun=st.t+rnd(20,40);stars=[...Array(5)].map(()=>({u:Math.random(),v:Math.random(),p:rnd(3,7),o:rnd(0,7)}))}
+  function center(){return[x,y-SZ()*.12]}
+  function cell(k,a,s){if(!ok("nyx48"))return;const rr=Math.floor(k/12),cc=k%12;ctx.globalAlpha=a;ctx.drawImage(IMG.nyx48,cc*200,rr*200,200,200,x-s/2,y-s*188/200,s,s);ctx.globalAlpha=1}
+  function draw(dt,t){const s=SZ()*.42;[x,y]=anc(s*.42);y+=s*.38;
+    const night=!!st.sleepy;
+    if(st.tap){taps=taps.filter(v=>t-v<3);taps.push(t);
+      if(state==="sleep")go("alert");else if(taps.length>=5){go("angry");taps=[]}else if(t-lastTap<.4)go("love");else go("touch");lastTap=t}
+    else if(st.picked>5.9&&!["alert","intro"].includes(state))go("alert");
+    if(state==="idle"&&!night&&t>nextFun){go(["pounce","touch","alert","love"][Math.random()*4|0]);nextFun=t+rnd(30,60)}
+    if((night||st.full)&&["idle","charging"].includes(state))go("sleep");
+    if(!night&&!st.full&&state==="sleep")go("alert");
+    acc+=dt*1000;
+    while(acc>=MS[state]){acc-=MS[state];prev=SEQ[state][i];fade=0;i++;
+      if(i>=SEQ[state].length){i=0;if(!LOOP.includes(state)||base()!==state){state=base()}}}
+    fade=["pounce"].includes(state)?1:Math.min(1,fade+dt/.06);
+    // scene behind: night sky with a few stars, or a charging pool, or a faint aura
+    if(night){const g=ctx.createRadialGradient(x,y-s*.3,0,x,y-s*.3,s*1.3);g.addColorStop(0,"rgba(40,40,120,.22)");g.addColorStop(1,"rgba(40,40,120,0)");ctx.fillStyle=g;ctx.fillRect(x-s*1.4,y-s*1.7,s*2.8,s*2.4);
+      for(const a of stars){const tw=.5+.5*Math.sin(t*Math.PI*2/a.p+a.o);const sx=x-s*.9+a.u*s*1.8,sy=y-s*1.3+a.v*s*.9,rr2=s*.03*(.7+tw*.5);
+        ctx.save();ctx.globalAlpha=.25+tw*.55;ctx.fillStyle="#bfefff";ctx.beginPath();for(let k=0;k<8;k++){const an=k*Math.PI/4,q=k%2?rr2*.22:rr2;ctx.lineTo(sx+Math.cos(an)*q,sy+Math.sin(an)*q)}ctx.fill();ctx.restore()}}
+    else if(st.charging){const lvl=st.level||.5;ctx.save();ctx.translate(x,y-s*.02);ctx.scale(1,.28);
+      const pool=ctx.createRadialGradient(0,0,0,0,0,s*.5);pool.addColorStop(0,`rgba(90,255,240,${.2+lvl*.18})`);pool.addColorStop(1,"rgba(90,255,240,0)");ctx.fillStyle=pool;ctx.beginPath();ctx.arc(0,0,s*.5,0,7);ctx.fill();
+      for(let k=0;k<3;k++){const p=((t/3)+k/3)%1;ctx.strokeStyle=`rgba(120,255,240,${(1-p)*(.25+lvl*.35)})`;ctx.lineWidth=1.8/.28;ctx.beginPath();ctx.arc(0,0,s*(.2+p*.5),0,7);ctx.stroke()}ctx.restore()}
+    else dot(x,y-s*.35,s*.5,"#2be3e0",.09);
+    const br=LOOP.includes(state)?Math.sin(t*Math.PI*2/(state==="sleep"?3.6:2.6)):0;
+    ctx.save();ctx.translate(x,y);ctx.scale(1-.008*br,1+.016*br);ctx.translate(-x,-y);
+    if(fade<1&&prev!=null)cell(prev,1,s);
+    cell(SEQ[state][i],fade<1?fade:1,s);ctx.restore();
+  }return{init,draw,center,_go:go}})();
+
 // SPIDER WEB (corner or round web, 1-4 spiders living on it)
 scene.web=(()=>{let geo=null,sp=[];
   function build(){const z=SZ();const round=S.webType==="round"||!["tl","tr","bl","br"].includes(S.pos);
@@ -700,19 +750,19 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
     st.charging=pvMode==="charge"||(pvMode==="normal"&&false);if(pvMode==="charge"){st.level=.72;st.full=false}st.night=pvMode==="night";st.sleepy=st.night?1:0;
     ctx.save();ctx.beginPath();ctx.roundRect(r.left+2,r.top+2,r.width-4,r.height-4,26);ctx.clip();ctx.translate(r.left+2,r.top+2);W=r.width-4;H=r.height-4}
   else ctx.setTransform(DPR,0,0,DPR,shift.x*DPR,shift.y*DPR);
-  const sc=(st.night&&S.guard&&cur!==scene.yumi)?scene.guard:cur;
+  const sc=(st.night&&S.guard&&cur!==scene.yumi&&cur!==scene.nyx)?scene.guard:cur;
   if(sc!==drawn){drawn=sc;sc.init()}
   curSc=sc;
   if(intro&&drawIntro(dt)){}else{intro=null;drawScene(dt)}
   st.tap=null;
   // global brightness + night tint
   if(!pv)ctx.setTransform(DPR,0,0,DPR,0,0);
-  const b=S.bright/100*(st.night?(curSc===scene.yumi?.8:.55):1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
-  if(st.night&&curSc!==scene.yumi){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
+  const b=S.bright/100*(st.night?(curSc===scene.yumi||curSc===scene.nyx?.8:.55):1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
+  if(st.night&&curSc!==scene.yumi&&curSc!==scene.nyx){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
   if(pv){ctx.restore();W=pv.W;H=pv.H;st.charging=pv.c;st.night=pv.n;readBattery&&readBattery()}
 }
 let drawn=null,curSc=null;
-function drawScene(dt){const sc=curSc;if(!sc)return;if(S.charge&&st.charging&&!(sc===scene.yumi&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}sc.draw(dt,st.t)}
+function drawScene(dt){const sc=curSc;if(!sc)return;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}sc.draw(dt,st.t)}
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
   const f=p(S.nFrom),to=p(S.nTo);return f<to?(m>=f&&m<to):(m>=f||m<to)}
 
