@@ -144,6 +144,7 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
     <div class="card"><b class="ct">Animation area</b><p class="sub2" id="areaNote">Full screen</p>
       <div class="seg wide" style="margin-top:10px"><button id="areaFull">Full screen</button><button id="areaDraw">✎ Draw my area</button></div>
       <p class="sub2" style="margin-top:8px">Draw a box on your screen: the creature only lives inside it. Some need full screen (spider webs, wander).</p></div>
+    <div class="card"><div class="rowc"><div><b class="ct">Camera hole</b><p class="sub2">Where your phone's front camera is. Creatures hang from it, roost in it and glow it on alerts.</p></div><output id="notchXOut"></output></div><input type="range" id="notchX" min="5" max="95"></div>
     <div class="card"><div class="rowc"><b class="ct">Size</b><output id="sizeOut"></output></div><input type="range" id="size" min="12" max="170"></div>
     <div class="card"><div class="rowc"><b class="ct">Glow brightness</b><output id="brightOut"></output></div><input type="range" id="bright" min="25" max="100"></div>
     <div class="card" id="radiusCard"><div class="rowc"><b class="ct">Heart pulse radius</b></div><input type="range" id="radius" min="60" max="170"></div>
@@ -158,6 +159,13 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   </section>
 
   <section class="tab" data-p="m" hidden>
+    <div class="card"><b class="ct">They notice you</b><p class="sub2">Away a while and the web gathers dust and flies, creatures fall asleep. Come back and they greet you.</p>
+      <div class="rowc"><span class="lbl">Greet me after I'm away</span><output id="awayMinOut"></output></div><input type="range" id="awayMin" min="5" max="120">
+      <div class="rowc"><span class="lbl">Deep sleep after</span><output id="deepMinOut"></output></div><input type="range" id="deepMin" min="30" max="480" step="10"></div>
+    <div class="card"><b class="ct">Notification reactions</b><p class="sub2">No text, only body language: the web trembles, Rift glitches to the camera hole, the hole glows the app's colour. Only the app name is sent.</p>
+      <p class="lbl">Your private channel</p><div style="display:flex;gap:8px"><input id="ntfyTopic" readonly style="flex:1;background:#0b0f16;border:1px solid #232a37;border-radius:12px;color:#eef3f8;padding:10px;font:13px ui-monospace,monospace"><button class="go" id="ntfyTest" style="width:auto;padding:10px 14px;font-size:14px">Test</button></div>
+      <div class="rowc" style="margin-top:10px"><span class="lbl" style="margin:0">Reactions on</span><div class="sw"><input type="checkbox" id="ntfyOn"><span></span></div></div>
+      <p class="sub2" style="margin-top:10px;line-height:1.6"><b>Set up once in MacroDroid:</b><br>1. Trigger → <i>Notification Received</i> → pick WhatsApp, Gmail…<br>2. Action → <i>HTTP Request</i> · POST · URL <span id="ntfyUrl" style="color:#5ff0ff;word-break:break-all"></span><br>3. Body: <code>[not_app_name]</code> · Save.</p></div>
     <div class="card"><div class="rowc"><div><b class="ct">Power-on intro</b><p class="sub2">Old-TV line of light opens into your creature</p></div><div class="sw"><input type="checkbox" id="intro"><span></span></div></div></div>
     <div class="card"><div class="rowc"><div><b class="ct">Charging glow</b><p class="sub2">Breathing aura + a small "charging · %" label</p></div><div class="sw"><input type="checkbox" id="charge"><span></span></div></div></div>
     <div class="card help"><b class="ct">How to use</b>
@@ -173,7 +181,7 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
 <script>
 "use strict";
 // ---------- settings ----------
-const DEF={webType:"corner",webSize:100,spSize:100,webSp:{pulse:true,hex:false,mechspider:false,glitch:false},size:100,pos:"br",scene:"ghost",autoCharge:true,intro:true,bright:80,charge:true,night:true,nFrom:"23:00",nTo:"06:30",guard:true,radius:110};
+const DEF={webType:"corner",webSize:100,spSize:100,notchX:50,awayMin:20,deepMin:120,ntfyOn:false,webSp:{pulse:true,hex:false,mechspider:false,glitch:false},size:100,pos:"br",scene:"ghost",autoCharge:true,intro:true,bright:80,charge:true,night:true,nFrom:"23:00",nTo:"06:30",guard:true,radius:110};
 let S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem("pdaod")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("pdaod",JSON.stringify(S))}catch(e){}};
@@ -213,10 +221,10 @@ function buildMenu(){
   document.querySelectorAll("[data-sp]").forEach(c=>{c.checked=!!S.webSp[c.dataset.sp];c.onchange=()=>{S.webSp[c.dataset.sp]=c.checked;if(!Object.values(S.webSp).some(Boolean)){S.webSp[c.dataset.sp]=true;c.checked=true;toast("Keep at least one spider")}save();drawn=null}});
   document.querySelectorAll("[data-pos]").forEach(b=>{b.classList.toggle("on",b.dataset.pos===S.pos);b.onclick=()=>{S.pos=b.dataset.pos;save();buildMenu();drawn=null}});
   for(const k of ["autoCharge","intro","charge","night","guard"]){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
-  for(const k of ["bright","radius","nFrom","nTo","size","webSize","spSize"]){if(S[k]==null)S[k]=DEF[k];$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.type==="range"?+e.target.value:e.target.value;save();outs();if(k==="size"||k==="webSize"||k==="spSize")drawn=null}}
+  for(const k of ["bright","radius","nFrom","nTo","size","webSize","spSize","notchX","awayMin","deepMin"]){if(S[k]==null)S[k]=DEF[k];$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.type==="range"?+e.target.value:e.target.value;save();outs();if(k==="size"||k==="webSize"||k==="spSize")drawn=null}}
   outs();
 }
-function outs(){$("sizeOut").textContent=S.size+"%";$("webSizeOut").textContent=S.webSize+"%";$("spSizeOut").textContent=S.spSize+"%";$("brightOut").textContent=S.bright+"%"}
+function outs(){$("notchXOut").textContent=S.notchX<40?"left":S.notchX>60?"right":"centre";$("awayMinOut").textContent=S.awayMin+" min";$("deepMinOut").textContent=(S.deepMin/60).toFixed(S.deepMin%60?1:0)+" h";$("sizeOut").textContent=S.size+"%";$("webSizeOut").textContent=S.webSize+"%";$("spSizeOut").textContent=S.spSize+"%";$("brightOut").textContent=S.bright+"%"}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll(".tab").forEach(p=>p.hidden=p.dataset.p!==b.dataset.t)});
 document.querySelectorAll("#pvMode button").forEach(b=>b.onclick=()=>{pvMode=b.dataset.m;document.querySelectorAll("#pvMode button").forEach(x=>x.classList.toggle("on",x===b));drawn=null});
@@ -827,7 +835,7 @@ scene.rift=(()=>{
     let rate=2.4,amp=1,spread=1,bobK=1;
     if(mode==="dash"){rate=4.2;const d=Math.hypot(tx-ox,ty-oy);ox=lerp(ox,tx,Math.min(1,dt*2.2));oy=lerp(oy,ty,Math.min(1,dt*2.2));tilt=lerp(tilt,clamp((tx-ox)/sz,-1,1)*.35,dt*5);if(d<4){mode="hover";tilt*=.5}}
     else if(mode==="glide"){rate=.0;amp=.15;oy+=dt*sz*.08;if(mt>3){mode="hover"}}
-    else if(mode==="tele"){teleT+=dt;gl=.3;if(teleT>.5&&!ghost){ghost=1;ox=clamp(rnd(-1,1)*sz*1.8,-ax+sz,W-ax-sz);oy=clamp(rnd(-1,.5)*sz,-ay+sz,H-ay-sz*.5)}if(teleT>1){mode="hover";ghost=null}}
+    else if(mode==="tele"){teleT+=dt;gl=.3;if(teleT>.5&&!ghost){ghost=1;if(Math.random()<.5){notchGlow=1.5;ox=NX()-ax;oy=sz*.4-ay;tx=clamp(rnd(-1,1)*sz,-ax+sz,W-ax-sz);ty=0;mode="dash"}else{ox=clamp(rnd(-1,1)*sz*1.8,-ax+sz,W-ax-sz);oy=clamp(rnd(-1,.5)*sz,-ay+sz,H-ay-sz*.5)}}if(teleT>1){mode="hover";ghost=null}}
     else{tilt=lerp(tilt,0,dt*3);ox+=Math.sin(t*.37)*sz*.004;oy+=Math.cos(t*.29)*sz*.003}
     ph+=dt*rate*Math.PI*2;
     const sn=Math.sin(ph);
@@ -836,10 +844,10 @@ scene.rift=(()=>{
     x=ax+ox;y=ay+oy-(mode==="glide"?0:sn*sz*.05);
     // ---- hanging from the camera notch ----
     if(mode==="toNotch"||mode==="hang"){
-      if(mode==="toNotch"){const nx=W/2,ny=sz*.62;x=lerp(x,nx,Math.min(1,mt*.6));y=lerp(y,ny,Math.min(1,mt*.6));ox=x-ax;oy=y-ay;if(mt>2.2){mode="hang";hang={t:0,sw:0,sv:0,up:0,stay:night?1e9:rnd(15,30)}}}
+      if(mode==="toNotch"){const nx=NX(),ny=sz*.62;x=lerp(x,nx,Math.min(1,mt*.6));y=lerp(y,ny,Math.min(1,mt*.6));ox=x-ax;oy=y-ay;if(mt>2.2){mode="hang";hang={t:0,sw:0,sv:0,up:0,stay:night?1e9:(gl>0?4:rnd(15,30))}}}
       else{hang.t+=dt;hang.stay-=dt;if(st.tap)hang.sv+=2.5;hang.sv+=(-hang.sw*5-hang.sv*.6)*dt;hang.sw+=hang.sv*dt;
         if((!night&&hang.stay<0)||(st.tap&&!night)){mode="dash";mt=0;tx=0;ty=0;gl=.4}}
-      if(mode==="hang"){const sw=.14*Math.sin(t*1.6)+.04*Math.sin(t*3.7)+hang.sw,nx=W/2;
+      if(mode==="hang"){notchGlow=Math.max(notchGlow,.6);const sw=.14*Math.sin(t*1.6)+.04*Math.sin(t*3.7)+hang.sw,nx=NX();
         ctx.save();ctx.translate(nx,4);ctx.rotate(sw);ctx.translate(0,sz*.58);ctx.scale(k*(1+.02*Math.sin(t*2.4)),-k);ctx.rotate(0);
         // wings wrapped around the body, ears hanging down, feet holding on at the top
         bat(t,80*D,(80+160)*D,(80+178)*D,.45,0);ctx.restore();
@@ -853,7 +861,11 @@ scene.rift=(()=>{
     if(mode==="tele"&&teleT>.35&&teleT<.65){ctx.restore();return}
     bat(t,a1,a2,a3,spread,sn);ctx.restore();
     if(glitching&&running){for(let i=0;i<3;i++){const yy=y+rnd(-sz*.4,sz*.4),hh=rnd(2,6);ctx.drawImage(cv,(x-sz*1.4)*DPR,yy*DPR,sz*2.8*DPR,hh*DPR,x-sz*1.4+rnd(-10,10),yy,sz*2.8,hh)}}
-  }return{init,draw,center,_m:m=>{mode=m;mt=0;teleT=0}}})();
+  }
+  function greet(){gl=1;mode="dash";mt=0;tx=0;ty=0;if(hang)hang.stay=-1}
+  function notify(){gl=1.2;mode="toNotch";mt=0}
+  function feed(){gl=.8;mode="tele";teleT=0;ghost=null}
+  return{init,draw,center,greet,notify,feed,_m:m=>{mode=m;mt=0;teleT=0}}})();
 scene.bat=(()=>{
   const A={hover:0,sleep:1,wake:2,fly:3,swoop:4,surprise:5,touch:6,angry:7,dizzy:8,charging:9,sparkle:10};
   const MATCH={"sleep": [0, 0], "wake": [0, 6], "fly": [0, 0], "swoop": [5, 5], "surprise": [11, 11], "touch": [11, 6], "angry": [11, 11], "dizzy": [11, 11], "charging": [6, 11], "sparkle": [11, 11]};   // hover drawing that best matches each animation's first / last drawing
@@ -876,7 +888,7 @@ scene.bat=(()=>{
       else if(P.n==="go"){const sc=1-e*.88;view("bat_back",hx+Math.sin(e*3)*s*.3,hy-e*H*.35,W0*sc,1-Math.max(0,e-.75)*4,false,flap(t))}
       else if(P.n==="back"){const from=T.side>0?W+s:-s;const cx=lerp(from,hx,e),cy=hy-Math.sin(e*Math.PI)*s*.4+bob;view("bat_side",cx,cy,s*.62,1,T.side<0,flap(t,.8))}
       else if(P.n==="face"){view("bat_side",hx,hy+bob,s*.62,1-e,T.side<0,flap(t,.8));cell(idx("hover",0),s,false,e)}}
-    else{const nx=W/2,ny=4;
+    else{const nx=NX(),ny=4;
       if(P.n==="turn"){cell(idx("hover",0),s,false,1-e);view("bat_side",hx,hy+bob,s*.62,e,nx>hx,flap(t,e))}
       else if(P.n==="up"){view("bat_side",lerp(hx,nx,e),lerp(hy,ny+s*.5,e)-Math.sin(e*Math.PI)*s*.3,s*.62,1,nx>hx,flap(t))}
       else if(P.n==="hang"){T.sv=(T.sv||0)+(-(T.kk||0)*5-(T.sv||0)*.6)*dt+(st.tap?3:0);T.kk=(T.kk||0)+T.sv*dt;T.sa=.16*Math.sin(t*1.7)+.05*Math.sin(t*3.9+1)+T.kk;
@@ -989,7 +1001,7 @@ function spiderLife(key){
     q.push({to:w.hub,sp:1.4,face:Math.PI/2});return q}
   function init(){K=SZ()*.13*(S.spSize||100)/100/(NOX?1:RG.bh);BL=NOX?SZ()*.13*(S.spSize||100)/100:RG.bh*K;BW=NOX?BL*367/632:RG.bw*K;
     pos=[W/2,-BL];ang=Math.PI/2;vel=[0,0];web=makeWeb();silk=[];live=null;cocoons=[];fly=null;carry=null;
-    mode="drop";timer=0;queue=[];cur_=null;hang={len:0,a:.3,v:0,anchor:[W/2,0]};burst=0;startle=0;groom=0;events=st.t+rnd(6,12);
+    mode="drop";timer=0;queue=[];cur_=null;hang={len:0,a:.3,v:0,anchor:[NX(),0]};burst=0;startle=0;groom=0;events=st.t+rnd(6,12);
     feet=[];for(let i=0;i<8;i++)feet.push({p:[0,0],u:1,air:1})}
   function center(){return pos}
   function airPose(){for(let i=0;i<8;i++){const r=restOf(i,.82,-.4);feet[i].p=r.foot;feet[i].u=1;feet[i].air=1}}
@@ -1041,7 +1053,8 @@ function spiderLife(key){
         ctx.drawImage(IMG["rig_"+RG.b],ox,oy,mb[0],mb[1])}
       if(RG.g){const m=META["rig_"+RG.g];if(ok("rig_"+RG.g)&&m){const pu=1+.1*Math.sin(T*2*P);ctx.save();ctx.globalAlpha=.55+.35*(.5+.5*Math.sin(T*2*P));ctx.translate(ox+RG.gc[0],oy+RG.gc[1]);ctx.scale(pu,pu);ctx.drawImage(IMG["rig_"+RG.g],-m[0]/2,-m[1]/2,m[0],m[1]);ctx.restore()}}}
     ctx.restore()}
-  function line(p,q,a,sag){ctx.strokeStyle=`rgba(225,240,255,${a})`;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(p[0],p[1]);
+  let shake=0;
+  function line(p,q,a,sag){const j=shake>0?Math.sin(st.t*42+p[0]*.1)*shake*2.2:0;p=[p[0]+j,p[1]-j*.6];q=[q[0]-j,q[1]+j*.6];ctx.strokeStyle=`rgba(225,240,255,${a})`;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(p[0],p[1]);
     if(sag){const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;ctx.quadraticCurveTo(lerp(mx,web.hub[0],.05),lerp(my,web.hub[1],.05),q[0],q[1])}else ctx.lineTo(q[0],q[1]);ctx.stroke()}
   function spr2(n,p,a,w,al=1,jx=0){if(!ok(n))return false;const m=META[n],h=w*m[1]/m[0];ctx.save();ctx.globalAlpha=al;ctx.translate(p[0]+jx,p[1]);ctx.rotate(a);ctx.drawImage(IMG[n],-w/2,-h/2,w,h);ctx.restore();return true}
   function drawFly(f,t){const w=BL*.62;
@@ -1055,11 +1068,13 @@ function spiderLife(key){
   // ---------- brain ----------
   function draw(dt,t){if(!web||Math.abs(BL-(NOX?SZ()*.13*(S.spSize||100)/100:RG.bh*SZ()*.13*(S.spSize||100)/100/RG.bh))>.5){init()}
     const night=!!st.sleepy;groom=Math.max(0,groom-dt);
-    for(const sl of silk)line(sl[0],sl[1],sl[2]?.2:.28,sl[2]);
-    for(const c of cocoons)drawCocoon(c);
+    shake=Math.max(0,shake-dt*.7);for(const sl of silk)line(sl[0],sl[1],sl[2]?.2:.28,sl[2]);
+    // dust settles on the threads the longer you're away
+    const dust=Math.min(1,Math.max(0,(st.away-600)/3600));if(dust>0){ctx.fillStyle=`rgba(170,170,185,${.5*dust})`;for(let i=0;i<silk.length;i+=2){const sl=silk[i];for(let k=1;k<4;k++){const f=((i*7+k*13)%10)/10;ctx.fillRect(lerp(sl[0][0],sl[1][0],f),lerp(sl[0][1],sl[1][1],f)+1,1.4,1.4)}}}
+    for(const c of cocoons){if(mode==='go'&&cur_&&cur_.to===c.p&&cur_.wait<cur_.pause)c.k=Math.max(.2,c.k-dt*.35);drawCocoon(c)}
     if(st.tap&&(mode==="home"||mode==="idle")&&startle<=0){startle=1.6;mode="go";queue=[{to:[clamp(pos[0]+(pos[0]-st.tap.x)*.8,BL,W-BL),clamp(pos[1]+(pos[1]-st.tap.y)*.8,BL,H-BL)],sp:6,pause:1},{to:web.hub,sp:3,crawl:1,face:Math.PI/2}];cur_=null}
     startle-=dt;
-    if(mode==="drop"){hang.len=Math.min(H*.18,hang.len+BL*.9*dt);pos=[W/2,hang.len];ang=Math.PI/2;line([W/2,0],spinneret(),.4);airPose();
+    if(mode==="drop"){hang.len=Math.min(H*.18,hang.len+BL*.9*dt);pos=[NX(),hang.len];ang=Math.PI/2;line([NX(),0],spinneret(),.4);airPose();
       if(hang.len>=H*.18){timer+=dt;if(timer>.8){mode="weave";queue=weaveQueue();cur_=null;feet.forEach(f=>f.air=1)}}}
     else if(mode==="weave"||mode==="go"){
       if(!cur_){cur_=queue.shift();if(!cur_){mode="home";events=t+(night?1e9:rnd(5,12))}else{cur_.wait=cur_.pause||0;if(cur_.trail)live=cur_.trail}}
@@ -1069,11 +1084,11 @@ function spiderLife(key){
       if(live)line(live,spinneret(),.32)}
     else if(mode==="home"){turnTo(Math.PI/2,dt);vel=[0,0];
       if(night)events=t+5;
-      if(!night&&(t>events||forced!=null)&&!fly){const r=forced!=null?forced:Math.random();forced=null;
+      if(!night&&(t>events||forced!=null)&&!fly){const r=forced!=null?forced:(st.away>300&&Math.random()<.6?.7:Math.random());forced=null;
         if(r<.38){fly=newFly(false);mode="idle";events=t+rnd(40,70)}                          // a fly lands somewhere: go hunting
         else if(r<.6){mode="go";queue=[];const n=2+(Math.random()*3|0);for(let k=0;k<n;k++)queue.push({to:[rnd(BL*1.5,W-BL*1.5),rnd(H*.2,H-BL*2.5)],sp:rnd(2.2,3.4),crawl:1,pause:rnd(1.5,4),groom:Math.random()<.4});goHome()}
         else if(r<.75){fly=newFly(true);mode="idle"}
-        else if(r<.9){mode="go";queue=[{to:[W/2,BL*.6],sp:3,crawl:1,next:()=>{mode="notch";hang={len:0,a:.25,v:0,anchor:[W/2,2],stay:rnd(15,30),up:0}}}];cur_=null}
+        else if(r<.9){mode="go";queue=[{to:[NX(),BL*.6],sp:3,crawl:1,next:()=>{mode="notch";notchGlow=2;hang={len:0,a:.25,v:0,anchor:[NX(),2],stay:rnd(15,30),up:0}}}];cur_=null}
         else{groom=3;events=t+rnd(4,8)}}}
     else if(mode==="notch"){const h=hang;
       if(!h.up){h.len=Math.min(BL*2.4,h.len+BL*.8*dt);h.stay-=dt;if(h.stay<=0||st.tap)h.up=1}else{h.len-=BL*.9*dt;if(h.len<=0){goHome();airPose();feet.forEach(f=>f.air=1)}}
@@ -1102,7 +1117,13 @@ function spiderLife(key){
     else{// original walk + posture for Pulse, Hex, Mech and Glitch
       const spx=Math.hypot(vel[0],vel[1]),mv=spx>BL*.05&&mode!=="drop"&&mode!=="notch"?1:0;gT+=dt*(mv?clamp(spx/BL*.6,1,3):(groom>0?.6:.1));
       const sc=SZ()*.12*(S.spSize||100)/100/1700*3.2;ctx.save();ctx.translate(pos[0],pos[1]);ctx.rotate(ang-Math.PI/2);ctx.scale(sc,sc);drawRig(RG,gT,.15+mv*.85);ctx.restore()}
-  }return{init,draw,center,_ev:k=>{forced=k},_mode:()=>mode}}
+  }
+  const toHub=(then)=>{if(mode==="drop"||mode==="weave"||mode==="wrap")return;if(mode==="notch"){hang.up=1;return}fly=null;mode="go";cur_=null;queue=[{to:web.hub,sp:5,face:Math.PI/2,next:then}]};
+  function greet(){toHub(()=>{groom=2.5;startle=0})}                       // welcome back: rush to the hub and wave the front legs
+  function notify(){shake=1.6;toHub(()=>{groom=1})}                         // something landed: the web trembles, it runs to check
+  function feed(){if(!cocoons.length||mode==="drop"||mode==="weave"){groom=2;return}const c=cocoons[cocoons.length-1];mode="go";cur_=null;
+    queue=[{to:c.p,sp:4,pause:2.2,groom:1,next:()=>{cocoons.splice(cocoons.indexOf(c),1)}},{to:web.hub,sp:3,face:Math.PI/2}]}   // plugged in: eat a cocoon
+  return{init,draw,center,greet,notify,feed,_ev:k=>{forced=k},_mode:()=>mode}}
 scene.nox=spiderLife("nox");scene.pulse=spiderLife("pulse");scene.hex=spiderLife("hex");scene.mechspider=spiderLife("mech");scene.glitch=spiderLife("glitch");
 
 // SPIDER WEB (corner or round web, 1-4 spiders living on it)
@@ -1212,7 +1233,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   acc+=dt;if(running&&acc<1/30)return;dt=acc;acc=0; // ~30fps cap in AOD to save battery
   st.t+=dt;const t=st.t;
   // night
-  st.night=S.night&&inNight()&&!(running&&performance.now()-runStart<180000);st.sleepy=st.night?1:0;if(st.picked>0)st.picked-=dt;
+  st.night=S.night&&inNight()&&!(running&&performance.now()-runStart<180000);st.away=running?(Date.now()-lastSeen)/1000:0;st.sleepy=(st.night||st.away>(S.deepMin||120)*60)?1:0;hungry=!st.charging&&st.level!=null&&st.level<.2;if(st.picked>0)st.picked-=dt;
   // burn-in shift every 60s
   shiftT-=dt;if(shiftT<0){shiftT=60;shift.tx=rnd(-10,10);shift.ty=rnd(-10,10)}shift.x=lerp(shift.x,shift.tx,dt*.5);shift.y=lerp(shift.y,shift.ty,dt*.5);
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
@@ -1238,15 +1259,25 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   if(pv){ctx.restore();W=pv.W;H=pv.H;st.charging=pv.c;st.night=pv.n;readBattery&&readBattery()}
 }
 let drawn=null,curSc=null,regOff={x:0,y:0},runStart=0;
+// ---- life: the creatures notice you, your notifications, your battery and the camera hole ----
+const NX=()=>W*((S.notchX??50)/100);let notchGlow=0,notchCol="#5ff0ff",hungry=false,wasHungry=false;
+let lastSeen=+(localStorage.getItem("pdSeen")||Date.now());
+function seen(){const away=(Date.now()-lastSeen)/1000;lastSeen=Date.now();try{localStorage.setItem("pdSeen",lastSeen)}catch(e){}
+  if(running&&away>(S.awayMin||20)*60){curSc&&curSc.greet?curSc.greet(away):(st.picked=6);notchGlow=1.2;notchCol="#ffd36a"}}
+function notify(app){const a=(app||"").toLowerCase();notchCol=a.includes("whatsapp")?"#3dff8a":a.includes("gmail")||a.includes("mail")?"#ff5a5a":a.includes("instagram")?"#ff4fd8":"#5ff0ff";
+  notchGlow=2.2;if(curSc&&curSc.notify)curSc.notify(a);else st.picked=6}
+function drawNotch(dt){notchGlow=Math.max(0,notchGlow-dt*.6);if(notchGlow<=0)return;const a=Math.min(1,notchGlow),x=NX(),y=S.notchY||18,t=st.t;
+  ctx.save();ctx.globalCompositeOperation="lighter";for(let i=0;i<3;i++){const k=((t*.7+i/3)%1);ctx.strokeStyle=notchCol;ctx.globalAlpha=a*(1-k)*.55;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,10+k*26,0,7);ctx.stroke()}
+  ctx.globalAlpha=a*.5;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.stroke();ctx.restore()}
 const OWNNIGHT=()=>[scene.rift,scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch];
-function drawScene(dt){const sc=curSc;if(!sc)return;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}sc.draw(dt,st.t)}
+function drawScene(dt){const sc=curSc;if(!sc)return;if(hungry&&running)dt*=.55;if(wasHungry&&st.charging&&!hungry){wasHungry=false;sc.feed?sc.feed():(st.picked=6);notchGlow=1;notchCol="#8cffd0"}if(hungry)wasHungry=true;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}sc.draw(dt,st.t);if(hungry&&running){ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(0,0,W,H)}drawNotch(dt)}
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
   const f=p(S.nFrom),to=p(S.nTo);return f<to?(m>=f&&m<to):(m>=f||m<to)}
 
 // ---------- input ----------
 let holdT=null,holdStart=0;const ring=document.querySelector("#hold circle");
 function pt(e){const p=e.touches?e.touches[0]:e;return{x:p.clientX-shift.x-regOff.x,y:p.clientY-shift.y-regOff.y}}
-cv.addEventListener("pointerdown",e=>{st.touch=pt(e);st.tap=pt(e);if(!running)return;holdStart=performance.now();$("hold").style.opacity=1;
+cv.addEventListener("pointerdown",e=>{seen();st.touch=pt(e);st.tap=pt(e);if(!running)return;holdStart=performance.now();$("hold").style.opacity=1;
   holdT=setInterval(()=>{const k=(performance.now()-holdStart)/1000;ring.style.strokeDashoffset=239*(1-Math.min(1,k));if(k>=1){clearInterval(holdT);holdT=null;stopAOD()}},30)});
 cv.addEventListener("pointermove",e=>{if(st.touch)st.touch=pt(e)});
 const up=()=>{st.touch=null;if(holdT){clearInterval(holdT);holdT=null}$("hold").style.opacity=0;ring.style.strokeDashoffset=239};
@@ -1277,7 +1308,13 @@ function status(){const c=[];c.push(["wakeLock"in navigator,"Screen stays on"]);
   $("status").innerHTML=c.map(([ok,n])=>`<span class="chip ${ok?"ok":""}">${ok?"✓":"–"} ${n}</span>`).join("")}
 
 buildMenu();setScene(S.scene);status();requestAnimationFrame(frame);
-const VER="27";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)seen()});
+if(!S.ntfyTopic){S.ntfyTopic="pulsedeck-"+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(36).padStart(2,"0")).join("").slice(0,10);save()}
+$("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.ntfyTopic;$("ntfyOn").checked=!!S.ntfyOn;
+let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
+$("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
+$("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
+const VER="28";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
