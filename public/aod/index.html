@@ -875,7 +875,7 @@ const GOFF=[.75,.5,.25,0,.25,0,.75,.5];
 // dragging them home, catching flies in the web, hanging from the camera notch, grooming.
 function spiderLife(key){
   const RG=RIGS[key],NOX=!!RG.nox;
-  let forced=null,BL,BW,pos,ang,vel,feet,web,silk,live,queue,cur_,mode,timer,events,fly,cocoons,hang,burst,startle,gp=0,carry=null,groom=0,K=1;
+  let forced=null,gT=0,BL,BW,pos,ang,vel,feet,web,silk,live,queue,cur_,mode,timer,events,fly,cocoons,hang,burst,startle,gp=0,carry=null,groom=0,K=1;
   // hips (x: fraction of body width, + = right; y: fraction of body length, + = toward the abdomen)
   const HIP=NOX?[[.22,-.20],[.24,-.16],[.24,-.12],[.22,-.08]]:[0,1,2,3].map(k=>[RG.ax-.03*Math.abs(k-1.5),-(RG.ay+.1*(3-k)-.5)]);
   const REST=[-55,-20,18,52];
@@ -1024,9 +1024,10 @@ function spiderLife(key){
         else{drawCocoon({p:F.p,a:F.a,k});if(k<.7)drawFly(F,t)}}
       else if(fly)drawFly(F,t)}
     if(carry){const sp=spinneret(),f=fwd(),cp=[sp[0]-f[0]*BL*.35,sp[1]-f[1]*BL*.35];line(sp,cp,.45);drawCocoon({p:cp,a:carry.a,k:1})}
-    if(mode!=="drop"&&mode!=="notch")stepLegs(dt);
-    for(let i=0;i<8;i++)drawLeg(i);
-    drawBody(t);
+    if(NOX){if(mode!=="drop"&&mode!=="notch")stepLegs(dt);for(let i=0;i<8;i++)drawLeg(i);drawBody(t)}
+    else{// original walk + posture for Pulse, Hex, Mech and Glitch
+      const spx=Math.hypot(vel[0],vel[1]),mv=spx>BL*.05&&mode!=="drop"&&mode!=="notch"?1:0;gT+=dt*(mv?clamp(spx/BL*.6,1,3):(groom>0?.6:.1));
+      const sc=SZ()*.12*(S.spSize||100)/100/1700*3.2;ctx.save();ctx.translate(pos[0],pos[1]);ctx.rotate(ang-Math.PI/2);ctx.scale(sc,sc);drawRig(RG,gT,.15+mv*.85);ctx.restore()}
   }return{init,draw,center,_ev:k=>{forced=k},_mode:()=>mode}}
 scene.nox=spiderLife("nox");scene.pulse=spiderLife("pulse");scene.hex=spiderLife("hex");scene.mechspider=spiderLife("mech");scene.glitch=spiderLife("glitch");
 
@@ -1202,7 +1203,7 @@ function status(){const c=[];c.push(["wakeLock"in navigator,"Screen stays on"]);
   $("status").innerHTML=c.map(([ok,n])=>`<span class="chip ${ok?"ok":""}">${ok?"✓":"–"} ${n}</span>`).join("")}
 
 buildMenu();setScene(S.scene);status();requestAnimationFrame(frame);
-const VER="23";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="24";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
