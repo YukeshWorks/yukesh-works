@@ -119,6 +119,8 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
     </div>
     <div id="webOpts" class="card" style="display:none">
       <b class="ct">Web setup</b>
+      <div class="rowc"><span class="lbl">Web size</span><output id="webSizeOut"></output></div><input type="range" id="webSize" min="40" max="220">
+      <div class="rowc"><span class="lbl">Spider size</span><output id="spSizeOut"></output></div><input type="range" id="spSize" min="40" max="260">
       <div class="seg wide" id="webTypeSeg"><button data-w="corner">Corner web</button><button data-w="round">Round web</button></div>
       <div id="webSpBox"><p class="lbl">Spiders on the web</p>
       <div class="pills">
@@ -171,7 +173,7 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
 <script>
 "use strict";
 // ---------- settings ----------
-const DEF={webType:"corner",webSp:{pulse:true,hex:false,mechspider:false,glitch:false},size:100,pos:"br",scene:"ghost",autoCharge:true,intro:true,bright:80,charge:true,night:true,nFrom:"23:00",nTo:"06:30",guard:true,radius:110};
+const DEF={webType:"corner",webSize:100,spSize:100,webSp:{pulse:true,hex:false,mechspider:false,glitch:false},size:100,pos:"br",scene:"ghost",autoCharge:true,intro:true,bright:80,charge:true,night:true,nFrom:"23:00",nTo:"06:30",guard:true,radius:110};
 let S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem("pdaod")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("pdaod",JSON.stringify(S))}catch(e){}};
@@ -202,7 +204,7 @@ function buildMenu(){
   for(const [k,ic,n,d] of SCENES){const b=document.createElement("button");b.className="sc"+(S.scene===k?" on":"");
     b.innerHTML=`<i>${ic}</i><b>${n}</b>`;b.onclick=()=>{S.scene=k;save();buildMenu();setScene(k)};box.appendChild(b)}
   const me=SCENES.find(x=>x[0]===S.scene)||SCENES[0];$("pvIcon").textContent=me[1];$("pvName").textContent=me[2];$("pvDesc").textContent=me[3];
-  $("webOpts").style.display=(S.scene==="web"||S.scene==="nox")?"block":"none";$("webSpBox").style.display=S.scene==="web"?"block":"none";$("customOpts").style.display=S.scene==="custom"?"block":"none";
+  $("webOpts").style.display=["web","nox","pulse","hex","mechspider","glitch"].includes(S.scene)?"block":"none";$("webSpBox").style.display=S.scene==="web"?"block":"none";$("customOpts").style.display=S.scene==="custom"?"block":"none";
   document.querySelectorAll("#customMotion button").forEach(b=>{b.classList.toggle("on",b.dataset.cm===(S.cmotion||"float"));b.onclick=()=>{S.cmotion=b.dataset.cm;save();buildMenu()}});
   $("areaNote").textContent=S.region?`Custom area (${Math.round(S.region.w*100)}% × ${Math.round(S.region.h*100)}% of the screen)`:"Full screen";
   $("areaFull").classList.toggle("on",!S.region);$("areaDraw").classList.toggle("on",!!S.region);$("radiusCard").style.display=S.scene==="heart"?"block":"none";
@@ -210,10 +212,10 @@ function buildMenu(){
   document.querySelectorAll("[data-sp]").forEach(c=>{c.checked=!!S.webSp[c.dataset.sp];c.onchange=()=>{S.webSp[c.dataset.sp]=c.checked;if(!Object.values(S.webSp).some(Boolean)){S.webSp[c.dataset.sp]=true;c.checked=true;toast("Keep at least one spider")}save();drawn=null}});
   document.querySelectorAll("[data-pos]").forEach(b=>{b.classList.toggle("on",b.dataset.pos===S.pos);b.onclick=()=>{S.pos=b.dataset.pos;save();buildMenu();drawn=null}});
   for(const k of ["autoCharge","intro","charge","night","guard"]){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
-  for(const k of ["bright","radius","nFrom","nTo","size"]){$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.type==="range"?+e.target.value:e.target.value;save();outs();if(k==="size")drawn=null}}
+  for(const k of ["bright","radius","nFrom","nTo","size","webSize","spSize"]){if(S[k]==null)S[k]=DEF[k];$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.type==="range"?+e.target.value:e.target.value;save();outs();if(k==="size"||k==="webSize"||k==="spSize")drawn=null}}
   outs();
 }
-function outs(){$("sizeOut").textContent=S.size+"%";$("brightOut").textContent=S.bright+"%"}
+function outs(){$("sizeOut").textContent=S.size+"%";$("webSizeOut").textContent=S.webSize+"%";$("spSizeOut").textContent=S.spSize+"%";$("brightOut").textContent=S.bright+"%"}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll(".tab").forEach(p=>p.hidden=p.dataset.p!==b.dataset.t)});
 document.querySelectorAll("#pvMode button").forEach(b=>b.onclick=()=>{pvMode=b.dataset.m;document.querySelectorAll("#pvMode button").forEach(x=>x.classList.toggle("on",x===b));drawn=null});
@@ -523,7 +525,7 @@ function spiderScene(key){
   // auxiliary spiral is removed -> rest at the hub -> lower on a thread and hang, swinging.
   let ph,pt,x,y,ang,T,g,swingA,swingV,L,lastTouch=0,dew=[];
   function corner(){return ["tl","tr","bl","br"].includes(S.pos)?S.pos:"tr"}
-  function build(){const z=SZ(),R=z*.78,c=corner(),top=c[0]==="t",left=c[1]==="l";
+  function build(){const z=SZ()*(S.webSize||100)/100,R=z*.78,c=corner(),top=c[0]==="t",left=c[1]==="l";
     const C=[left?0:W,top?6:H],A=[left?R:W-R,top?6:H],B=[left?0:W,top?6+R*1.05:H-R*1.05];
     // hub = incenter of the frame triangle
     const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),a=d(A,B),b=d(C,B),cc=d(C,A),P=a+b+cc;
@@ -560,7 +562,7 @@ function spiderScene(key){
       ctx.stroke();
       for(const d of dew){if(d.f<.95-.77*st_.cap)continue;const p=polar(d.th,d.f,t),tw=.5+.5*Math.sin(t*Math.PI*2/d.p+d.o);if(tw>.75)dot(p[0],p[1],2.2,"#e6f6ff",(tw-.75)*2.4)}}
   }
-  function draw(dt,t){const s=SZ()*.12,Rg=RIGS[key];if(!g)build();pt+=dt;
+  function draw(dt,t){const s=SZ()*.12*(S.spSize||100)/100,Rg=RIGS[key];if(!g)build();pt+=dt;
     if(st.tap&&ph==="hang"){swingV+=(st.tap.x<x?-1:1)*1.6;lastTouch=t}
     const S_={bridge:0,hub:0,radii:0,aux:0,auxFade:0,cap:0};let silk=null;   // silk = line from the spider back to where it is attaching
     const order=["drop","walk","bridge","hub","radii","aux","capture","rest","lower","hang"],idx=order.indexOf(ph);
@@ -780,29 +782,51 @@ scene.bat=(()=>{
   const MATCH={"sleep": [0, 0], "wake": [0, 6], "fly": [0, 0], "swoop": [5, 5], "surprise": [11, 11], "touch": [11, 6], "angry": [11, 11], "dizzy": [11, 11], "charging": [6, 11], "sparkle": [11, 11]};   // hover drawing that best matches each animation's first / last drawing
   const LOOPS=["hover","sleep","fly","charging"];
   const MS=36;                                   // ~28 fps, normal speed, plain order
-  let state="hover",f=0,acc=0,pending=null,rev=false,x,y,ox=0,tox=0,dir=1,taps=[],lastTap=0,nextFun=0,wasNight=false,flying=false;
+  let state="hover",f=0,acc=0,pending=null,rev=false,x,y,ox=0,tox=0,dir=1,taps=[],lastTap=0,nextFun=0,wasNight=false,flying=false,trip=null;
   const idx=(a,fi)=>A[a]*36+fi;
   const len=a=>LOOPS.includes(a)?36:34;          // one-shots end exactly on their 12th drawing
   function start(a,reverse=false){state=a;rev=reverse;f=reverse?len(a)-1:0;acc=0;pending=null}
   // reactions wait for the hover to reach the matching drawing, so the join is seamless
   function want(a){if(state!=="hover"){if(LOOPS.includes(state)||state===a)return;}pending=a}
-  function init(){start("hover");ox=0;tox=0;nextFun=st.t+rnd(20,40)}
+  function init(){start("hover");ox=0;tox=0;trip=null;nextFun=st.t+rnd(20,40)}
+  // 4-view trips: turn around and fly away into the distance, or fly up and hang from the camera notch
+  function view(k,cx,cy,w,al,flip,sy=1,rot=0){if(!ok(k)||al<=0)return;const m=META[k],h=w*m[1]/m[0];ctx.save();ctx.globalAlpha=Math.min(1,al);ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(flip?-1:1,sy);ctx.drawImage(IMG[k],-w/2,-h/2,w,h);ctx.restore()}
+  const flap=(t,k=1)=>1+.13*k*Math.sin(t*19);
+  function drawTrip(dt,t,s,ax,ay){const T=trip,W0=s*.86;T.t+=dt;const P=T.ph[T.i];let k=Math.min(1,T.t/P.d);const e=.5-.5*Math.cos(Math.PI*k);
+    const hx=ax+ox,hy=ay,bob=Math.sin(t*6)*s*.03;
+    if(T.kind==="away"){
+      if(P.n==="turn"){cell(idx("hover",0),s,false,1-e);view("bat_back",hx,hy+bob,W0,e,false,flap(t,e))}
+      else if(P.n==="go"){const sc=1-e*.88;view("bat_back",hx+Math.sin(e*3)*s*.3,hy-e*H*.35,W0*sc,1-Math.max(0,e-.75)*4,false,flap(t))}
+      else if(P.n==="back"){const from=T.side>0?W+s:-s;const cx=lerp(from,hx,e),cy=hy-Math.sin(e*Math.PI)*s*.4+bob;view("bat_side",cx,cy,s*.62,1,T.side<0,flap(t,.8))}
+      else if(P.n==="face"){view("bat_side",hx,hy+bob,s*.62,1-e,T.side<0,flap(t,.8));cell(idx("hover",0),s,false,e)}}
+    else{const nx=W/2,ny=4;
+      if(P.n==="turn"){cell(idx("hover",0),s,false,1-e);view("bat_side",hx,hy+bob,s*.62,e,nx>hx,flap(t,e))}
+      else if(P.n==="up"){view("bat_side",lerp(hx,nx,e),lerp(hy,ny+s*.5,e)-Math.sin(e*Math.PI)*s*.3,s*.62,1,nx>hx,flap(t))}
+      else if(P.n==="hang"){T.sv=(T.sv||0)+(-(T.sa||0)*3-(T.sv||0)*.2)*dt+(st.tap?2:0);T.sa=(T.sa||.25)+T.sv*dt;if(Math.abs(T.sa)<.05)T.sv+=.3*dt;
+        const hw=s*.4,hh=hw*META.bat_hang[1]/META.bat_hang[0];ctx.save();ctx.translate(nx,ny);ctx.rotate(T.sa*.4);view("bat_hang",0,hh/2,hw,Math.min(1,T.t*3),false,1);ctx.restore();
+        if(st.tap&&T.t>1)T.t=P.d}
+      else if(P.n==="down"){view("bat_side",lerp(nx,hx,e),lerp(ny+s*.5,hy,e)+Math.sin(e*Math.PI)*s*.2,s*.62,1,hx>nx,flap(t))}
+      else if(P.n==="face"){view("bat_side",hx,hy+bob,s*.62,1-e,hx>nx,flap(t,.8));cell(idx("hover",0),s,false,e)}}
+    if(T.t>=P.d){T.i++;T.t=0;if(T.i>=T.ph.length){trip=null;start("hover");f=0}}}
   function center(){return[x,y]}
-  function cell(k,s,flip){if(!ok("bat"))return;const r=Math.floor(k/12),c=k%12;ctx.save();ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(IMG.bat,c*180,r*180,180,180,-s/2,-s/2,s,s);ctx.restore()}
+  function cell(k,s,flip,al=1){if(!ok("bat")||al<=0)return;const r=Math.floor(k/12),c=k%12;ctx.save();ctx.globalAlpha=Math.min(1,al);ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(IMG.bat,c*180,r*180,180,180,-s/2,-s/2,s,s);ctx.restore()}
   function draw(dt,t){const s=SZ()*.55;let ax,ay;[ax,ay]=anc(s*.42);x=ax+ox;y=ay;
     const night=!!st.sleepy;
+    if(trip){if(night||(S.charge&&st.charging)){trip=null;start("hover")}else{dot(x,y,s*.5,"#9a5cff",.05);drawTrip(dt,t,s,ax,ay);return}}
     if(st.tap){taps=taps.filter(v=>t-v<3);taps.push(t);
       if(state==="sleep"){start("wake")}
       else if(taps.length>=5){want("angry");taps=[]}else if(t-lastTap<.4)want("sparkle");else want("touch");lastTap=t}
     else if(st.picked>5.9&&state==="hover")want("surprise");
     if(night&&!wasNight&&!["sleep","wake"].includes(state)){start("wake",true)}      // fly up and hang from the branch
     if(!night&&wasNight&&state==="sleep")start("wake");wasNight=night;
-    if(st.charging&&state==="hover"&&!night&&!pending)want("charging");
-    if(!st.charging&&state==="charging")state="hover";
-    if(state==="hover"&&!night&&!st.charging&&t>nextFun&&!pending){
-      const k=["swoop","fly","sparkle","dizzy","fly"][Math.random()*5|0];
+    if((S.charge&&st.charging)&&state==="hover"&&!night&&!pending)want("charging");
+    if(!(S.charge&&st.charging)&&state==="charging")state="hover";
+    if(state==="hover"&&!night&&!(S.charge&&st.charging)&&t>nextFun&&!pending){
+      const k=["swoop","fly","sparkle","dizzy","fly","away","hang","hang"][Math.random()*8|0];
+      if(k==="away"||k==="hang"){if(f%36===0||true){trip=k==="away"?{kind:"away",i:0,t:0,side:Math.random()<.5?1:-1,ph:[{n:"turn",d:.45},{n:"go",d:2.6},{n:"gone",d:rnd(2,4)},{n:"back",d:2.4},{n:"face",d:.45}]}
+          :{kind:"hang",i:0,t:0,ph:[{n:"turn",d:.4},{n:"up",d:2.2},{n:"hang",d:rnd(18,30)},{n:"down",d:2},{n:"face",d:.45}]};nextFun=t+rnd(30,60)}}else
       if(k==="fly"){const range=S.pos==="w"?W*.35:s*(S.pos==="c"?1.1:.7);tox=clamp(ox+rnd(-range,range),-ax+s*.4,W-ax-s*.4);if(Math.abs(tox-ox)<s*.3)tox=ox+(ox>0?-1:1)*s*.5}
-      want(k);nextFun=t+rnd(25,55)}
+      if(!trip)want(k);nextFun=t+rnd(25,55)}
     acc+=dt*1000;
     while(acc>=MS){acc-=MS;
       if(rev){f--;if(f<0){start("sleep")}continue}
@@ -816,10 +840,10 @@ scene.bat=(()=>{
     if(state==="fly"){const sp=s*.9*dt,d=tox-ox;dir=d<0?-1:1;if(Math.abs(d)<=sp){ox=tox;state="hover";f=MATCH.fly[1]*3}else ox+=Math.sign(d)*sp}
     if(night&&Math.abs(ox)>1)ox*=.97;
     if(night){const g=ctx.createRadialGradient(x,y,0,x,y,s*1.2);g.addColorStop(0,"rgba(60,30,120,.2)");g.addColorStop(1,"rgba(60,30,120,0)");ctx.fillStyle=g;ctx.fillRect(x-s*1.2,y-s*1.2,s*2.4,s*2.4)}
-    else if(st.charging)dot(x,y+s*.12,s*.5,"#c07cff",.18+.08*Math.sin(t*Math.PI*2/2.4));
+    else if((S.charge&&st.charging))dot(x,y+s*.12,s*.5,"#c07cff",.18+.08*Math.sin(t*Math.PI*2/2.4));
     else dot(x,y,s*.5,"#9a5cff",.08);
     cell(idx(state,Math.max(0,Math.min(f,35))),s,state==="fly"&&dir<0);
-  }return{init,draw,center,_go:(k,to)=>{if(to!=null)tox=to;start(k)}}})();
+  }return{init,draw,center,_go:(k,to)=>{if(to!=null)tox=to;start(k)},_trip:k=>{nextFun=0;const R0=Math.random;Math.random=()=>k==='away'?.7:.8;setTimeout(()=>Math.random=R0,300)}}})();
 
 
 // YOUR IMAGE — any picture or animated GIF/WebP, living gently on the black screen
@@ -856,7 +880,7 @@ scene.nox=(()=>{
     return{hip:hp,foot:[hp[0]+dx*R,hp[1]+dy*R]}}
   function spinneret(){return toW(0,.5)}
   // ---------- web geometry (simple orb in a corner) ----------
-  function makeWeb(){const z=SZ(),corner=["tl","tr","bl","br"].includes(S.pos)&&S.webType!=="round";
+  function makeWeb(){const z=SZ()*(S.webSize||100)/100,corner=["tl","tr","bl","br"].includes(S.pos)&&S.webType!=="round";
     if(!corner){const R=z*.42,[hx,hy]=anc(R),hub=[hx,hy],N=12,rays=[];
       for(let k=0;k<N;k++)rays.push({th:k/N*Math.PI*2-Math.PI/2,len:R*(.88+.12*Math.sin(k*2.3))});
       return{A:[hx-R*.95,hy-R*.75],B:[hx+R*.95,hy-R*.75],C:[hx,hy-R],hub,rays,N,top:true,round:true}}
@@ -879,7 +903,7 @@ scene.nox=(()=>{
     const T=5,steps=T*w.N;let prev=ray(0,.92);q.push({to:prev,sp:3});
     for(let j=1;j<=steps;j++){const p=ray(j,.92-.62*j/steps);q.push({to:p,sp:2,trail:prev,fix:1,sag:1,pause:.04});prev=p}   // capture spiral, outside in
     q.push({to:w.hub,sp:1.4,face:Math.PI/2});return q}
-  function init(){BL=SZ()*.13;BW=BL*367/632;pos=[W/2,-BL];ang=Math.PI/2;vel=[0,0];web=makeWeb();silk=[];live=null;cocoons=[];fly=null;
+  function init(){BL=SZ()*.13*(S.spSize||100)/100;BW=BL*367/632;pos=[W/2,-BL];ang=Math.PI/2;vel=[0,0];web=makeWeb();silk=[];live=null;cocoons=[];fly=null;
     mode="drop";timer=0;queue=[];cur_=null;hang={len:0,a:.3,v:0,anchor:[W/2,0]};burst=0;startle=0;events=st.t+rnd(25,45);
     feet=[];for(let i=0;i<8;i++){feet.push({p:[0,0],from:null,to:null,u:1})}placeFeetAir(1)}
   function center(){return pos}
@@ -929,7 +953,7 @@ scene.nox=(()=>{
     const g=ctx.createRadialGradient(-s*.2,-s*.2,1,0,0,s*.8);g.addColorStop(0,"#f4f7ff");g.addColorStop(1,"#9aa6c0");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,s*.75,s*.42,0,0,Math.PI*2);ctx.fill();
     ctx.strokeStyle="rgba(120,130,160,.6)";ctx.lineWidth=.8;for(let k=-3;k<=3;k++){ctx.beginPath();ctx.ellipse(k*s*.18,0,s*.08,s*.4,0,0,Math.PI*2);ctx.stroke()}ctx.restore()}
   // ---------- brain ----------
-  function draw(dt,t){if(!web||BL!==SZ()*.13){init()}
+  function draw(dt,t){if(!web||BL!==SZ()*.13*(S.spSize||100)/100){init()}
     const night=!!st.sleepy;
     // silk + catches
     for(const sl of silk)line(sl[0],sl[1],sl[2]?.2:.28,sl[2]);
@@ -972,7 +996,7 @@ scene.nox=(()=>{
 
 // SPIDER WEB (corner or round web, 1-4 spiders living on it)
 scene.web=(()=>{let geo=null,sp=[];
-  function build(){const z=SZ();const round=S.webType==="round"||!["tl","tr","bl","br"].includes(S.pos);
+  function build(){const z=SZ()*(S.webSize||100)/100;const round=S.webType==="round"||!["tl","tr","bl","br"].includes(S.pos);
     let cx,cy,R,a0,a1,spokes;
     if(round){R=z*.42;[cx,cy]=anc(R);a0=0;a1=Math.PI*2;spokes=14}
     else{R=z*.78;const c={tl:[0,0,0],tr:[W,0,Math.PI/2],br:[W,H,Math.PI],bl:[0,H,Math.PI*1.5]}[S.pos];cx=c[0];cy=c[1]+(S.pos[0]==="t"?24:0);a0=c[2];a1=c[2]+Math.PI/2;spokes=8}
@@ -996,7 +1020,7 @@ scene.web=(()=>{let geo=null,sp=[];
     // dew sparkles (seamless 4s twinkle)
     for(let i=0;i<geo.rays.length;i++)for(let j=1;j<geo.rings.length;j+=2){const p=pt(i,geo.rings[j],t);const tw=Math.sin(t*Math.PI*2/4+i*1.7+j)*.5+.5;if(tw>.7)dot(p[0],p[1],3.5,"#bfefff",(tw-.7)*2)}
     // spiders
-    const z=SZ()*.085;
+    const z=SZ()*.085*(S.spSize||100)/100;
     for(const o of sp){
       if(st.touch){let best=0,bd=1e9;for(let i=0;i<geo.rays.length;i++)for(const f of geo.rings){const p=pt(i,f,t),d=Math.hypot(p[0]-st.touch.x,p[1]-st.touch.y);if(d<bd){bd=d;best=[i,f]}}if(o===sp[0]){o.tri=best[0];o.tf=best[1];o.wait=0}}
       if(o.wait>0){o.wait-=dt;if(o.wait<=0){if(Math.random()<.5)o.tri=o.ri+(Math.random()<.5?1:-1);else o.tf=clamp(o.f+rnd(-.25,.25),.25,.9);if(!geo.round)o.tri=clamp(o.tri,0,geo.rays.length-1)}}
@@ -1142,7 +1166,7 @@ function status(){const c=[];c.push(["wakeLock"in navigator,"Screen stays on"]);
   $("status").innerHTML=c.map(([ok,n])=>`<span class="chip ${ok?"ok":""}">${ok?"✓":"–"} ${n}</span>`).join("")}
 
 buildMenu();setScene(S.scene);status();requestAnimationFrame(frame);
-const VER="21";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="22";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
