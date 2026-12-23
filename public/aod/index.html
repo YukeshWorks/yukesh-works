@@ -584,7 +584,7 @@ function spiderScene(key){
     ctx.save();ctx.translate(x,y);ctx.rotate(ph==="drop"?0:(ph==="lower"||ph==="hang")?-swingA:ang-Math.PI/2);ctx.scale(sc,sc);drawRig(Rg,T,.15+moving*.85);ctx.restore();
     if(["radii","aux","capture"].includes(ph)&&pr>=1){ph=ph==="radii"?"aux":ph==="aux"?"capture":"rest";pt=0}
   }return{init,draw,center}}
-scene.nox=spiderScene("nox");scene.pulse=spiderScene("pulse");scene.hex=spiderScene("hex");scene.mechspider=spiderScene("mech");scene.glitch=spiderScene("glitch");
+scene.pulse=spiderScene("pulse");scene.hex=spiderScene("hex");scene.mechspider=spiderScene("mech");scene.glitch=spiderScene("glitch");
 
 
 
@@ -836,6 +836,129 @@ scene.custom=(()=>{let x,y,bounce=0;
     sc*=1+Math.sin(bounce*Math.PI)*.08;
     ctx.save();ctx.translate(x,y+dy);ctx.scale(sc,sc);ctx.drawImage(src,-w*k/2,-h*k/2,w*k,h*k);ctx.restore();
   }return{init,draw,center}})();
+
+
+// NOX — a real-feeling spider. Feet stay planted on the ground and step only when they fall behind
+// (alternating 4-leg groups), silk comes from the spinnerets at the back and is fixed point by point,
+// a simple orb web is built thread by thread, flies get caught and wrapped into cocoons, and it
+// sometimes hangs from the camera notch or wanders off and comes home.
+const NOXLEG={"nox2_femur": {"px": 58.0, "py": 104.67685492801775, "len": 625.0, "h": 189, "w": 688}, "nox2_tibia": {"px": 43.0, "py": 63.888888888888914, "len": 578.0, "h": 126, "w": 626}, "nox2_claw": {"px": 37.5, "py": 45.62722383119569, "len": 514.5, "h": 140, "w": 557}};
+scene.nox=(()=>{
+  let BL,BW,pos,ang,vel,feet,web,silk,live,queue,cur_,mode,timer,events,fly,cocoons,hang,sx0,lastT,burst,startle;
+  const HIP=[[.22,-.20],[.24,-.16],[.24,-.12],[.22,-.08]],REST=[-55,-20,18,52];
+  const L=()=>[.85*BL,.9*BL,.75*BL];
+  const fwd=()=>[Math.cos(ang),Math.sin(ang)],right=()=>[Math.cos(ang+Math.PI/2),Math.sin(ang+Math.PI/2)];
+  function toW(lx,ly){const f=fwd(),r=right();return[pos[0]+r[0]*lx*BW+f[0]*(-ly)*BL,pos[1]+r[1]*lx*BW+f[1]*(-ly)*BL]}
+  function restOf(i){const side=i<4?1:-1,k=i%4,h=HIP[k],l=L(),R=.78*(l[0]+l[1]+l[2]),a=REST[k]*Math.PI/180;
+    const hp=toW(side*h[0],h[1]),f=fwd(),r=right(),dx=r[0]*side*Math.cos(a)-f[0]*Math.sin(a),dy=r[1]*side*Math.cos(a)-f[1]*Math.sin(a);
+    return{hip:hp,foot:[hp[0]+dx*R,hp[1]+dy*R]}}
+  function spinneret(){return toW(0,.5)}
+  // ---------- web geometry (simple orb in a corner) ----------
+  function makeWeb(){const z=SZ(),R=z*.62,c=["tl","tr","bl","br"].includes(S.pos)?S.pos:"tr",top=c[0]==="t",left=c[1]==="l";
+    const C=[left?0:W,top?4:H],A=[left?R:W-R,top?4:H],B=[left?0:W,top?4+R:H-R];
+    const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),a=d(A,B),b=d(C,B),cc=d(C,A),P=a+b+cc,hub=[(a*C[0]+b*A[0]+cc*B[0])/P,(a*C[1]+b*A[1]+cc*B[1])/P];
+    const tri=[C,A,B],N=10,rays=[];
+    for(let k=0;k<N;k++){const th=k/N*Math.PI*2+.2,dx=Math.cos(th),dy=Math.sin(th);let best=1e9;
+      for(let e=0;e<3;e++){const p=tri[e],q=tri[(e+1)%3],ex=q[0]-p[0],ey=q[1]-p[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-6)continue;
+        const tt=((p[0]-hub[0])*ey-(p[1]-hub[1])*ex)/den,u=((p[0]-hub[0])*dy-(p[1]-hub[1])*dx)/den;if(tt>0&&u>=0&&u<=1)best=Math.min(best,tt)}
+      rays.push({th,len:best*.96})}
+    return{A,B,C,hub,rays,N,top}}
+  const ray=(k,f)=>{const r=web.rays[((k%web.N)+web.N)%web.N];return[web.hub[0]+Math.cos(r.th)*r.len*f,web.hub[1]+Math.sin(r.th)*r.len*f]};
+  function weaveQueue(){const q=[],w=web,M=[(w.A[0]+w.B[0])/2,(w.A[1]+w.B[1])/2];
+    q.push({to:w.A,sp:3,crawl:1});
+    q.push({to:w.B,sp:1.3,trail:w.A,fix:1,pause:.9});                       // bridge thread
+    q.push({to:M,sp:1.4});q.push({to:w.hub,sp:1.1,trail:M,fix:1,pause:.7});  // drop to the hub
+    for(let k=0;k<w.N;k++){q.push({to:ray(k,1),sp:1.3,trail:w.hub,fix:1,pause:.35});q.push({to:w.hub,sp:1.6})}   // radii
+    const T=6,steps=T*w.N;let prev=ray(0,.92);q.push({to:prev,sp:1.6});
+    for(let j=1;j<=steps;j++){const p=ray(j,.92-.62*j/steps);q.push({to:p,sp:.9,trail:prev,fix:1,sag:1,pause:.12});prev=p}   // capture spiral, outside in
+    q.push({to:w.hub,sp:1.4,face:Math.PI/2});return q}
+  function init(){BL=SZ()*.13;BW=BL*367/632;pos=[W/2,-BL];ang=Math.PI/2;vel=[0,0];web=makeWeb();silk=[];live=null;cocoons=[];fly=null;
+    mode="drop";timer=0;queue=[];cur_=null;hang={len:0,a:.3,v:0,anchor:[W/2,0]};burst=0;startle=0;events=st.t+rnd(25,45);
+    feet=[];for(let i=0;i<8;i++){feet.push({p:[0,0],from:null,to:null,u:1})}placeFeetAir(1)}
+  function center(){return pos}
+  function placeFeetAir(k){for(let i=0;i<8;i++){const r=restOf(i);feet[i].p=[lerp(r.hip[0],r.foot[0],.62*k),lerp(r.hip[1],r.foot[1],.62*k)];feet[i].u=1;feet[i].air=1}}
+  // ---------- movement with stop-and-go bursts ----------
+  function moveTo(t_,sp,dt,crawl){const d=[t_[0]-pos[0],t_[1]-pos[1]],dist=Math.hypot(d[0],d[1]);if(dist<BL*.04){vel=[0,0];return true}
+    if(crawl&&dist>BL*2){burst-=dt;if(burst<-rnd(.25,.6))burst=rnd(.5,1.2);if(burst<0){vel=[0,0];return false}}
+    const v=Math.min(dist,sp*BL*dt);const ta=Math.atan2(d[1],d[0]);let da=ta-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+    ang+=clamp(da,-5*dt,5*dt);const go=Math.abs(da)<1.1?1:.25;pos[0]+=d[0]/dist*v*go;pos[1]+=d[1]/dist*v*go;vel=[d[0]/dist*sp*BL*go,d[1]/dist*sp*BL*go];return false}
+  function turnTo(a,dt){let da=a-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;ang+=clamp(da,-3*dt,3*dt)}
+  // ---------- legs: planted feet, alternating tetrapod stepping ----------
+  function stepLegs(dt){const speed=Math.hypot(vel[0],vel[1])/BL,l=L(),R=.78*(l[0]+l[1]+l[2]);
+    const grpA=[0,2,5,7],busyA=grpA.some(i=>feet[i].u<1),busyB=[1,3,4,6].some(i=>feet[i].u<1);
+    for(let i=0;i<8;i++){const f=feet[i],r=restOf(i);
+      if(f.air){f.air=0;f.p=r.foot.slice()}
+      if(f.u<1){f.u=Math.min(1,f.u+dt/f.dur);const e=.5-.5*Math.cos(Math.PI*f.u);f.p=[lerp(f.from[0],f.to[0],e),lerp(f.from[1],f.to[1],e)];continue}
+      const d=Math.hypot(f.p[0]-r.foot[0],f.p[1]-r.foot[1]),inA=grpA.includes(i);
+      if(d>(speed>.1?.3:.08)*R&&!(inA?busyB:busyA)){f.from=f.p.slice();f.to=[r.foot[0]+vel[0]*.1,r.foot[1]+vel[1]*.1];f.u=0;f.dur=clamp(.2-speed*.02,.09,.2)}}}
+  // ---------- drawing ----------
+  function part(name,p,q,thick,flip){const im=IMG[name],m=NOXLEG[name];if(!ok(name))return;const dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy),sx=d/m.len,sy=thick/m.h;
+    ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(Math.atan2(dy,dx));if(flip)ctx.scale(1,-1);ctx.drawImage(im,-m.px*sx,-m.py*sy,m.w*sx,m.h*sy);ctx.restore()}
+  function drawLeg(i){const f=feet[i],r=restOf(i),H_=r.hip,F=f.p,l=L();const lift=f.u<1?Math.sin(Math.PI*f.u):0,k=1+.12*lift;
+    const fw=fwd(),cr=fw[0]*(F[1]-H_[1])-fw[1]*(F[0]-H_[0]),sg=cr>0?1:-1;
+    const base=Math.atan2(F[1]-H_[1],F[0]-H_[0]),ta=base+sg*.35,AN=[F[0]-Math.cos(ta)*l[2]*k,F[1]-Math.sin(ta)*l[2]*k];
+    const dx=AN[0]-H_[0],dy=AN[1]-H_[1],d=Math.max(1,Math.min(Math.hypot(dx,dy),(l[0]+l[1])*k-1)),bs=Math.atan2(dy,dx);
+    const A=Math.acos(clamp((l[0]*l[0]+d*d-l[1]*l[1])/(2*l[0]*d),-1,1));
+    const Ka=[H_[0]+Math.cos(bs+A)*l[0]*k,H_[1]+Math.sin(bs+A)*l[0]*k],Kb=[H_[0]+Math.cos(bs-A)*l[0]*k,H_[1]+Math.sin(bs-A)*l[0]*k];
+    const side=(p)=>Math.abs((p[0]-pos[0])*fw[1]-(p[1]-pos[1])*fw[0]);const K=side(Ka)>side(Kb)?Ka:Kb;
+    part("nox2_femur",H_,K,l[0]*.27*k,sg<0);part("nox2_tibia",K,AN,l[1]*.19*k,sg<0);part("nox2_claw",AN,F,l[2]*.25*k,sg>0)}
+  function drawBody(t){ctx.save();ctx.translate(pos[0],pos[1]);ctx.rotate(ang+Math.PI/2);
+    if(ok("nox2_body"))ctx.drawImage(IMG.nox2_body,-BW/2,-BL/2,BW,BL);
+    const pu=.5+.5*Math.sin(t*Math.PI*2/2.4);ctx.globalCompositeOperation="lighter";
+    if(ok("nox2_rune")){ctx.globalAlpha=.25+.35*pu;const rw=BW*.78,rh=rw*367/285;ctx.drawImage(IMG.nox2_rune,-rw/2,BL*.5-rh-BL*.06,rw,rh)}
+    if(ok("nox2_eyes")){ctx.globalAlpha=.5+.4*pu;const ew=BW*.47,eh=ew*81/174;ctx.drawImage(IMG.nox2_eyes,-ew/2,-BL*.5+BL*.085,ew,eh)}
+    ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";ctx.restore()}
+  function line(p,q,a,sag){ctx.strokeStyle=`rgba(225,240,255,${a})`;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(p[0],p[1]);
+    if(sag){const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;ctx.quadraticCurveTo(lerp(mx,web.hub[0],.05),lerp(my,web.hub[1],.05),q[0],q[1])}else ctx.lineTo(q[0],q[1]);ctx.stroke()}
+  function drawFly(f,t){const s=BL*.2;ctx.save();ctx.translate(f.p[0],f.p[1]);ctx.rotate(f.a);
+    const flap=f.stuck?.35+.3*Math.abs(Math.sin(t*40)):Math.abs(Math.sin(t*90));
+    ctx.fillStyle="rgba(220,235,255,.35)";for(const sd of[-1,1]){ctx.beginPath();ctx.ellipse(-s*.1,sd*s*.32,s*.45,s*.2*flap+1,sd*.5,0,Math.PI*2);ctx.fill()}
+    ctx.fillStyle="#3b3d44";ctx.beginPath();ctx.ellipse(0,0,s*.55,s*.3,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="rgba(200,210,230,.5)";ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle="#b4342c";for(const sd of[-1,1]){ctx.beginPath();ctx.arc(s*.42,sd*s*.14,s*.12,0,Math.PI*2);ctx.fill()}ctx.restore()}
+  function drawCocoon(c,t){ctx.save();ctx.translate(c.p[0],c.p[1]);ctx.rotate(c.a);const s=BL*.2*c.k;
+    const g=ctx.createRadialGradient(-s*.2,-s*.2,1,0,0,s*.8);g.addColorStop(0,"#f4f7ff");g.addColorStop(1,"#9aa6c0");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,s*.75,s*.42,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="rgba(120,130,160,.6)";ctx.lineWidth=.8;for(let k=-3;k<=3;k++){ctx.beginPath();ctx.ellipse(k*s*.18,0,s*.08,s*.4,0,0,Math.PI*2);ctx.stroke()}ctx.restore()}
+  // ---------- brain ----------
+  function draw(dt,t){if(!web||BL!==SZ()*.13){init()}
+    const night=!!st.sleepy;
+    // silk + catches
+    for(const sl of silk)line(sl[0],sl[1],sl[2]?.2:.28,sl[2]);
+    for(const c of cocoons)drawCocoon(c,t);
+    if(st.tap&&mode==="home"&&startle<=0){startle=1.6;cur_={to:[pos[0]+(pos[0]-st.tap.x)*.6,pos[1]+(pos[1]-st.tap.y)*.6],sp:5,back:1}}
+    if(mode==="drop"){hang.len=Math.min(H*.2,hang.len+BL*.5*dt);pos=[W/2,hang.len];ang=Math.PI/2;line([W/2,0],spinneret(),.4);placeFeetAir(1);
+      if(hang.len>=H*.2){timer+=dt;if(timer>1.2){mode="weave";queue=weaveQueue();cur_=null;feet.forEach(f=>f.air=1)}}}
+    else if(mode==="weave"||mode==="go"){
+      if(!cur_){cur_=queue.shift();if(!cur_){mode="home";turnTo(Math.PI/2,1);events=t+rnd(20,40)}else{cur_.wait=cur_.pause||0;if(cur_.trail)live=cur_.trail}}
+      if(cur_){if(moveTo(cur_.to,cur_.sp,dt,cur_.crawl)){if(cur_.fix&&live){silk.push([live,cur_.to.slice(),cur_.sag?1:0]);live=null}
+          if(cur_.face!=null)turnTo(cur_.face,dt);cur_.wait-=dt;if(cur_.wait<=0){const nx=cur_.next;cur_=null;if(nx)nx()}}}
+      if(live)line(live,spinneret(),.32)}
+    else if(mode==="home"){
+      if(cur_){if(moveTo(cur_.to,cur_.sp,dt)){cur_=cur_.back?{to:web.hub,sp:2}:null}}else{turnTo(Math.PI/2,dt);vel=[0,0]}
+      startle-=dt;
+      if(!night&&t>events&&!fly&&!cur_){const r=Math.random();events=t+rnd(30,60);
+        if(r<.35){mode="go";queue=[{to:[W/2,BL*.6],sp:3,crawl:1,next:()=>{mode="notch";hang={len:0,a:.25,v:0,anchor:[W/2,2],stay:rnd(25,45),up:0}}}]}
+        else if(r<.65){const p=[rnd(BL,W-BL),rnd(H*.3,H-BL)];mode="go";queue=[{to:p,sp:3,crawl:1,pause:rnd(3,6)},{to:web.hub,sp:3,crawl:1,face:Math.PI/2}]}
+        else fly={p:[Math.random()<.5?-BL:W+BL,rnd(H*.2,H*.7)],a:0,v:[0,0],t:0,stuck:0,target:ray(Math.random()*10|0,rnd(.4,.85))}}}
+    else if(mode==="notch"){const h=hang;
+      if(!h.up){h.len=Math.min(BL*2.4,h.len+BL*.8*dt);h.stay-=dt;if(h.stay<=0||st.tap)h.up=1}else{h.len-=BL*.9*dt;if(h.len<=0){mode="go";queue=[{to:web.hub,sp:3,crawl:1,face:Math.PI/2}]}}
+      h.v+=(-h.a*2.4-h.v*.15)*dt;h.a+=h.v*dt;if(Math.abs(h.a)<.12)h.v+=.4*dt*Math.sign(h.v||1);
+      // hangs head-down from the silk coming out of its spinnerets
+      ang=Math.PI/2-h.a;const sp_=BL*.5;pos=[h.anchor[0]+Math.sin(h.a)*(h.len+sp_),h.anchor[1]+Math.cos(h.a)*(h.len+sp_)];
+      line(h.anchor,spinneret(),.42);placeFeetAir(.85)}
+    // the fly: buzzes in, gets stuck, the spider rushes over and wraps it into a cocoon
+    if(fly){fly.t+=dt;
+      if(!fly.stuck){const tgt=fly.t<4?[W/2+noise1(t*.7,3)*W*.4,H*.45+noise1(t*.6,5)*H*.3]:fly.target;const dx=tgt[0]-fly.p[0],dy=tgt[1]-fly.p[1],d=Math.hypot(dx,dy);
+        fly.v[0]+=(dx/d*BL*5-fly.v[0])*dt*2+rnd(-1,1)*BL*8*dt;fly.v[1]+=(dy/d*BL*5-fly.v[1])*dt*2+rnd(-1,1)*BL*8*dt;fly.p[0]+=fly.v[0]*dt;fly.p[1]+=fly.v[1]*dt;fly.a=Math.atan2(fly.v[1],fly.v[0]);
+        if(fly.t>4&&d<BL*.3){fly.stuck=1;fly.p=fly.target.slice();mode="go";queue=[{to:fly.target,sp:4.5,next:()=>{mode="wrap";timer=0}}];cur_=null}}
+      else if(mode!=="wrap"){fly.p[0]+=rnd(-1,1)*.8;fly.p[1]+=rnd(-1,1)*.8}
+      if(mode==="wrap"){timer+=dt;ang+=Math.sin(t*9)*.04;const k=Math.min(1,timer/3.2);line(spinneret(),fly.p,.5);
+        if(timer>3.2){cocoons.push({p:fly.p.slice(),a:rnd(0,3),k:1});if(cocoons.length>4)cocoons.shift();fly=null;mode="go";queue=[{to:web.hub,sp:2,face:Math.PI/2}];cur_=null}
+        else{drawCocoon({p:fly.p,a:fly.a,k},t);if(k<.7)drawFly(fly,t)}}
+      else if(fly)drawFly(fly,t)}
+    if(mode!=="drop"&&mode!=="notch")stepLegs(dt);
+    for(let i=0;i<8;i++)drawLeg(i);
+    drawBody(t);
+  }return{init,draw,center,_fly:()=>{events=0;Math.random=(r=>()=>.9)(Math.random)}}})();
 
 // SPIDER WEB (corner or round web, 1-4 spiders living on it)
 scene.web=(()=>{let geo=null,sp=[];
