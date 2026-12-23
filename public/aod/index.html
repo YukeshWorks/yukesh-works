@@ -17,6 +17,7 @@
 html,body{height:100%;background:#000;color:#eef3f8;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
 canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
 #menu{position:fixed;inset:0;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 16px 110px;z-index:5;transition:opacity .35s;background:transparent}
+#menu>*{max-width:560px;margin-left:auto;margin-right:auto}#menu{overflow-x:hidden}.dock .go{display:block;max-width:560px;margin:0 auto;width:100%}
 #menu.off{opacity:0;pointer-events:none}
 #menu>*:not(.hero){background:#000}
 .hd{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px}
@@ -119,13 +120,13 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
     <div id="webOpts" class="card" style="display:none">
       <b class="ct">Web setup</b>
       <div class="seg wide" id="webTypeSeg"><button data-w="corner">Corner web</button><button data-w="round">Round web</button></div>
-      <p class="lbl">Spiders on the web</p>
+      <div id="webSpBox"><p class="lbl">Spiders on the web</p>
       <div class="pills">
         <label class="pill"><input type="checkbox" data-sp="pulse"><span>Pulse</span></label>
         <label class="pill"><input type="checkbox" data-sp="hex"><span>Hex</span></label>
         <label class="pill"><input type="checkbox" data-sp="mechspider"><span>Mech</span></label>
         <label class="pill"><input type="checkbox" data-sp="glitch"><span>Glitch</span></label>
-      </div>
+      </div></div>
     </div>
   </section>
 
@@ -201,11 +202,11 @@ function buildMenu(){
   for(const [k,ic,n,d] of SCENES){const b=document.createElement("button");b.className="sc"+(S.scene===k?" on":"");
     b.innerHTML=`<i>${ic}</i><b>${n}</b>`;b.onclick=()=>{S.scene=k;save();buildMenu();setScene(k)};box.appendChild(b)}
   const me=SCENES.find(x=>x[0]===S.scene)||SCENES[0];$("pvIcon").textContent=me[1];$("pvName").textContent=me[2];$("pvDesc").textContent=me[3];
-  $("webOpts").style.display=S.scene==="web"?"block":"none";$("customOpts").style.display=S.scene==="custom"?"block":"none";
+  $("webOpts").style.display=(S.scene==="web"||S.scene==="nox")?"block":"none";$("webSpBox").style.display=S.scene==="web"?"block":"none";$("customOpts").style.display=S.scene==="custom"?"block":"none";
   document.querySelectorAll("#customMotion button").forEach(b=>{b.classList.toggle("on",b.dataset.cm===(S.cmotion||"float"));b.onclick=()=>{S.cmotion=b.dataset.cm;save();buildMenu()}});
   $("areaNote").textContent=S.region?`Custom area (${Math.round(S.region.w*100)}% × ${Math.round(S.region.h*100)}% of the screen)`:"Full screen";
   $("areaFull").classList.toggle("on",!S.region);$("areaDraw").classList.toggle("on",!!S.region);$("radiusCard").style.display=S.scene==="heart"?"block":"none";
-  document.querySelectorAll("#webTypeSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.w===S.webType);b.onclick=()=>{S.webType=b.dataset.w;save();buildMenu();drawn=null}});
+  document.querySelectorAll("#webTypeSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.w===S.webType);b.onclick=()=>{S.webType=b.dataset.w;save();buildMenu();drawn=null;$("pv").scrollIntoView({behavior:"smooth",block:"center"});toast(b.textContent+" — see the preview")}});
   document.querySelectorAll("[data-sp]").forEach(c=>{c.checked=!!S.webSp[c.dataset.sp];c.onchange=()=>{S.webSp[c.dataset.sp]=c.checked;if(!Object.values(S.webSp).some(Boolean)){S.webSp[c.dataset.sp]=true;c.checked=true;toast("Keep at least one spider")}save();drawn=null}});
   document.querySelectorAll("[data-pos]").forEach(b=>{b.classList.toggle("on",b.dataset.pos===S.pos);b.onclick=()=>{S.pos=b.dataset.pos;save();buildMenu();drawn=null}});
   for(const k of ["autoCharge","intro","charge","night","guard"]){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
@@ -842,6 +843,7 @@ scene.custom=(()=>{let x,y,bounce=0;
 // (alternating 4-leg groups), silk comes from the spinnerets at the back and is fixed point by point,
 // a simple orb web is built thread by thread, flies get caught and wrapped into cocoons, and it
 // sometimes hangs from the camera notch or wanders off and comes home.
+const GOFF=[.75,.5,.25,0,.25,0,.75,.5];let gp=0;
 const NOXLEG={"nox2_femur": {"px": 58.0, "py": 104.67685492801775, "len": 625.0, "h": 189, "w": 688}, "nox2_tibia": {"px": 43.0, "py": 63.888888888888914, "len": 578.0, "h": 126, "w": 626}, "nox2_claw": {"px": 37.5, "py": 45.62722383119569, "len": 514.5, "h": 140, "w": 557}};
 scene.nox=(()=>{
   let BL,BW,pos,ang,vel,feet,web,silk,live,queue,cur_,mode,timer,events,fly,cocoons,hang,sx0,lastT,burst,startle;
@@ -854,7 +856,11 @@ scene.nox=(()=>{
     return{hip:hp,foot:[hp[0]+dx*R,hp[1]+dy*R]}}
   function spinneret(){return toW(0,.5)}
   // ---------- web geometry (simple orb in a corner) ----------
-  function makeWeb(){const z=SZ(),R=z*.62,c=["tl","tr","bl","br"].includes(S.pos)?S.pos:"tr",top=c[0]==="t",left=c[1]==="l";
+  function makeWeb(){const z=SZ(),corner=["tl","tr","bl","br"].includes(S.pos)&&S.webType!=="round";
+    if(!corner){const R=z*.42,[hx,hy]=anc(R),hub=[hx,hy],N=12,rays=[];
+      for(let k=0;k<N;k++)rays.push({th:k/N*Math.PI*2-Math.PI/2,len:R*(.88+.12*Math.sin(k*2.3))});
+      return{A:[hx-R*.95,hy-R*.75],B:[hx+R*.95,hy-R*.75],C:[hx,hy-R],hub,rays,N,top:true,round:true}}
+    const R=z*.62,c=S.pos,top=c[0]==="t",left=c[1]==="l";
     const C=[left?0:W,top?4:H],A=[left?R:W-R,top?4:H],B=[left?0:W,top?4+R:H-R];
     const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),a=d(A,B),b=d(C,B),cc=d(C,A),P=a+b+cc,hub=[(a*C[0]+b*A[0]+cc*B[0])/P,(a*C[1]+b*A[1]+cc*B[1])/P];
     const tri=[C,A,B],N=10,rays=[];
@@ -866,11 +872,12 @@ scene.nox=(()=>{
   const ray=(k,f)=>{const r=web.rays[((k%web.N)+web.N)%web.N];return[web.hub[0]+Math.cos(r.th)*r.len*f,web.hub[1]+Math.sin(r.th)*r.len*f]};
   function weaveQueue(){const q=[],w=web,M=[(w.A[0]+w.B[0])/2,(w.A[1]+w.B[1])/2];
     q.push({to:w.A,sp:3,crawl:1});
-    q.push({to:w.B,sp:1.3,trail:w.A,fix:1,pause:.9});                       // bridge thread
-    q.push({to:M,sp:1.4});q.push({to:w.hub,sp:1.1,trail:M,fix:1,pause:.7});  // drop to the hub
-    for(let k=0;k<w.N;k++){q.push({to:ray(k,1),sp:1.3,trail:w.hub,fix:1,pause:.35});q.push({to:w.hub,sp:1.6})}   // radii
-    const T=6,steps=T*w.N;let prev=ray(0,.92);q.push({to:prev,sp:1.6});
-    for(let j=1;j<=steps;j++){const p=ray(j,.92-.62*j/steps);q.push({to:p,sp:.9,trail:prev,fix:1,sag:1,pause:.12});prev=p}   // capture spiral, outside in
+    q.push({to:w.B,sp:2.4,trail:w.A,fix:1,pause:.4});                       // bridge thread
+    q.push({to:M,sp:2.5});q.push({to:w.hub,sp:2.2,trail:M,fix:1,pause:.3});  // drop to the hub
+    for(let k=0;k<w.N;k++){q.push({to:ray(k,1),sp:2.6,trail:w.hub,fix:1,pause:.15});q.push({to:w.hub,sp:3})}   // radii
+    q.push({to:ray(0,1),sp:3});for(let k=1;k<=w.N;k++)q.push({to:ray(k,1),sp:2.4,trail:ray(k-1,1),fix:1,pause:.05});   // frame threads
+    const T=5,steps=T*w.N;let prev=ray(0,.92);q.push({to:prev,sp:3});
+    for(let j=1;j<=steps;j++){const p=ray(j,.92-.62*j/steps);q.push({to:p,sp:2,trail:prev,fix:1,sag:1,pause:.04});prev=p}   // capture spiral, outside in
     q.push({to:w.hub,sp:1.4,face:Math.PI/2});return q}
   function init(){BL=SZ()*.13;BW=BL*367/632;pos=[W/2,-BL];ang=Math.PI/2;vel=[0,0];web=makeWeb();silk=[];live=null;cocoons=[];fly=null;
     mode="drop";timer=0;queue=[];cur_=null;hang={len:0,a:.3,v:0,anchor:[W/2,0]};burst=0;startle=0;events=st.t+rnd(25,45);
@@ -884,13 +891,16 @@ scene.nox=(()=>{
     ang+=clamp(da,-5*dt,5*dt);const go=Math.abs(da)<1.1?1:.25;pos[0]+=d[0]/dist*v*go;pos[1]+=d[1]/dist*v*go;vel=[d[0]/dist*sp*BL*go,d[1]/dist*sp*BL*go];return false}
   function turnTo(a,dt){let da=a-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;ang+=clamp(da,-3*dt,3*dt)}
   // ---------- legs: planted feet, alternating tetrapod stepping ----------
-  function stepLegs(dt){const speed=Math.hypot(vel[0],vel[1])/BL,l=L(),R=.78*(l[0]+l[1]+l[2]);
-    const grpA=[0,2,5,7],busyA=grpA.some(i=>feet[i].u<1),busyB=[1,3,4,6].some(i=>feet[i].u<1);
+  function stepLegs(dt){const spx=Math.hypot(vel[0],vel[1]),l=L(),R=.78*(l[0]+l[1]+l[2]),stride=R*.42;
+    gp+=spx*dt/stride;const moving=spx>BL*.05;
     for(let i=0;i<8;i++){const f=feet[i],r=restOf(i);
       if(f.air){f.air=0;f.p=r.foot.slice()}
       if(f.u<1){f.u=Math.min(1,f.u+dt/f.dur);const e=.5-.5*Math.cos(Math.PI*f.u);f.p=[lerp(f.from[0],f.to[0],e),lerp(f.from[1],f.to[1],e)];continue}
-      const d=Math.hypot(f.p[0]-r.foot[0],f.p[1]-r.foot[1]),inA=grpA.includes(i);
-      if(d>(speed>.1?.3:.08)*R&&!(inA?busyB:busyA)){f.from=f.p.slice();f.to=[r.foot[0]+vel[0]*.1,r.foot[1]+vel[1]*.1];f.u=0;f.dur=clamp(.2-speed*.02,.09,.2)}}}
+      const ph=gp+GOFF[i],cyc=Math.floor(ph),d=Math.hypot(f.p[0]-r.foot[0],f.p[1]-r.foot[1]);
+      if(moving){ if(ph-cyc<.22&&f.cyc!==cyc){f.cyc=cyc;f.from=f.p.slice();const lead=stride*.45/Math.max(spx,1);
+          f.to=[r.foot[0]+vel[0]*lead,r.foot[1]+vel[1]*lead];f.dur=clamp(.22*stride/spx,.07,.3);f.u=0}
+        else if(d>R*.75){f.from=f.p.slice();f.to=r.foot.slice();f.dur=.1;f.u=0}}
+      else if(d>R*.12&&!feet.some(q=>q.u<1)){f.from=f.p.slice();f.to=r.foot.slice();f.dur=.16;f.u=0}}}
   // ---------- drawing ----------
   function part(name,p,q,thick,flip){const im=IMG[name],m=NOXLEG[name];if(!ok(name))return;const dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy),sx=d/m.len,sy=thick/m.h;
     ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(Math.atan2(dy,dx));if(flip)ctx.scale(1,-1);ctx.drawImage(im,-m.px*sx,-m.py*sy,m.w*sx,m.h*sy);ctx.restore()}
@@ -1132,6 +1142,8 @@ function status(){const c=[];c.push(["wakeLock"in navigator,"Screen stays on"]);
   $("status").innerHTML=c.map(([ok,n])=>`<span class="chip ${ok?"ok":""}">${ok?"✓":"–"} ${n}</span>`).join("")}
 
 buildMenu();setScene(S.scene);status();requestAnimationFrame(frame);
+const VER="21";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
 </body>
