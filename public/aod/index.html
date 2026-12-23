@@ -802,9 +802,9 @@ scene.bat=(()=>{
     else{const nx=W/2,ny=4;
       if(P.n==="turn"){cell(idx("hover",0),s,false,1-e);view("bat_side",hx,hy+bob,s*.62,e,nx>hx,flap(t,e))}
       else if(P.n==="up"){view("bat_side",lerp(hx,nx,e),lerp(hy,ny+s*.5,e)-Math.sin(e*Math.PI)*s*.3,s*.62,1,nx>hx,flap(t))}
-      else if(P.n==="hang"){T.sv=(T.sv||0)+(-(T.sa||0)*3-(T.sv||0)*.2)*dt+(st.tap?2:0);T.sa=(T.sa||.25)+T.sv*dt;if(Math.abs(T.sa)<.05)T.sv+=.3*dt;
-        const hw=s*.4,hh=hw*META.bat_hang[1]/META.bat_hang[0];ctx.save();ctx.translate(nx,ny);ctx.rotate(T.sa*.4);view("bat_hang",0,hh/2,hw,Math.min(1,T.t*3),false,1);ctx.restore();
-        if(st.tap&&T.t>1)T.t=P.d}
+      else if(P.n==="hang"){T.sv=(T.sv||0)+(-(T.kk||0)*5-(T.sv||0)*.6)*dt+(st.tap?3:0);T.kk=(T.kk||0)+T.sv*dt;T.sa=.16*Math.sin(t*1.7)+.05*Math.sin(t*3.9+1)+T.kk;
+        const hw=s*.4,hh=hw*META.bat_hang[1]/META.bat_hang[0];ctx.save();ctx.translate(nx,ny);ctx.rotate(T.sa);view("bat_hang",0,hh/2,hw*(1+.025*Math.sin(t*2.6)),Math.min(1,T.t*3),false,1+.03*Math.sin(t*2.6));ctx.restore();
+        if(st.tap&&T.t>1&&Math.random()<.5)T.t=P.d}
       else if(P.n==="down"){view("bat_side",lerp(nx,hx,e),lerp(ny+s*.5,hy,e)+Math.sin(e*Math.PI)*s*.2,s*.62,1,hx>nx,flap(t))}
       else if(P.n==="face"){view("bat_side",hx,hy+bob,s*.62,1-e,hx>nx,flap(t,.8));cell(idx("hover",0),s,false,e)}}
     if(T.t>=P.d){T.i++;T.t=0;if(T.i>=T.ph.length){trip=null;start("hover");f=0}}}
@@ -1203,7 +1203,7 @@ function status(){const c=[];c.push(["wakeLock"in navigator,"Screen stays on"]);
   $("status").innerHTML=c.map(([ok,n])=>`<span class="chip ${ok?"ok":""}">${ok?"✓":"–"} ${n}</span>`).join("")}
 
 buildMenu();setScene(S.scene);status();requestAnimationFrame(frame);
-const VER="24";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="25";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
