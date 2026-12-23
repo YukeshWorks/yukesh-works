@@ -83,11 +83,11 @@ footer{margin-top:26px;text-align:center;color:var(--dim);font-size:12px}
 
   <h2>Always-On</h2>
   <div class="row"><label>Start by itself when charging<small>Keep this app open; plug in and it goes Always-On</small></label><div class="sw"><input type="checkbox" id="autoCharge"><span></span></div></div>
-  <div class="row"><label>Signal-lost intro<small>Static, then the app icon dissolves into your creature</small></label><div class="sw"><input type="checkbox" id="intro"><span></span></div></div>
+  <div class="row"><label>Power-on intro<small>Old-TV power-on: a line of light opens into your creature</small></label><div class="sw"><input type="checkbox" id="intro"><span></span></div></div>
   <div class="row"><label>Glow brightness</label><input type="range" id="bright" min="25" max="100"></div>
 
   <h2>Charging mode</h2>
-  <div class="row"><label>Feed on energy while charging<small>Orbs flow in; at 100% it falls asleep</small></label><div class="sw"><input type="checkbox" id="charge"><span></span></div></div>
+  <div class="row"><label>Charging glow<small>Its glow breathes brighter; at 100% it falls asleep</small></label><div class="sw"><input type="checkbox" id="charge"><span></span></div></div>
 
   <h2>Night timer</h2>
   <div class="row"><label>Night mode<small>Dim red glow during these hours</small></label><div class="sw"><input type="checkbox" id="night"><span></span></div></div>
@@ -231,7 +231,7 @@ scene.jelly=(()=>{let x,y,vx=0,vy=0,ph=0,blink=0;
   function draw(dt,t){const s=SZ()*.11;const [ax,ay]=anc(s*1.3);
     ph+=dt/2.6;const pf=ph%1,pulse=pf<.25?Math.sin(pf/.25*Math.PI):0;
     let tx=ax+noise1(t*.15)*s*roam()*2.5,ty=ay+noise1(t*.12,5)*s*roam()*2;if(st.touch){tx=st.touch.x;ty=st.touch.y}
-    vx+=(tx-x)*dt*.5;vy+=((ty-y)*.5-pulse*s*.6)*dt;vx*=.96;vy*=.96;x+=vx*dt;y+=vy*dt;
+    tx=clamp(tx,s*1.2,W-s*1.2);ty=clamp(ty,s*1.4,H-s*2.2);vx+=(tx-x)*dt*.5;vy+=((ty-y)*.5-pulse*s*.6)*dt;vx*=.96;vy*=.96;x=clamp(x+vx*dt,s*.9,W-s*.9);y=clamp(y+vy*dt,s*1.1,H-s*2);
     const bh=s*1.15;
     // tentacles: art hanging under the bell, swaying
     const tk=["t0","t1","t2","t3","t4","t5"],offs=[-.42,-.25,-.08,.08,.25,.42];
@@ -459,27 +459,33 @@ function setScene(k){cur=scene[k]||scene.ghost;cur.init()}
 
 // ---------- overlays ----------
 let orbs=[];
-function chargingFx(dt){const [cx,cy]=cur.center();
-  if(!st.full&&Math.random()<dt*(st.level<.5?5:2.5)){const a=rnd(0,7),d=SZ()*.9;orbs.push({x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d,a:0})}
-  for(const o of orbs){const dx=cx-o.x,dy=cy-o.y,d=Math.hypot(dx,dy);o.x+=dx/d*Math.min(d,dt*160);o.y+=dy/d*Math.min(d,dt*160);o.a=Math.min(1,o.a+dt*2);
-    dot(o.x,o.y,7,"#ffe066",o.a*.8);if(d<12)o.dead=1}
-  orbs=orbs.filter(o=>!o.dead);
-  // thin level arc
-  const r=SZ()*.32;ctx.strokeStyle="rgba(255,224,102,.14)";ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*st.level);ctx.stroke();
+// charging: no dots. The creature's own aura breathes brighter, and a slim
+// editorial readout ("charging · 72%") fades in beneath it now and then.
+let chgShow=0,chgNext=0;
+function chargingFx(dt){const [cx,cy]=cur.center(),z=SZ();
+  const br=.5+.5*Math.sin(st.t*Math.PI*2/2.4); // seamless 2.4s breath
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,z*.34);g.addColorStop(0,`rgba(140,255,225,${.05+br*.07})`);g.addColorStop(1,"rgba(140,255,225,0)");
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,z*.34,0,7);ctx.fill();
+  if(st.t>chgNext){chgShow=6;chgNext=st.t+45}
+  if(chgShow>0){chgShow-=dt;const a=Math.min(1,chgShow,6-chgShow)*.55;
+    const y=cy+z*.4>H-40?cy-z*.3:cy+z*.4,x=clamp(cx,70,W-70);
+    ctx.save();ctx.globalAlpha=a;ctx.textAlign="center";ctx.fillStyle="#cdeee6";
+    ctx.font="italic 400 15px Georgia,'Times New Roman',serif";ctx.fillText(st.full?"fully charged":"charging",x,y);
+    ctx.font="700 11px system-ui";ctx.letterSpacing="3px";ctx.fillStyle="#8be9d0";ctx.fillText(Math.round(st.level*100)+"%",x,y+16);ctx.restore()}
 }
-// intro: signal lost static -> app icon dissolves into particles -> creature
+// intro: old-CRT power-on. A thin bright line snaps across the dark,
+// opens into the scene, then a soft scan glow fades. No particles.
 let intro=null;
-const noiseC=document.createElement("canvas");noiseC.width=120;noiseC.height=200;const nctx=noiseC.getContext("2d");const nimg=nctx.createImageData(120,200);
-function startIntro(){if(!S.intro){intro=null;return}const ps=[];const sz=Math.min(W,H)*.22,x0=W/2-sz/2,y0=H*.48-sz/2;
-  for(let i=0;i<260;i++){const u=Math.random(),v=Math.random();ps.push({x:x0+u*sz,y:y0+v*sz,vx:rnd(-30,30),vy:rnd(-30,30),d:rnd(0,.9)})}intro={t:0,ps,sz,x0,y0}}
+function startIntro(){intro=S.intro?{t:0}:null}
 function drawIntro(dt){intro.t+=dt;const T=intro.t;
-  if(T<.9){const d=nimg.data;for(let i=0;i<d.length;i+=4){const v=Math.random()*255*(.25+.75*(1-T/.9));d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}nctx.putImageData(nimg,0,0);
-    ctx.globalAlpha=.35*(1-T/.9)+.05;ctx.imageSmoothingEnabled=false;ctx.drawImage(noiseC,0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.globalAlpha=1;
-    ctx.fillStyle=`rgba(200,255,250,${.5*(1-T)})`;ctx.font="600 12px ui-monospace,monospace";ctx.textAlign="center";ctx.fillText("NO SIGNAL",W/2,H*.85);ctx.textAlign="start";return true}
-  const k=T-.9;const [cx,cy]=cur.center();
-  if(k<.35){ctx.globalAlpha=1-k/.35;ctx.strokeStyle="#9ffbe9";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(intro.x0,intro.y0,intro.sz,intro.sz,intro.sz*.22);ctx.stroke();ctx.globalAlpha=1}
-  for(const p of intro.ps){if(k<p.d){p.x+=p.vx*dt*.3;p.y+=p.vy*dt*.3}else{p.x=lerp(p.x,cx,dt*3);p.y=lerp(p.y,cy,dt*3)}dot(p.x,p.y,5,"#9ffbe9",clamp(1.8-k,0,1)*.8)}
-  return k<1.6}
+  if(T<.18){const k=T/.18;ctx.fillStyle=`rgba(210,255,248,${.9*k})`;const w=W*(.1+.9*k*k);ctx.fillRect(W/2-w/2,H*.48-1,w,2);
+    const g=ctx.createLinearGradient(0,H*.48-30,0,H*.48+30);g.addColorStop(0,"rgba(120,255,230,0)");g.addColorStop(.5,`rgba(120,255,230,${.18*k})`);g.addColorStop(1,"rgba(120,255,230,0)");ctx.fillStyle=g;ctx.fillRect(0,H*.48-30,W,60);return true}
+  if(T<.6){const k=(T-.18)/.42,e=1-(1-k)**3,h=Math.max(2,H*e);
+    ctx.save();ctx.beginPath();ctx.rect(0,H*.48-h/2,W,h);ctx.clip();drawScene(dt);ctx.restore();
+    ctx.fillStyle=`rgba(210,255,248,${.6*(1-e)})`;ctx.fillRect(0,H*.48-h/2,W,1.5);ctx.fillRect(0,H*.48+h/2-1.5,W,1.5);return true}
+  if(T<1.2){drawScene(dt);const k=(T-.6)/.6;ctx.fillStyle=`rgba(0,0,0,${.0})`;
+    for(let y=(T*220)%4;y<H;y+=4){ctx.fillStyle=`rgba(150,255,235,${.035*(1-k)})`;ctx.fillRect(0,y,W,1)}return true}
+  return false}
 
 // ---------- loop ----------
 let last=performance.now(),shift={x:0,y:0,tx:0,ty:0},shiftT=0,acc=0;
@@ -494,16 +500,16 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   ctx.setTransform(DPR,0,0,DPR,shift.x*DPR,shift.y*DPR);
   const sc=(st.night&&S.guard)?scene.guard:cur;
   if(sc!==drawn){drawn=sc;sc.init()}
-  if(intro&&drawIntro(dt)){}else{intro=null;
-    if(S.charge&&st.charging){const prev=cur;cur=sc;chargingFx(dt);cur=prev}
-    sc.draw(dt,t)}
+  curSc=sc;
+  if(intro&&drawIntro(dt)){}else{intro=null;drawScene(dt)}
   st.tap=null;
   // global brightness + night tint
   ctx.setTransform(DPR,0,0,DPR,0,0);
   const b=S.bright/100*(st.night?.55:1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
   if(st.night){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
 }
-let drawn=null;
+let drawn=null,curSc=null;
+function drawScene(dt){const sc=curSc;if(!sc)return;if(S.charge&&st.charging){const prev=cur;cur=sc;chargingFx(dt);cur=prev}sc.draw(dt,st.t)}
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
   const f=p(S.nFrom),to=p(S.nTo);return f<to?(m>=f&&m<to):(m>=f||m<to)}
 
@@ -522,7 +528,7 @@ let lastG=null;addEventListener("devicemotion",e=>{const a=e.accelerationIncludi
 // ---------- always-on mode ----------
 let wakeLock=null;
 async function lock(){try{if("wakeLock"in navigator){wakeLock=await navigator.wakeLock.request("screen")}}catch(e){}}
-async function startAOD(){running=true;$("menu").classList.add("off");
+async function startAOD(){running=true;const mn=$("menu");mn.style.transition="none";mn.classList.add("off");requestAnimationFrame(()=>mn.style.transition="");
   try{await document.documentElement.requestFullscreen({navigationUI:"hide"})}catch(e){}
   try{await screen.orientation.lock("portrait")}catch(e){}
   await lock();setScene(S.scene);drawn=null;startIntro();toast("Hold the screen for 1 second to exit")}
