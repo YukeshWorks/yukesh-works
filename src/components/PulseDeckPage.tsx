@@ -24,6 +24,7 @@ const creatures = [
 const downloads = [
   { icon: Monitor, title: "Windows", sub: "Windows 10 / 11 installer", file: "PulseDeck-Windows-Setup.exe", note: "Run it, pick a creature, done." },
   { icon: Chrome, title: "Browser extension", sub: "Chrome, Edge, Brave", file: "PulseDeck-Extension.zip", note: "A creature walks along every web page.", href: "/extension/" },
+  { icon: Smartphone, title: "Always-On Display", sub: "Android phone app", file: "PulseDeck AOD", note: "Ghost, jellyfish, dragon heart and more, alive on your black screen.", href: "/aod/" },
   { icon: Smartphone, title: "Android", sub: "APK · original spider edition", file: "PulseDeck-Android-1.9.apk", note: "Edge panel, widget, RAM tools and the corner spider." },
   { icon: Apple, title: "Mac & Linux", sub: "Source + build script", file: "PulseDeck-Source.zip", note: "Unzip and run build_mac.sh (Mac) or run.sh (Linux)." },
 ];

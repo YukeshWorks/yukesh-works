@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/aod/",
+      "destination": "/aod/index.html"
+    },
+    {
       "source": "/extension/",
       "destination": "/extension/index.html"
     },
@@ -79,6 +83,11 @@
     {
       "source": "/extension",
       "destination": "/extension/",
+      "permanent": false
+    },
+    {
+      "source": "/aod",
+      "destination": "/aod/",
       "permanent": false
     }
   ]
