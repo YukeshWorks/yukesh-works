@@ -485,6 +485,24 @@ scene.yumi=(()=>{
   };
   const PEAK={climbdown:[],moon:[5,6,7],jump:[5,6],fall:[5,6],tailwag:[4,6],earwiggle:[4],earflick:[4],earperk:[4],sitlook:[3],walk:[],run:[],climb:[10],happy:[5,6],surprise:[5,6],touch:[5,6,7],wake:[5,6],charging:[6,7],love:[5,6],angry:[5,6],cry:[5,6],dance:[5,6],butterfly:[5,6],shy:[5,6],stretch:[6],curious:[5,6],idle:[7,8],sleep:[]};
   const LOOPS=["idle","charging","sleep","moon"];
+  // NORMAL-speed reactions: play through once, but bounce on the main frames
+  // e.g. peaks 6,7 -> 1 2 3 4 5 6 7 6 7 6 7 8 9 ...  (frame numbers 1-based)
+  const PP={ // [peak frames (0-based), ms per frame, bounces]
+    happy:[[5,6],105,3],surprise:[[5,6],105,3],touch:[[5,6,7],105,2],wake:[[5,6],120,3],love:[[5,6],105,3],
+    angry:[[5,6],95,4],cry:[[5,6],140,4],dance:[[5,6],105,4],butterfly:[[5,6,7],115,2],shy:[[5,6],130,3],
+    stretch:[[6,7],140,2],curious:[[5,6],130,3],charging:[[6,7,8],120,2],fall:[[5,6,7],105,2],
+    tailwag:[[4,5,6],100,3],earwiggle:[[3,4],105,3],earflick:[[3,4],105,3],earperk:[[3,4],110,3],sitlook:[[2,3],150,2],
+    idle:[[7,8],150,3],moon:[[5,6,7],480,2]
+  };
+  const SEQ={};
+  for(const k in PP){const [p,ms,n]=PP[k],len=T[k].length,seq=[];
+    for(let i=0;i<=p[0];i++)seq.push(i);
+    for(let r=0;r<n;r++){if(p.length===2)seq.push(p[1],p[0]);else seq.push(p[1],p[2],p[1],p[0])}
+    for(let i=p[1];i<len;i++)seq.push(i);
+    SEQ[k]=seq;T[k]=seq.map((c,i)=>ms);
+    if(k==="idle"){T[k][0]=1400;T[k][T[k].length-1]=900}      // calm rests at the start/end of idle
+    if(k==="moon"){T[k][0]=900}}
+  const colOf=(s_,i)=>SEQ[s_]?SEQ[s_][i]:i;
   let afterFall="happy",ox=0,dir=1,tox=0,nextMicro=0,climbBack=false,moonC=null,state="happy",f=0,acc=0,prev=null,fade=1,pop=0,x,y,nextFun=0,taps=[],lastTap=0,cryAt=0,wasNight=false,stars=[];
   function go(s_){if(s_===state)return;prev={s:state,f};fade=0;state=s_;f=0;acc=0}
   function base(){return st.sleepy?"moon":st.full?"sleep":st.charging?"charging":"idle"}
@@ -541,7 +559,7 @@ scene.yumi=(()=>{
     if(state==="climbdown"){acc+=dt*1000;if(acc>110){acc=0;f--;if(f<0){state=base();f=0;climbBack=false}}}
     else{acc+=dt*1000;
     while(acc>=T[state][f]){acc-=T[state][f];prev={s:state,f};fade=0;f++;
-      if(PEAK[state].includes(f))pop=1;
+      if(f<T[state].length&&PP[state]&&colOf(state,f)===PP[state][0][1]&&colOf(state,f-1)===PP[state][0][0]&&f===PP[state][0][0]+1)pop=1;
       if(f>=T[state].length){
         if(state==="sleep")f=6;
         else if(state==="moon")f=0;
@@ -552,7 +570,7 @@ scene.yumi=(()=>{
         else{state=base();f=0}
       }}
     }
-    fade=["walk","run","climb","climbdown","jump","fall","dance"].includes(state)?1:Math.min(1,fade+dt/0.09);pop=Math.max(0,pop-dt*4);
+    fade=["walk","run","climb","climbdown","jump","fall","dance"].includes(state)?1:Math.min(1,fade+dt/0.06);pop=Math.max(0,pop-dt*4);
     // ---- scene behind her ----
     if(night)nightScene(t,s);
     else if(st.charging)chargeScene(t,s);
@@ -560,8 +578,8 @@ scene.yumi=(()=>{
     const br=LOOPS.includes(state)?Math.sin(t*Math.PI*2/(state==="sleep"?3.6:2.6)):0;
     const p=Math.sin(pop*Math.PI)*.035;
     ctx.save();ctx.translate(x,y);ctx.scale(1-.008*br+p,1+.018*br-p*.6);ctx.translate(-x,-y);
-    if(fade<1&&prev)cell(prev.s,prev.f,1,s);
-    cell(state,f,fade<1?fade:1,s);
+    if(fade<1&&prev)cell(prev.s,colOf(prev.s,prev.f),1,s);
+    cell(state,colOf(state,f),fade<1?fade:1,s);
     ctx.restore();
   }return{init,draw,center,_go:(k,to)=>{if(to!=null)tox=to;go(k)}}})();
 
