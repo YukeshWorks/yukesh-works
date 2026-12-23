@@ -587,26 +587,26 @@ scene.yumi=(()=>{
 
 // NYX — void fox, 48 frames (nyx48: rows intro / build-up / peak / outro, 12 each, 200px cells)
 scene.nyx=(()=>{
-  const r=(a,b)=>{const o=[];for(let i=a;i<=b;i++)o.push(i);return o};
+  const r=(a,b)=>{const o=[];for(let i=a*3;i<=b*3;i++)o.push(i);return o};   // smooth: 2 in-betweens per drawn frame
   const SEQ={ // plain order, normal speed (no back-and-forth)
     intro:  r(0,11),
-    idle:   [11],
-    touch:  [...r(12,23),11],
-    pounce: [...r(24,35),11],
-    love:   [...r(36,41),11],
-    angry:  [...r(2,5),11],
+    idle:   [33],
+    touch:  [...r(12,23),33],
+    pounce: [...r(24,35),33],
+    love:   [...r(36,41),33],
+    angry:  [...r(2,5),33],
     alert:  r(8,11),
     charging:r(18,23),
     sleep:  r(42,47)
   };
-  const MS={intro:110,idle:240,touch:110,pounce:100,love:120,angry:110,alert:120,charging:170,sleep:420};
+  const MS={intro:37,idle:240,touch:37,pounce:33,love:40,angry:37,alert:40,charging:57,sleep:140};
   const LOOP=["idle","charging","sleep"];
   let state="intro",i=0,acc=0,prev=null,fade=1,x,y,taps=[],lastTap=0,nextFun=0,stars=[];
   function base(){return st.sleepy||st.full?"sleep":st.charging?"charging":"idle"}
   function go(k){if(k===state)return;prev=SEQ[state][i];fade=0;state=k;i=0;acc=0}
   function init(){state="intro";i=0;acc=0;prev=null;nextFun=st.t+rnd(20,40);stars=[...Array(5)].map(()=>({u:Math.random(),v:Math.random(),p:rnd(3,7),o:rnd(0,7)}))}
   function center(){return[x,y-SZ()*.12]}
-  function cell(k,a,s){if(!ok("nyx48"))return;const rr=Math.floor(k/12),cc=k%12;ctx.globalAlpha=a;ctx.drawImage(IMG.nyx48,cc*200,rr*200,200,200,x-s/2,y-s*188/200,s,s);ctx.globalAlpha=1}
+  function cell(k,a,s){if(!ok("nyx144"))return;const rr=Math.floor(k/12),cc=k%12;ctx.globalAlpha=a;ctx.drawImage(IMG.nyx144,cc*200,rr*200,200,200,x-s/2,y-s*188/200,s,s);ctx.globalAlpha=1}
   function draw(dt,t){const s=SZ()*.42;[x,y]=anc(s*.42);y+=s*.38;
     const night=!!st.sleepy;
     if(st.tap){taps=taps.filter(v=>t-v<3);taps.push(t);
@@ -618,7 +618,7 @@ scene.nyx=(()=>{
     acc+=dt*1000;
     while(acc>=MS[state]){acc-=MS[state];prev=SEQ[state][i];fade=0;i++;
       if(i>=SEQ[state].length){i=0;if(!LOOP.includes(state)||base()!==state){state=base()}}}
-    fade=["pounce"].includes(state)?1:Math.min(1,fade+dt/.06);
+    fade=1;   // in-betweens already make it smooth
     // scene behind: night sky with a few stars, or a charging pool, or a faint aura
     if(night){const g=ctx.createRadialGradient(x,y-s*.3,0,x,y-s*.3,s*1.3);g.addColorStop(0,"rgba(40,40,120,.22)");g.addColorStop(1,"rgba(40,40,120,0)");ctx.fillStyle=g;ctx.fillRect(x-s*1.4,y-s*1.7,s*2.8,s*2.4);
       for(const a of stars){const tw=.5+.5*Math.sin(t*Math.PI*2/a.p+a.o);const sx=x-s*.9+a.u*s*1.8,sy=y-s*1.3+a.v*s*.9,rr2=s*.03*(.7+tw*.5);
