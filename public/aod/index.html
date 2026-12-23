@@ -16,38 +16,66 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#000;color:#eef3f8;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
 canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
-#menu{position:fixed;inset:0;overflow-y:auto;background:linear-gradient(#000c,#000 40%);padding:calc(18px + env(safe-area-inset-top)) 16px 40px;z-index:5;transition:opacity .35s}
+#menu{position:fixed;inset:0;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 16px 110px;z-index:5;transition:opacity .35s;background:transparent}
 #menu.off{opacity:0;pointer-events:none}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-h1{font-size:24px;font-weight:900;letter-spacing:-.02em}
+#menu>*:not(.hero){background:#000}
+.hd{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px}
+h1{font-size:22px;font-weight:900;letter-spacing:-.02em}
 h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--dim);font-size:13px;margin-bottom:16px}
-.go{width:100%;border:0;border-radius:16px;padding:16px;font:800 17px system-ui;color:#03110e;background:linear-gradient(90deg,var(--acc),#6ff0dc);box-shadow:0 8px 30px #2be3c455;margin-bottom:8px}
-.go:active{transform:scale(.98)}
-.hint{color:var(--dim);font-size:12px;text-align:center;margin-bottom:18px}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);margin:20px 0 10px}
-.scenes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sc{border:1px solid var(--line);background:#0a0d13;border-radius:16px;padding:12px;text-align:left;color:inherit;font:inherit;position:relative;overflow:hidden}
-.sc b{display:block;font-size:15px}
-.sc small{color:var(--dim);font-size:12px;line-height:1.3;display:block;margin-top:2px}
-.sc i{font-style:normal;font-size:22px;display:block;margin-bottom:6px}
-.sc.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset,0 0 24px #2be3c433}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.row label{flex:1}
-.row small{display:block;color:var(--dim);font-size:12px}
-input[type=time]{background:#0f141c;color:#eef3f8;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;color-scheme:dark}
-input[type=range]{width:46%;accent-color:var(--acc)}
-.sw{position:relative;width:46px;height:28px;flex:none}
+.hd p{color:var(--dim);font-size:13px}
+.hero{display:flex;gap:16px;align-items:center;padding:6px 0 16px}
+.phone{flex:none;width:150px;height:318px;border-radius:28px;border:2px solid #232a37;box-shadow:0 0 0 6px #0b0e14,0 20px 50px #000;position:relative;background:transparent}
+.notch{position:absolute;top:8px;left:50%;width:44px;height:12px;margin-left:-22px;border-radius:8px;background:#0b0e14}
+.info{flex:1;min-width:0;background:#000}
+.big{font-size:30px;line-height:1}
+.info h3{font-size:20px;margin:6px 0 2px}
+.info p{color:var(--dim);font-size:13px;min-height:54px}
+.note{display:block;color:#5d6676;font-size:11px;margin-top:8px}
+.seg{display:inline-flex;background:#0e131b;border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;margin-top:8px}
+.seg button{border:0;background:transparent;color:var(--dim);font:600 12px system-ui;padding:7px 10px;border-radius:9px}
+.seg button.on{background:#1b2533;color:#fff}
+.seg.wide{display:flex}.seg.wide button{flex:1;font-size:13px;padding:9px}
+.tabs{position:sticky;top:-14px;z-index:2;display:flex;gap:4px;padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--dim);font:700 14px system-ui;padding:10px 4px;border-radius:10px}
+.tabs button.on{color:#fff;background:#121821;box-shadow:inset 0 -2px 0 var(--acc)}
+.scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sc{border:1px solid var(--line);background:#0a0d13;border-radius:16px;padding:12px 6px;color:inherit;font:inherit;text-align:center}
+.sc i{font-style:normal;font-size:26px;display:block;margin-bottom:4px}
+.sc b{font-size:12.5px;font-weight:700}
+.sc.on{border-color:var(--acc);background:#0b1916;box-shadow:0 0 0 1px var(--acc) inset}
+.card{border:1px solid var(--line);background:#0a0d13;border-radius:18px;padding:16px;margin-bottom:10px}
+.ct{font-size:15px;display:block}
+.sub2{color:var(--dim);font-size:12.5px;margin-top:2px}
+.lbl{color:var(--dim);font-size:12px;margin:14px 0 8px}
+.rowc{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rowc output{color:var(--acc);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--acc);margin-top:12px;height:28px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill input{display:none}
+.pill span{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:9px 16px;color:var(--dim);font-weight:600;font-size:14px}
+.pill input:checked+span{border-color:var(--acc);color:#fff;background:#0b1916}
+.place{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,62px);gap:6px;width:150px;margin:14px auto 10px;padding:10px;border:2px solid #232a37;border-radius:24px}
+.place button{border:1px dashed #2a3342;border-radius:10px;background:transparent}
+.place button.on{border:0;background:radial-gradient(circle,var(--acc) 0 6px,#2be3c433 7px 100%)}
+.wander{display:block;margin:0 auto;border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:99px;padding:8px 16px;font:600 13px system-ui}
+.wander.on{border-color:var(--acc);color:#fff}
+.times{display:flex;gap:10px;margin-top:12px}
+.times label{flex:1;color:var(--dim);font-size:12px;display:flex;flex-direction:column;gap:4px}
+input[type=time]{background:#0f141c;color:#eef3f8;border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;color-scheme:dark}
+.sw{position:relative;width:48px;height:28px;flex:none}
 .sw input{opacity:0;width:100%;height:100%;position:absolute;z-index:1;margin:0}
 .sw span{position:absolute;inset:0;border-radius:99px;background:#232a37;transition:.2s}
 .sw span:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#cfd6e0;transition:.2s}
 .sw input:checked+span{background:var(--acc)}
-.sw input:checked+span:after{transform:translateX(18px);background:#03110e}
-.times{display:flex;gap:8px;align-items:center}
-.status{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.sw input:checked+span:after{transform:translateX(20px);background:#03110e}
+.help ol{margin:10px 0 8px 18px;color:#cdd5e0;font-size:14px;line-height:1.7}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .chip{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:var(--dim)}
 .chip.ok{color:var(--acc);border-color:#2be3c455}
-footer{margin-top:26px;text-align:center;color:var(--dim);font-size:12px}
+footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000 35%);z-index:3}
+.go{width:100%;border:0;border-radius:16px;padding:17px;font:800 17px system-ui;color:#03110e;background:linear-gradient(90deg,var(--acc),#6ff0dc);box-shadow:0 8px 30px #2be3c455}
+.go:active{transform:scale(.98)}
 #toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0c1118ee;border:1px solid var(--line);color:var(--dim);border-radius:99px;padding:8px 16px;font-size:12px;z-index:6;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1}
 #hold{position:fixed;left:50%;top:50%;width:84px;height:84px;margin:-42px;border-radius:50%;z-index:6;pointer-events:none;opacity:0}
@@ -59,46 +87,69 @@ footer{margin-top:26px;text-align:center;color:var(--dim);font-size:12px}
 <div id="toast"></div>
 
 <div id="menu">
-  <div class="top"><h1>PulseDeck <span>AOD</span></h1></div>
-  <p class="sub">A living always-on display for your phone. No clock, just something alive in the dark.</p>
-  <button class="go" id="start">▶ Start Always-On</button>
-  <p class="hint">Hold the screen for 1 second to come back here</p>
+  <header class="hd"><div><h1>PulseDeck <span>AOD</span></h1><p>A tiny living creature for your black screen</p></div></header>
 
-  <h2>Choose your creature</h2>
-  <div class="scenes" id="scenes"></div>
+  <section class="hero">
+    <div class="phone" id="pv"><div class="notch"></div></div>
+    <div class="info">
+      <div class="big" id="pvIcon">👻</div>
+      <h3 id="pvName">Ghost</h3>
+      <p id="pvDesc"></p>
+      <div class="seg" id="pvMode"><button data-m="normal" class="on">Normal</button><button data-m="charge">Charging</button><button data-m="night">Night</button></div>
+      <small class="note">Live preview · tap a mode to see how it reacts</small>
+    </div>
+  </section>
 
-  <div id="webOpts" style="display:none">
-  <h2>Spider web</h2>
-  <div class="row"><label>Web type</label><select id="webType" style="background:#0f141c;color:#eef3f8;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit"><option value="corner">Corner web</option><option value="round">Round web</option></select></div>
-  <div class="row"><label>Pulse</label><div class="sw"><input type="checkbox" data-sp="pulse"><span></span></div></div>
-  <div class="row"><label>Hex</label><div class="sw"><input type="checkbox" data-sp="hex"><span></span></div></div>
-  <div class="row"><label>Mech spider</label><div class="sw"><input type="checkbox" data-sp="mechspider"><span></span></div></div>
-  <div class="row"><label>Glitch Phantom</label><div class="sw"><input type="checkbox" data-sp="glitch"><span></span></div></div>
-  </div>
+  <nav class="tabs" id="tabs"><button data-t="c" class="on">Creature</button><button data-t="l">Look</button><button data-t="s">Schedule</button><button data-t="m">More</button></nav>
 
-  <h2>Size &amp; place</h2>
-  <div class="row"><label>Creature size</label><input type="range" id="size" min="40" max="170"></div>
-  <div class="row"><label>Where on screen</label><select id="pos" style="background:#0f141c;color:#eef3f8;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit">
-    <option value="br">Bottom-right corner</option><option value="bl">Bottom-left corner</option><option value="tr">Top-right corner</option><option value="tl">Top-left corner</option><option value="bc">Bottom middle</option><option value="c">Center</option><option value="w">Wander everywhere</option></select></div>
+  <section class="tab" data-p="c">
+    <div class="scenes" id="scenes"></div>
+    <div id="webOpts" class="card" style="display:none">
+      <b class="ct">Web setup</b>
+      <div class="seg wide" id="webTypeSeg"><button data-w="corner">Corner web</button><button data-w="round">Round web</button></div>
+      <p class="lbl">Spiders on the web</p>
+      <div class="pills">
+        <label class="pill"><input type="checkbox" data-sp="pulse"><span>Pulse</span></label>
+        <label class="pill"><input type="checkbox" data-sp="hex"><span>Hex</span></label>
+        <label class="pill"><input type="checkbox" data-sp="mechspider"><span>Mech</span></label>
+        <label class="pill"><input type="checkbox" data-sp="glitch"><span>Glitch</span></label>
+      </div>
+    </div>
+  </section>
 
-  <h2>Always-On</h2>
-  <div class="row"><label>Start by itself when charging<small>Keep this app open; plug in and it goes Always-On</small></label><div class="sw"><input type="checkbox" id="autoCharge"><span></span></div></div>
-  <div class="row"><label>Power-on intro<small>Old-TV power-on: a line of light opens into your creature</small></label><div class="sw"><input type="checkbox" id="intro"><span></span></div></div>
-  <div class="row"><label>Glow brightness</label><input type="range" id="bright" min="25" max="100"></div>
+  <section class="tab" data-p="l" hidden>
+    <div class="card"><b class="ct">Where it lives</b><p class="sub2">Tap a spot on the phone</p>
+      <div class="place" id="place">
+        <button data-pos="tl"></button><span></span><button data-pos="tr"></button>
+        <span></span><button data-pos="c"></button><span></span>
+        <button data-pos="bl"></button><button data-pos="bc"></button><button data-pos="br"></button>
+      </div>
+      <button class="wander" data-pos="w">✦ Wander everywhere</button>
+    </div>
+    <div class="card"><div class="rowc"><b class="ct">Size</b><output id="sizeOut"></output></div><input type="range" id="size" min="40" max="170"></div>
+    <div class="card"><div class="rowc"><b class="ct">Glow brightness</b><output id="brightOut"></output></div><input type="range" id="bright" min="25" max="100"></div>
+    <div class="card" id="radiusCard"><div class="rowc"><b class="ct">Heart pulse radius</b></div><input type="range" id="radius" min="60" max="170"></div>
+  </section>
 
-  <h2>Charging mode</h2>
-  <div class="row"><label>Charging glow<small>Its glow breathes brighter; at 100% it falls asleep</small></label><div class="sw"><input type="checkbox" id="charge"><span></span></div></div>
+  <section class="tab" data-p="s" hidden>
+    <div class="card"><div class="rowc"><div><b class="ct">Start when I plug in</b><p class="sub2">Keep the app open, plug in, it turns on by itself</p></div><div class="sw"><input type="checkbox" id="autoCharge"><span></span></div></div></div>
+    <div class="card"><div class="rowc"><div><b class="ct">Night mode</b><p class="sub2">Soft red, slower, sleepy</p></div><div class="sw"><input type="checkbox" id="night"><span></span></div></div>
+      <div class="times"><label>From<input type="time" id="nFrom"></label><label>To<input type="time" id="nTo"></label></div>
+      <div class="rowc" style="margin-top:12px"><div><b class="ct">Sleep guardian at night</b><p class="sub2">A ghost watches you sleep; lift the phone and it wakes</p></div><div class="sw"><input type="checkbox" id="guard"><span></span></div></div>
+    </div>
+  </section>
 
-  <h2>Night timer</h2>
-  <div class="row"><label>Night mode<small>Dim red glow during these hours</small></label><div class="sw"><input type="checkbox" id="night"><span></span></div></div>
-  <div class="row"><label>From – to</label><div class="times"><input type="time" id="nFrom"><span>–</span><input type="time" id="nTo"></div></div>
-  <div class="row"><label>Sleep guardian at night<small>Your creature watches over you; picking up the phone opens its eyes</small></label><div class="sw"><input type="checkbox" id="guard"><span></span></div></div>
+  <section class="tab" data-p="m" hidden>
+    <div class="card"><div class="rowc"><div><b class="ct">Power-on intro</b><p class="sub2">Old-TV line of light opens into your creature</p></div><div class="sw"><input type="checkbox" id="intro"><span></span></div></div></div>
+    <div class="card"><div class="rowc"><div><b class="ct">Charging glow</b><p class="sub2">Breathing aura + a small "charging · %" label</p></div><div class="sw"><input type="checkbox" id="charge"><span></span></div></div></div>
+    <div class="card help"><b class="ct">How to use</b>
+      <ol><li>Pick a creature and where it lives.</li><li>Tap <b>Start</b>. The screen goes black with your creature.</li><li>Hold anywhere for 1 second to come back.</li><li>Install it: Chrome ⋮ → <b>Add to Home screen</b>.</li></ol>
+      <p class="sub2">Tip: use it while charging. It keeps the screen on, so it uses a little battery.</p></div>
+    <div class="status" id="status"></div>
+    <footer>PulseDeck AOD © 2026 Yukesh Kumar · YukeshWorks</footer>
+  </section>
 
-  <h2>Dragon heart</h2>
-  <div class="row"><label>Pulse radius</label><input type="range" id="radius" min="60" max="170"></div>
-
-  <div class="status" id="status"></div>
-  <footer>PulseDeck AOD © 2026 Yukesh Kumar · YukeshWorks</footer>
+  <div class="dock"><button class="go" id="start">Start Always-On</button></div>
 </div>
 
 <script>
@@ -124,15 +175,24 @@ const SCENES=[
  ["guard","🛏️","Sleep guardian","Watches over you while you sleep."],
 ];
 const $=id=>document.getElementById(id);
+let pvMode="normal";
 function buildMenu(){
   const box=$("scenes");box.innerHTML="";
   for(const [k,ic,n,d] of SCENES){const b=document.createElement("button");b.className="sc"+(S.scene===k?" on":"");
-    b.innerHTML=`<i>${ic}</i><b>${n}</b><small>${d}</small>`;b.onclick=()=>{S.scene=k;save();buildMenu();setScene(k);if(k==="web")$("webOpts").scrollIntoView({behavior:"smooth"})};box.appendChild(b)}
-  $("webOpts").style.display=S.scene==="web"?"block":"none";$("webType").value=S.webType;$("webType").onchange=e=>{S.webType=e.target.value;save();cur.init()};
-  document.querySelectorAll("[data-sp]").forEach(c=>{c.checked=!!S.webSp[c.dataset.sp];c.onchange=()=>{S.webSp[c.dataset.sp]=c.checked;if(!Object.values(S.webSp).some(Boolean)){S.webSp[c.dataset.sp]=true;c.checked=true;toast("Keep at least one spider")}save();cur.init()}});
+    b.innerHTML=`<i>${ic}</i><b>${n}</b>`;b.onclick=()=>{S.scene=k;save();buildMenu();setScene(k)};box.appendChild(b)}
+  const me=SCENES.find(x=>x[0]===S.scene)||SCENES[0];$("pvIcon").textContent=me[1];$("pvName").textContent=me[2];$("pvDesc").textContent=me[3];
+  $("webOpts").style.display=S.scene==="web"?"block":"none";$("radiusCard").style.display=S.scene==="heart"?"block":"none";
+  document.querySelectorAll("#webTypeSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.w===S.webType);b.onclick=()=>{S.webType=b.dataset.w;save();buildMenu();drawn=null}});
+  document.querySelectorAll("[data-sp]").forEach(c=>{c.checked=!!S.webSp[c.dataset.sp];c.onchange=()=>{S.webSp[c.dataset.sp]=c.checked;if(!Object.values(S.webSp).some(Boolean)){S.webSp[c.dataset.sp]=true;c.checked=true;toast("Keep at least one spider")}save();drawn=null}});
+  document.querySelectorAll("[data-pos]").forEach(b=>{b.classList.toggle("on",b.dataset.pos===S.pos);b.onclick=()=>{S.pos=b.dataset.pos;save();buildMenu();drawn=null}});
   for(const k of ["autoCharge","intro","charge","night","guard"]){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
-  for(const k of ["bright","radius","nFrom","nTo","size","pos"]){$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.type==="range"?+e.target.value:e.target.value;save();if(k==="pos"||k==="size")cur.init()}}
+  for(const k of ["bright","radius","nFrom","nTo","size"]){$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.type==="range"?+e.target.value:e.target.value;save();outs();if(k==="size")drawn=null}}
+  outs();
 }
+function outs(){$("sizeOut").textContent=S.size+"%";$("brightOut").textContent=S.bright+"%"}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".tab").forEach(p=>p.hidden=p.dataset.p!==b.dataset.t)});
+document.querySelectorAll("#pvMode button").forEach(b=>b.onclick=()=>{pvMode=b.dataset.m;document.querySelectorAll("#pvMode button").forEach(x=>x.classList.toggle("on",x===b));drawn=null});
 
 // ---------- canvas ----------
 const cv=$("c"),ctx=cv.getContext("2d");
@@ -455,7 +515,7 @@ scene.paws=(()=>{let sp=null,prints=[],x,y,ang,stepT=0,side=1;
   }return{init,draw,center}})();
 
 let cur=scene[S.scene]||scene.ghost;
-function setScene(k){cur=scene[k]||scene.ghost;cur.init()}
+function setScene(k){cur=scene[k]||scene.ghost;drawn=null}
 
 // ---------- overlays ----------
 let orbs=[];
@@ -497,16 +557,22 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   // burn-in shift every 60s
   shiftT-=dt;if(shiftT<0){shiftT=60;shift.tx=rnd(-10,10);shift.ty=rnd(-10,10)}shift.x=lerp(shift.x,shift.tx,dt*.5);shift.y=lerp(shift.y,shift.ty,dt*.5);
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
-  ctx.setTransform(DPR,0,0,DPR,shift.x*DPR,shift.y*DPR);
+  let pv=null;
+  if(!running){const r=$("pv").getBoundingClientRect();if(r.bottom<0||r.top>H)return;pv={W,H,r};
+    const liveC=st.charging,liveN=st.night;pv.c=liveC;pv.n=liveN;
+    st.charging=pvMode==="charge"||(pvMode==="normal"&&false);if(pvMode==="charge"){st.level=.72;st.full=false}st.night=pvMode==="night";st.sleepy=st.night?1:0;
+    ctx.save();ctx.beginPath();ctx.roundRect(r.left+2,r.top+2,r.width-4,r.height-4,26);ctx.clip();ctx.translate(r.left+2,r.top+2);W=r.width-4;H=r.height-4}
+  else ctx.setTransform(DPR,0,0,DPR,shift.x*DPR,shift.y*DPR);
   const sc=(st.night&&S.guard)?scene.guard:cur;
   if(sc!==drawn){drawn=sc;sc.init()}
   curSc=sc;
   if(intro&&drawIntro(dt)){}else{intro=null;drawScene(dt)}
   st.tap=null;
   // global brightness + night tint
-  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if(!pv)ctx.setTransform(DPR,0,0,DPR,0,0);
   const b=S.bright/100*(st.night?.55:1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
   if(st.night){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
+  if(pv){ctx.restore();W=pv.W;H=pv.H;st.charging=pv.c;st.night=pv.n;readBattery&&readBattery()}
 }
 let drawn=null,curSc=null;
 function drawScene(dt){const sc=curSc;if(!sc)return;if(S.charge&&st.charging){const prev=cur;cur=sc;chargingFx(dt);cur=prev}sc.draw(dt,st.t)}
@@ -531,15 +597,15 @@ async function lock(){try{if("wakeLock"in navigator){wakeLock=await navigator.wa
 async function startAOD(){running=true;const mn=$("menu");mn.style.transition="none";mn.classList.add("off");requestAnimationFrame(()=>mn.style.transition="");
   try{await document.documentElement.requestFullscreen({navigationUI:"hide"})}catch(e){}
   try{await screen.orientation.lock("portrait")}catch(e){}
-  await lock();setScene(S.scene);drawn=null;startIntro();toast("Hold the screen for 1 second to exit")}
-function stopAOD(){running=false;$("menu").classList.remove("off");try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+  await lock();drawn=null;setScene(S.scene);startIntro();toast("Hold the screen for 1 second to exit")}
+function stopAOD(){running=false;drawn=null;$("menu").classList.remove("off");try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
   try{wakeLock&&wakeLock.release()}catch(e){}wakeLock=null;status()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&running)lock()});
 $("start").onclick=startAOD;
 let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3000)}
 
 // ---------- battery ----------
-(async()=>{try{const b=await navigator.getBattery();let first=true;const upd=()=>{const was=first?b.charging:st.charging;first=false;st.charging=b.charging;st.level=b.level;st.full=b.charging&&b.level>=.999;
+let readBattery=null;(async()=>{try{const b=await navigator.getBattery();readBattery=()=>{st.charging=b.charging;st.level=b.level;st.full=b.charging&&b.level>=.999};let first=true;const upd=()=>{const was=first?b.charging:st.charging;first=false;st.charging=b.charging;st.level=b.level;st.full=b.charging&&b.level>=.999;
     if(!was&&st.charging&&S.autoCharge&&!running)startAOD();status()};
   b.addEventListener("chargingchange",upd);b.addEventListener("levelchange",upd);upd()}catch(e){}})();
 
