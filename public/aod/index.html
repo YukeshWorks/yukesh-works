@@ -106,6 +106,10 @@ const SCENES=[
  ["ink","🖋️","Living ink","Morphs: spider, moth, firefly. Tap to splash."],
  ["heart","❤️‍🔥","Dragon heart","Cracked heart beating fire waves out to its radius."],
  ["mecha","⚙️","Mecha core","Robot heart with spinning rings and sparks."],
+ ["pulse","🕷️","Pulse","The street spider. Walks its little patrol."],
+ ["hex","🔥","Hex","The void spider, galaxy and flames inside."],
+ ["mechspider","🤖","Mech spider","Armored spider with a living reactor core."],
+ ["glitch","👾","Glitch Phantom","Rock-still body, glitching legs."],
  ["paws","🐾","Paw trail","Chalky glowing paw prints wander across the dark."],
  ["guard","🛏️","Sleep guardian","Watches over you while you sleep."],
 ];
@@ -133,7 +137,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a), lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>
 function noise1(t,s=0){return Math.sin(t*1.3+s)*.5+Math.sin(t*2.7+s*1.7)*.3+Math.sin(t*.6+s*2.3)*.2}
 
 // ---------- art ----------
-const IMG={};fetch("/aod/art/meta.json").then(r=>r.json()).then(m=>{for(const k in m){const i=new Image();i.src="/aod/art/"+k+".webp";IMG[k]=i}}).catch(()=>{});
+const IMG={};let META={};fetch("/aod/art/meta.json").then(r=>r.json()).then(m=>{META=m;for(const k in m){const i=new Image();i.src="/aod/art/"+k+".webp";IMG[k]=i}}).catch(()=>{});
 const ok=k=>IMG[k]&&IMG[k].complete&&IMG[k].naturalWidth;
 function spr(k,x,y,h,rot=0,a=1,sx=1,sy=1,ax=.5,ay=.5){const im=IMG[k];if(!ok(k))return false;const w=h*im.naturalWidth/im.naturalHeight;
   ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.rotate(rot);ctx.scale(sx,sy);ctx.drawImage(im,-w*ax,-h*ay,w,h);ctx.restore();return true}
@@ -315,6 +319,56 @@ scene.guard=(()=>{let zs=[],gx=0,gy=0,awake=0,blink=0;
     blink-=dt;let open=.22+.1*Math.sin(t*.6);if(awake>0)open=Math.max(open,awake);if(blink<0){if(blink<-.15)blink=rnd(3,6);open=Math.min(open,.06)}
     eyes(gx,gy-gs*.12,gs*.13,"#7ee8ff",open,awake>.3?[0,.2]:[-1,.25]);
   }return{init,draw,center}})();
+
+
+// SPIDERS (desktop PulseDeck rigs, 8 legs with 2-bone IK)
+const RIGS={
+ pulse:{b:"body",u:"upper",l:"lower",bw:534,bh:752,LS:.92,L1:299,L2:311,lp:[34,.45],up:32,ay:.5,ax:.42,st:170,pl:.22,bob:10,sw:14,wv:0,f:null},
+ hex:{b:"hex_body",u:"hex_upper",l:"hex_lower",bw:458,bh:650,LS:.82,L1:280,L2:359,lp:[32,.5],up:30,ay:.52,ax:.40,st:185,pl:.24,bob:6,sw:8,wv:1,f:"hex_flames"},
+ mech:{b:"mech_body",u:"mech_upper",l:"mech_lower",g:"mech_glow",gc:[273,272],bw:544,bh:829,LS:.85,L1:300,L2:380,lp:[93,.5],up:100,ay:.5,ax:.30,st:175,pl:.22,bob:5,sw:7,wv:0,f:null},
+ glitch:{b:"glitch_body",u:"glitch_upper",l:"glitch_lower",g:"glitch_glow",gc:[293,314],bw:543,bh:785,LS:.85,L1:300,L2:360,lp:[83,.5],up:82,ay:.5,ax:.30,st:230,pl:.34,bob:0,sw:0,wv:1.6,f:null,glitch:1},
+};
+function rimg(k,X,Y,a,s,px,py,flip,alpha=1){const im=IMG["rig_"+k],m=META["rig_"+k];if(!ok("rig_"+k)||!m)return;
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(X,Y);ctx.rotate(a);if(flip)ctx.scale(1,-1);ctx.drawImage(im,-px*s,-py*s,m[0]*s,m[1]*s);ctx.restore()}
+function drawRig(Rg,T,st_){const P=Math.PI,{bw,bh,LS}=Rg,L1=Rg.L1*LS,L2=Rg.L2*LS;
+  const bob=Rg.bob*.2*Math.sin(T*4*P),sway=Rg.sw*.15*Math.sin(T*2*P)*Math.min(1,st_);const ox=-bw/2+sway,oy=-bh/2+bob;
+  for(const side of[-1,1])for(let k=0;k<4;k++){
+    const ay=oy+bh*(Rg.ay+.1*k),ax=sway+side*bw*(Rg.ax-.03*Math.abs(k-1.5));const base=[72,30,-18,-60][k]*P/180,reach=(L1+L2)*.88;
+    const rx=ax+side*reach*Math.cos(base),ry=ay+reach*Math.sin(base);const grp=(k+(side<0?0:1))%2,ph=((T+grp*.5)%1+1)%1;
+    const fx=[1,1,1.35,1.6][k],stride=Rg.st*fx*st_;let off,lift,f;
+    if(ph<.5){f=ph/.5;off=stride/2-stride*f;lift=0}else{f=(ph-.5)/.5;const e=.5-.5*Math.cos(P*f);off=-stride/2+stride*e;lift=Math.sin(P*f)*Math.min(1,st_*2)}
+    const pull=1-Rg.pl*fx*lift;const tx=ax+(rx-ax)*pull,ty=ay+(ry-ay)*pull+off;
+    const dx=tx-ax,dy=ty-ay,d=Math.max(1,Math.min(Math.hypot(dx,dy),L1+L2-1)),bs=Math.atan2(dy,dx);
+    const A=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1));const w=Rg.wv*Math.sin(2*P*(T*2+k*.25));
+    const a1=bs-side*A+side*.16*w,kx=ax+L1*Math.cos(a1),ky=ay+L1*Math.sin(a1);
+    const a2=Math.atan2(ty-ky,tx-kx)-side*.14*Rg.wv*Math.sin(2*P*(T*2+k*.25+.15));const sc=LS*(1+.14*lift*fx);
+    const ml=META["rig_"+Rg.l]||[1,1];rimg(Rg.l,kx,ky,a2,sc,Rg.lp[0],ml[1]*Rg.lp[1],side<0);
+    const mu=META["rig_"+Rg.u]||[1,1];rimg(Rg.u,ax,ay,a1,sc,Rg.up,mu[1]/2,false)}
+  if(Rg.f){ctx.save();ctx.translate(ox+229,oy+40);ctx.rotate(.03*Math.sin(T*4*P));ctx.scale(1+.03*Math.sin(T*8*P),1+.07*Math.sin(T*6*P)+.05*Math.sin(T*10.6*P));
+    const m=META["rig_"+Rg.f];if(ok("rig_"+Rg.f)&&m)ctx.drawImage(IMG["rig_"+Rg.f],-285,-175,m[0],m[1]);ctx.restore()}
+  const mb=META["rig_"+Rg.b];if(ok("rig_"+Rg.b)&&mb){
+    if(Rg.glitch&&Math.random()<.08){ctx.globalCompositeOperation="lighter";for(const [k,dx] of [["glitch_cyan",-14],["glitch_mag",14]]){const mm=META["rig_"+k];if(ok("rig_"+k)&&mm)ctx.drawImage(IMG["rig_"+k],ox+dx,oy,mm[0],mm[1])}ctx.globalCompositeOperation="source-over"}
+    ctx.drawImage(IMG["rig_"+Rg.b],ox,oy,mb[0],mb[1])}
+  if(Rg.g){const m=META["rig_"+Rg.g];if(ok("rig_"+Rg.g)&&m){const pu=1+.1*Math.sin(T*2*P)+.03*Math.sin(T*13.7);ctx.save();ctx.globalAlpha=.55+.35*(.5+.5*Math.sin(T*2*P));
+    ctx.translate(ox+Rg.gc[0],oy+Rg.gc[1]);ctx.scale(pu,pu);ctx.drawImage(IMG["rig_"+Rg.g],-m[0]/2,-m[1]/2,m[0],m[1]);ctx.restore()}}
+}
+function spiderScene(key){let x,y,ang=0,T=0,tx,ty,wait=0,moving=0;
+  function pick(){const s=SZ()*.12,[ax,ay]=anc(s*1.6);const r=s*roam()*3;tx=clamp(ax+rnd(-r,r),s,W-s);ty=clamp(ay+rnd(-r,r),s*1.2,H-s*1.2)}
+  function init(){const a=anc(SZ()*.2);x=a[0];y=a[1];pick();wait=1}
+  function center(){return[x,y]}
+  function draw(dt,t){const s=SZ()*.12;const Rg=RIGS[key];
+    if(st.touch){tx=st.touch.x;ty=st.touch.y;wait=0}
+    const dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy);
+    if(wait>0){wait-=dt;moving=lerp(moving,0,dt*4);if(wait<=0)pick()}
+    else if(d<s*.2){wait=st.sleepy||st.full?rnd(6,12):rnd(2,6)}
+    else{moving=lerp(moving,1,dt*3);let ta=Math.atan2(dy,dx),da=ta-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;ang+=clamp(da,-2.5*dt,2.5*dt);
+      const sp=s*(st.sleepy?.35:.7)*moving*(Math.abs(da)<1?1:.3);x+=Math.cos(ang)*sp*dt;y+=Math.sin(ang)*sp*dt}
+    T+=dt*(.25+moving*.9)*(st.sleepy?.5:1);
+    const sc=s/1700*3.2;ctx.save();ctx.translate(x,y);ctx.rotate(ang-Math.PI/2);ctx.scale(sc,sc);
+    // keep head pointing where it walks; rig head is +y
+    drawRig(Rg,T,.15+moving*.85);ctx.restore();
+  }return{init,draw,center}}
+scene.pulse=spiderScene("pulse");scene.hex=spiderScene("hex");scene.mechspider=spiderScene("mech");scene.glitch=spiderScene("glitch");
 
 // PAW TRAIL (chalky glowing prints)
 scene.paws=(()=>{let sp=null,prints=[],x,y,ang,stepT=0,side=1;
