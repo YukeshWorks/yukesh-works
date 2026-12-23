@@ -1067,7 +1067,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   acc+=dt;if(running&&acc<1/30)return;dt=acc;acc=0; // ~30fps cap in AOD to save battery
   st.t+=dt;const t=st.t;
   // night
-  st.night=S.night&&inNight();st.sleepy=st.night?1:0;if(st.picked>0)st.picked-=dt;
+  st.night=S.night&&inNight()&&!(running&&performance.now()-runStart<180000);st.sleepy=st.night?1:0;if(st.picked>0)st.picked-=dt;
   // burn-in shift every 60s
   shiftT-=dt;if(shiftT<0){shiftT=60;shift.tx=rnd(-10,10);shift.ty=rnd(-10,10)}shift.x=lerp(shift.x,shift.tx,dt*.5);shift.y=lerp(shift.y,shift.ty,dt*.5);
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
@@ -1080,7 +1080,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   let rg=null;
   if(S.region){const R0={x:S.region.x*W,y:S.region.y*H,w:S.region.w*W,h:S.region.h*H};ctx.save();ctx.beginPath();ctx.rect(R0.x,R0.y,R0.w,R0.h);ctx.clip();ctx.translate(R0.x,R0.y);
     rg={W,H,R0};regOff=pv?{x:0,y:0}:{x:R0.x,y:R0.y};W=R0.w;H=R0.h}else regOff={x:0,y:0};
-  const sc=(st.night&&S.guard&&cur!==scene.yumi&&cur!==scene.nyx&&cur!==scene.bat)?scene.guard:cur;
+  const sc=(st.night&&S.guard&&!OWNNIGHT().includes(cur))?scene.guard:cur;
   if(sc!==drawn){drawn=sc;sc.init()}
   curSc=sc;
   if(intro&&drawIntro(dt)){}else{intro=null;drawScene(dt)}
@@ -1088,11 +1088,12 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   if(rg){ctx.restore();W=rg.W;H=rg.H;if(pv){ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle="rgba(43,227,196,.5)";ctx.lineWidth=1;ctx.strokeRect(rg.R0.x+.5,rg.R0.y+.5,rg.R0.w-1,rg.R0.h-1);ctx.restore()}}
   // global brightness + night tint
   if(!pv)ctx.setTransform(DPR,0,0,DPR,0,0);
-  const b=S.bright/100*(st.night?(curSc===scene.yumi||curSc===scene.nyx||curSc===scene.bat?.8:.55):1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
-  if(st.night&&curSc!==scene.yumi&&curSc!==scene.nyx&&curSc!==scene.bat){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
+  const b=S.bright/100*(st.night?(OWNNIGHT().includes(curSc)?.8:.55):1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
+  if(st.night&&!OWNNIGHT().includes(curSc)){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
   if(pv){ctx.restore();W=pv.W;H=pv.H;st.charging=pv.c;st.night=pv.n;readBattery&&readBattery()}
 }
-let drawn=null,curSc=null,regOff={x:0,y:0};
+let drawn=null,curSc=null,regOff={x:0,y:0},runStart=0;
+const OWNNIGHT=()=>[scene.yumi,scene.nyx,scene.bat,scene.nox];
 function drawScene(dt){const sc=curSc;if(!sc)return;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}sc.draw(dt,st.t)}
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
   const f=p(S.nFrom),to=p(S.nTo);return f<to?(m>=f&&m<to):(m>=f||m<to)}
@@ -1112,7 +1113,7 @@ let lastG=null;addEventListener("devicemotion",e=>{const a=e.accelerationIncludi
 // ---------- always-on mode ----------
 let wakeLock=null;
 async function lock(){try{if("wakeLock"in navigator){wakeLock=await navigator.wakeLock.request("screen")}}catch(e){}}
-async function startAOD(){running=true;const mn=$("menu");mn.style.transition="none";mn.classList.add("off");requestAnimationFrame(()=>mn.style.transition="");
+async function startAOD(){running=true;runStart=performance.now();const mn=$("menu");mn.style.transition="none";mn.classList.add("off");requestAnimationFrame(()=>mn.style.transition="");
   try{await document.documentElement.requestFullscreen({navigationUI:"hide"})}catch(e){}
   try{await screen.orientation.lock("portrait")}catch(e){}
   await lock();drawn=null;setScene(S.scene);startIntro();toast("Hold the screen for 1 second to exit")}
