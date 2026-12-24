@@ -211,7 +211,7 @@ const SCENES=[
  ["mecha","⚙️","Mecha core","Robot heart with spinning rings and sparks."],
  ["yumi","🐰","Yumi","A tiny bunny spirit with 15 moods. Charging pool, moonlit nights, and she reacts to you."],
  ["nyx","🦊","Nyx","A tiny void fox. Wakes up, pounces, curls up to charge, sleeps under the stars."],
- ["camp","🔥","Campfire","A lone guy by a campfire: warms his hands, smokes a cigarette down to the end, flicks it in the fire, sips his beer, dozes at night."],
+ ["camp","🔥","Campfire","A calm guy by the fire with his beer. One cigarette every 10 minutes, stubbed in the ashtray — count the butts to see how long the screen was off."],
  ["rift","🦇","Rift","Long-winged glitch bat. Every wing joint flaps, ears twitch, tail swishes, glitch-teleports, hangs from the notch at night."],
  ["bat","🦇","Vesper","A night bat. Hovers, swoops, flies around, and sleeps hanging from a branch."],
  ["custom","🖼️","Your image","Upload your own picture or GIF and it lives on your AOD."],
@@ -818,8 +818,9 @@ scene.camp=(()=>{
   const BODY=[30,58],NECK=[352,150],SH_F=[300,205],SH_B=[338,190],MOUTH=[455,62],FIRE=[1055,890];
   const POSE={rest:{fu:-28,ff:38,bu:-22,bf:28,hd:0,ca:0},drag:{fu:-58,ff:-112,bu:-22,bf:28,hd:-4,ca:1},sip:{fu:-28,ff:38,bu:-66,bf:-120,hd:-14,ca:0},
     warm:{fu:-72,ff:-8,bu:-22,bf:28,hd:2,ca:0},flick:{fu:-80,ff:-20,bu:-22,bf:28,hd:2,ca:0},light:{fu:-58,ff:-112,bu:-22,bf:28,hd:-6,ca:1},doze:{fu:-22,ff:48,bu:-16,bf:40,hd:14,ca:0}};
-  let p,act,at,q,burn,ash,smoke,puffs,sparks,butt,blink,fl,lastFl,dragHot,lighter;
-  function init(){p={...POSE.rest};act="rest";at=0;q=[];burn=.1;ash=0;smoke=[];puffs=[];sparks=[];butt=null;blink=3;fl=[];lastFl=0;dragHot=0;lighter=0}
+  let p,act,at,q,burn,ash,smoke,puffs,sparks,butt,blink,fl,lastFl,dragHot,lighter,tray=[],stubK=0;
+  const TRAY=[668,706],CIG_SECS=600;
+  function init(){tray=[];stubK=0;p={...POSE.rest};act="rest";at=0;q=[];burn=.1;ash=0;smoke=[];puffs=[];sparks=[];butt=null;blink=3;fl=[];lastFl=0;dragHot=0;lighter=0}
   let cx=0,cy=0,sc=1;function center(){return[cx,cy]}
   const rot=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];
   function part(n,at_,a){if(!ok(n))return;const pv=PV[n]||[0,0];ctx.save();ctx.translate(at_[0],at_[1]);ctx.rotate(a);ctx.drawImage(IMG[n],-pv[0],-pv[1]);ctx.restore()}
@@ -845,19 +846,19 @@ scene.camp=(()=>{
     at+=dt;if(!q.length){
       if(night){q=[["doze",4]]}
       else{const r=Math.random();
-        if(burn>=1)q=[["flick",.5],["rest",1.2],["light",2.2],["rest",3]];
-        else if(r<.5)q=[["drag",1.1],["hold",1.4],["exhale",1],["rest",rnd(5,9)]];
-        else if(r<.72)q=[["sip",1.2],["sipHold",1.2],["rest",rnd(4,7)]];
-        else if(r<.88)q=[["warm",1.2],["warmHold",3],["rest",rnd(3,6)]];
+        if(burn>=1)q=[["stub",1.2],["stubHold",1.4],["rest",1.5],["light",2.4],["drag",1],["hold",1.6],["exhale",1],["rest",3]];
+        else if(r<.42)q=[["drag",1.3],["hold",1.8],["exhale",1.4],["rest",rnd(8,14)]];
+        else if(r<.7)q=[["sip",1.4],["sipHold",1.6],["rest",rnd(6,10)]];
+        else if(r<.82)q=[["warm",1.4],["warmHold",3.5],["rest",rnd(5,8)]];
         else q=[["rest",rnd(4,8)]]}
       at=0}
     const [nm,dur]=q[0];const tgt=POSE[{hold:"drag",exhale:"rest",sipHold:"sip",warmHold:"warm"}[nm]||nm]||POSE.rest;
     const k=Math.min(1,dt*(nm==="flick"?10:3.2));for(const key in tgt)p[key]=lerp(p[key],tgt[key],k);
-    if(nm==="hold"){dragHot=Math.min(1,dragHot+dt*2);burn=Math.min(1,burn+dt*.055);ash=Math.min(14,ash+dt*3)}else dragHot=Math.max(0,dragHot-dt*1.5);
+    if(!night&&nm!=="light")burn=Math.min(1,burn+dt/CIG_SECS);if(nm==="hold"){dragHot=Math.min(1,dragHot+dt*2);ash=Math.min(14,ash+dt*3)}else dragHot=Math.max(0,dragHot-dt*1.5);
     if(nm==="exhale"&&at<dt*1.5){const m=[MOUTH[0],MOUTH[1]];puff(m[0],m[1],34,-8,7,true)}
     if(ash>9&&Math.random()<dt*.15)ash=0;
-    if(nm==="flick"&&at<dt*1.5&&!butt){butt={t:0}}
-    if(nm==="light"){if(at<dt*1.5){burn=0;ash=0}lighter=at<1.6?1:0}else lighter=0;
+    stubK=lerp(stubK,(nm==="stub"||nm==="stubHold")?1:0,Math.min(1,dt*4));if(nm==="stubHold"&&at<dt*1.5&&burn>=1){tray.push({a:rnd(-.6,.6),dx:rnd(-30,30),dy:rnd(-6,4)});burn=1.01}
+    if(nm==="light"){if(at<dt*1.5){burn=0;ash=0}lighter=at<1.8?1:0}else lighter=0;
     if(at>=dur){q.shift();at=0}
     blink-=dt;
     // ---- draw: world in sheet pixels ----
@@ -874,9 +875,17 @@ scene.camp=(()=>{
     const closed=night||blink<0||nm==="hold"||nm==="sipHold";if(blink<-.15)blink=rnd(3,6);
     part(closed?"camp_headC":"camp_headO",NECK,p.hd*D);
     // front arm with the cigarette
+    if(stubK>.01){const L1=275,L2=336.6,off=Math.atan2(-33,335),tg=[TRAY[0]-10,TRAY[1]-30],dx=tg[0]-SH_F[0],dy=tg[1]-SH_F[1],d=Math.min(Math.hypot(dx,dy),L1+L2-2),b=Math.atan2(dy,dx),
+      A=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1)),th1=b-A,E=[SH_F[0]+Math.cos(th1)*L1,SH_F[1]+Math.sin(th1)*L1],th2=Math.atan2(tg[1]-E[1],tg[0]-E[0]);
+      const pr=nm==="stubHold"?Math.sin(at*14)*3:0;p.fu=lerp(p.fu,(th1-Math.PI/2)/D,stubK);p.ff=lerp(p.ff,(th2-off)/D+pr,stubK)}
+    // ashtray on the ground with every finished butt in it
+    {const [tx,ty]=TRAY;ctx.fillStyle="#1d1716";ctx.beginPath();ctx.ellipse(tx,ty,70,20,0,0,7);ctx.fill();ctx.fillStyle="#0e0b0b";ctx.beginPath();ctx.ellipse(tx,ty-4,56,13,0,0,7);ctx.fill();
+     ctx.strokeStyle="#ff8a3a";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(tx,ty,70,20,0,-.2,Math.PI*.55);ctx.stroke();ctx.strokeStyle="#5a3424";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(tx,ty-4,56,13,0,Math.PI,2*Math.PI);ctx.stroke();
+     for(let i=0;i<tray.length;i++){const b=tray[i],row=Math.floor(i/8),bx=tx+b.dx*.9,by=ty-6+b.dy-row*5;ctx.save();ctx.translate(bx,by);ctx.rotate(b.a);ctx.fillStyle="#e9e2d8";ctx.fillRect(-9,-3,8,6);ctx.fillStyle="#d9823b";ctx.fillRect(-1,-3,10,6);ctx.fillStyle="#3a3330";ctx.fillRect(-11,-3,2,6);ctx.restore()}
+     if(tray.length&&!night&&Math.random()<dt*1.2)smoke.push({x:tx+rnd(-20,20),y:ty-8,vx:rnd(-2,2),vy:-18,t:0,d:2.5,r:2,a:.1,ph:rnd(0,6)})}
     const F=arm("camp_armF","camp_foreF",SH_F,"fu","ff");part("camp_foreF",F.E,F.a2);
     const grip=hand("camp_foreF",F.E,F.a2,GRIP);let tip=null;
-    if(!(nm==="flick"&&butt)&&!(q[0]&&q[0][0]==="rest"&&butt&&butt.t<1.2)&&!night)tip=cig(t,grip,lerp(F.a2-.25,-.18,p.ca));
+    if(!(nm==="flick"&&butt)&&!(q[0]&&q[0][0]==="rest"&&butt&&butt.t<1.2)&&!night)tip=burn>1?null:cig(t,grip,lerp(F.a2-.25,-.18,p.ca));
     if(night&&burn<1)tip=null;
     if(lighter){ctx.save();ctx.globalCompositeOperation="lighter";const lx=grip[0]+40,ly=grip[1]-10,h=26+6*Math.sin(t*30);ctx.fillStyle="rgba(255,170,60,.9)";ctx.beginPath();ctx.ellipse(lx,ly-h/2,6,h/2,0,0,7);ctx.fill();ctx.fillStyle="rgba(255,240,200,.95)";ctx.beginPath();ctx.ellipse(lx,ly-h*.35,3,h*.3,0,0,7);ctx.fill();ctx.restore()}
     // butt flying into the fire
@@ -898,7 +907,7 @@ scene.camp=(()=>{
     ctx.restore();
     if(st.tap){q=[["warm",1],["warmHold",2],["rest",2]];at=0}
   }
-  return{init,draw,center,_q:x=>{q=x;at=0},_burn:v=>burn=v}})();
+  return{init,draw,center,_q:x=>{q=x;at=0},_burn:v=>burn=v,_tray:()=>tray.length}})();
 // RIFT — long-winged glitch bat built from separate parts: shoulder, elbow and wrist all bend,
 // membranes stretch between the bones, ears twitch, a 3-piece tail swishes, and it glitch-teleports.
 const RIFT={"rift_core": {"w": 264, "h": 676, "p": [132.0, 338.0]}, "rift_earL": {"w": 264, "h": 676, "p": [100, 140]}, "rift_earR": {"w": 264, "h": 676, "p": [164, 140]}, "rift_tail1": {"w": 264, "h": 676, "p": [137.51470588235293, 470.0]}, "rift_tail2": {"w": 264, "h": 676, "p": [161.5, 540.0]}, "rift_tail3": {"w": 264, "h": 676, "p": [104.0, 610.0]}, "rift_upper": {"w": 352, "h": 142, "p": [35.5, 91.5], "len": 302.5}, "rift_fore": {"w": 380, "h": 91, "p": [34.5, 47.5], "len": 331.5}, "rift_outer": {"w": 407, "h": 512, "p": [29, 101], "len": 175.0}, "rift_inner": {"w": 303, "h": 397, "p": null}, "rift_glitch": {"w": 475, "h": 485, "p": null}, "rift_eyes": {"w": 170, "h": 95, "p": null}};
@@ -1484,7 +1493,7 @@ $("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.n
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="32";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="33";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
