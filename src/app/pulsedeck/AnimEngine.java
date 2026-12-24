@@ -312,9 +312,12 @@ final class AnimEngine {
             int fx = Math.max(0, W - w), fy = Math.max(0, H - h), l = fx * (a.pos % 3) / 2, t = fy * (a.pos / 3) / 2;
             v.setViewPadding(res(c, "id", "anim_holder"), l, t, fx - l, fy - t);
         }
-        String text = a.stats ? stats(c) : "";
+        boolean small = wDp < 215;
+        String text = a.stats ? stats(c, small) : "";
         int back = res(c, "id", "anim_stats_back"), front = res(c, "id", "anim_stats_front");
         v.setTextViewText(back, text); v.setTextViewText(front, text);
+        float sp = wDp < 150 ? 8 : small ? 10 : 11;
+        v.setTextViewTextSize(back, android.util.TypedValue.COMPLEX_UNIT_SP, sp); v.setTextViewTextSize(front, android.util.TypedValue.COMPLEX_UNIT_SP, sp);
         v.setViewVisibility(back, a.stats && a.front ? View.VISIBLE : View.GONE);        // animation in front of the card
         v.setViewVisibility(front, a.stats && !a.front ? View.VISIBLE : View.GONE);
         if (id != 0) {
@@ -326,13 +329,14 @@ final class AnimEngine {
 
     static int res(Context c, String type, String name) { return c.getResources().getIdentifier(name, type, c.getPackageName()); }
 
-    static String stats(Context c) {
+    static String stats(Context c, boolean small) {
         ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
         ((ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(mi);
         int ram = (int) Math.round(100.0 * (mi.totalMem - mi.availMem) / Math.max(1, mi.totalMem));
         int bat = ((BatteryManager) c.getSystemService(Context.BATTERY_SERVICE)).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
         StatFs f = new StatFs(Environment.getDataDirectory().getPath());
         int disk = (int) Math.round(100.0 * (f.getTotalBytes() - f.getAvailableBytes()) / Math.max(1, f.getTotalBytes()));
+        if (small) return "RAM " + ram + " · BAT " + bat + " · DISK " + disk;
         return "RAM " + ram + "%   BAT " + bat + "%   DISK " + disk + "%";
     }
 }

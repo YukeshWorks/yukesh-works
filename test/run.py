@@ -42,19 +42,15 @@ T(694,1340,3);up();T(940,1646);T(664,1903,4);shot('03_style');top();shot('03_top
 pin('04');sh('input keyevent HOME');time.sleep(8);shot('05_home');time.sleep(.4);shot('05_home_b')
 log('widgets',sh('dumpsys appwidget | grep -B1 -A14 "provider=ProviderId{user:0, app:[0-9]*, cmp:ComponentInfo{app.pulsedeck" | grep -iE "id=|bounds|appWidget|views" | head -20'))
 sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(8);T(540,1012,7);shot('06_picker')
-p=find('mygreen.gif')
-if not p:
-    q=find('Show roots')
-    if q: T(*q,3);q=find('Downloads');q and T(*q,4);shot('06b');p=find('mygreen.gif')
-log('gif at',p)
-if p: T(*p,9)
+T(177,815,3);shot('06b');q=find('Add*');log('picker add',q);T(*(q or (900,2250)),9)
 shot('07_custom');up();up();shot('07b');T(667,1695,5);shot('07c');top();shot('08_keyed')
 pin('09');sh('input keyevent HOME');time.sleep(8);shot('09_home2')
+T(815,530,8);shot('09b_edit');up();T(99*2+40,1646-257,3);shot('09c');T(930,218,6);sh('input keyevent HOME');time.sleep(5);shot('09d_done')
 sh('!adb reboot');sh('!adb wait-for-device');
 for i in range(60):
     if sh('getprop sys.boot_completed').strip()=='1':break
     time.sleep(3)
-time.sleep(60);sh('input keyevent 82');sh('input keyevent HOME');time.sleep(6);shot('12_after_reboot')
+time.sleep(60);sh('input keyevent 82');sh('input keyevent HOME');time.sleep(4);sh('input swipe 900 1200 150 1200 250');time.sleep(5);shot('12_after_reboot')
 log('crash',sh('logcat -d -b crash')[-3000:]);log('pd',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap" | tail'))
 sh('settings put secure immersive_mode_confirmations confirmed');sh('logcat -c');sh('am start -n com.yukeshworks.pulsedeckaod/.MainActivity');time.sleep(25);shot('10_aod');T(540,2294,12);shot('11_aod_run')
 log('aod crash',sh('logcat -d -b crash')[-2000:]);log(sh('logcat -d | grep "chromium.*CONSOLE" | cut -c1-200 | tail -4'))

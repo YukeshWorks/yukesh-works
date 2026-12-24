@@ -1,5 +1,5 @@
 name: emu
-on: { push: { branches: [apk-ci], paths: ['test/**', '.github/workflows/emu.yml'] } }
+on: { push: { branches: [apk-ci], paths: ['test/pd2.apk', '.github/workflows/emu.yml'] } }
 permissions: { contents: write }
 jobs:
   e:
