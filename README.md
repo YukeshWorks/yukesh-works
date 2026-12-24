@@ -58,7 +58,7 @@ npm run build
 | Dependencies | One lockfile; CI uses `npm ci` and fails on high-severity production advisories |
 | Health check | The GitHub Pages workflow smoke-tests the live site after each deploy, retrying with backoff |
 
-Known follow-ups: `react-router-dom` 6 has moderate advisories (SSR hydration and user-controlled `<Link>` targets, neither used here) fixed only in v7; Vite 5/Vitest 3 have dev-server-only advisories fixed in their next majors.
+Known follow-ups: Vite 5/Vitest 3 have dev-server-only advisories fixed in their next majors.
 
 ## Environment and Supabase
 
