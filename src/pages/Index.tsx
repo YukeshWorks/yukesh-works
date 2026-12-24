@@ -3,6 +3,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import Navbar from "@/components/Navbar";
 import BlinkAppPage from "@/components/BlinkAppPage";
 import PulseDeckPage from "@/components/PulseDeckPage";
+import AppsPage from "@/components/AppsPage";
 import HomePage from "@/components/HomePage";
 import LoadingScreen from "@/components/LoadingScreen";
 import OfflinePage from "@/components/OfflinePage";
@@ -97,7 +98,10 @@ const getAudioContext = (): AudioContext | null => {
 const Index = () => {
   const [isLoading, setIsLoading] = useState(true);
   // /pulsedeck (shared from the PulseDeck apps and extension) opens straight on the PulseDeck page
-  const [activeTab, setActiveTab] = useState<Tab>(() => (window.location.pathname.replace(/\/+$/, "") === "/pulsedeck" ? "pulsedeck" : "home"));
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    const path = window.location.pathname.replace(/\/+$/, "");
+    return path === "/pulsedeck" ? "pulsedeck" : path === "/apps" ? "apps" : "home";
+  });
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [transitionDirection, setTransitionDirection] = useState<"next" | "prev">("next");
   const [isLoaded, setIsLoaded] = useState(false);
@@ -229,7 +233,7 @@ const Index = () => {
     return () => { window.removeEventListener('online', handleOnline); window.removeEventListener('offline', handleOffline); };
   }, []);
 
-  const tabOrder: Tab[] = ["home", "puzzle", "ideas", "info", "app", "pulsedeck"];
+  const tabOrder: Tab[] = ["home", "puzzle", "ideas", "info", "app", "pulsedeck", "apps"];
 
   useEffect(() => {
     if (isLoading) return;
@@ -341,6 +345,7 @@ const Index = () => {
       case "info": return <InfoSection />;
       case "app": return <BlinkAppPage />;
       case "pulsedeck": return <PulseDeckPage />;
+      case "apps": return <AppsPage />;
       default: return <HomePage />;
     }
   };

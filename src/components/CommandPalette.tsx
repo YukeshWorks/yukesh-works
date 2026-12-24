@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Home, ShieldHalf, User, Briefcase, Joystick, Worm, Sparkles, Brain, TreePalm, Footprints, Rocket, Ghost, Swords,
-  Palette, KeyRound, Crown, Mail, MessageCircle, Send, Instagram, Linkedin, Trophy, Search, Command, CornerDownLeft, Lock, Lightbulb, FlaskConical } from "lucide-react";
+  Palette, KeyRound, Crown, Mail, MessageCircle, Send, Instagram, Linkedin, Trophy, Search, Command, CornerDownLeft, Lock, Lightbulb, FlaskConical, Download } from "lucide-react";
 import { ACHIEVEMENTS, getUnlocked, navigate, onUnlock, trackTheme, unlock, type GameId } from "@/lib/siteEvents";
 
 /*
@@ -46,6 +46,7 @@ const CommandPalette = () => {
       { id: "home", group: "Go to", label: "Home", icon: Home, run: go(() => { routerNavigate("/"); navigate({ kind: "tab", tab: "home" }); }) },
       { id: "vault", group: "Go to", label: "Vault", icon: ShieldHalf, keywords: "games lamp", run: go(() => { routerNavigate("/"); navigate({ kind: "tab", tab: "puzzle" }); }) },
       { id: "ideas", group: "Go to", label: "Ideas", icon: Lightbulb, keywords: "projects instagram scheduler auto poster", run: go(() => { routerNavigate("/"); navigate({ kind: "tab", tab: "ideas" }); }) },
+      { id: "apps", group: "Go to", label: "Apps", icon: Download, keywords: "apk android pulsedeck aod download", run: go(() => { routerNavigate("/"); navigate({ kind: "tab", tab: "apps" }); }) },
       { id: "about", group: "Go to", label: "About me", icon: User, keywords: "info profile", run: go(() => { routerNavigate("/"); navigate({ kind: "tab", tab: "info" }); }) },
       { id: "biopulse", group: "Go to", label: "BioPulse — biotech news & compound explorer", icon: FlaskConical, keywords: "science biology biotechnology compound plant research news", run: ext("https://yukeshworks.github.io/bio-pulse/") },
       { id: "services", group: "Go to", label: "Digital Services", icon: Briefcase, keywords: "hire work pricing", run: go(() => routerNavigate("/services")) },
