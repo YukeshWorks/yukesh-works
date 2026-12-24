@@ -1202,10 +1202,34 @@ let orbs=[];
 // charging: no dots. The creature's own aura breathes brighter, and a slim
 // editorial readout ("charging · 72%") fades in beneath it now and then.
 let chgShow=0,chgNext=0;
-function chargingFx(dt){const [cx,cy]=cur.center(),z=SZ();
-  const br=.5+.5*Math.sin(st.t*Math.PI*2/2.4); // seamless 2.4s breath
-  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,z*.34);g.addColorStop(0,`rgba(140,255,225,${.05+br*.07})`);g.addColorStop(1,"rgba(140,255,225,0)");
-  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,z*.34,0,7);ctx.fill();
+// charging: your painted energy pieces, calm and small. Plug in -> one shockwave + a spark at the camera hole;
+// charging -> a slowly turning, breathing ring, a few orbs rising as fading streaks, a rare star glint;
+// full -> the ring closes into a whole circle, glows mint once, then everything goes quiet.
+let cfx={was:false,full:false,plug:-9,fullAt:-9,orbs:[],nextOrb:0,glint:null,nextGlint:0};
+function fxImg(n,x,y,w,al,rot=0,sx=1,sy=1){if(!ok(n)||al<=0)return;const m=META[n],h=w*m[1]/m[0];ctx.save();ctx.globalAlpha=Math.min(1,al);ctx.translate(x,y);ctx.rotate(rot);ctx.scale(sx,sy);ctx.drawImage(IMG[n],-w/2,-h/2,w,h);ctx.restore()}
+function chargingFx(dt){const [cx,cy]=cur.center(),z=SZ(),t=st.t;
+  if(!cfx.was){cfx.plug=t;cfx.orbs=[];cfx.full=false}cfx.was=true;
+  if(st.full&&!cfx.full){cfx.full=true;cfx.fullAt=t}else if(!st.full)cfx.full=false;
+  ctx.save();ctx.globalCompositeOperation="lighter";
+  const R=z*.62,br=.5+.5*Math.sin(t*Math.PI*2/2.4),fp=t-cfx.fullAt,pp=t-cfx.plug;
+  // ring: breathing + slow turn; when full the gaps close (second copy turned 60deg)
+  const ringA=cfx.full?.32+(fp<1.6?.6*(1-fp/1.6):0):.22+.22*br;
+  fxImg("fx_ring",cx,cy,R*(1+.03*br+(pp<.8?.2*(1-pp/.8):0)),ringA*Math.min(1,pp*2),t*.15);
+  if(cfx.full)fxImg("fx_ring",cx,cy,R*(1+.03*br),ringA*Math.min(1,fp),t*.15+Math.PI/3);
+  // plug-in: one ground shockwave + one spark at the camera hole
+  if(pp<1.4){const k=pp/1.4;fxImg("fx_wave",cx,cy+R*.42,R*(.4+1.4*k),(1-k)*.9,0,1,1+k*.3)}
+  if(pp<.9){const k=pp/.9;fxImg("fx_spark",NX(),(S.notchY||18)+4,z*.07,Math.sin(Math.PI*k)*1.2,.2);notchGlow=Math.max(notchGlow,.8);notchCol="#5ff0ff"}
+  if(cfx.full&&fp<1.6){const k=fp/1.6;fxImg("fx_wave",cx,cy+R*.42,R*(.5+1.3*k),(1-k)*.7)}
+  if(!cfx.full){
+    // rising orbs that leave a short streak
+    if(t>cfx.nextOrb&&cfx.orbs.length<3){cfx.orbs.push({x:cx+rnd(-R*.32,R*.32),y:cy+R*.25,t:0,d:rnd(2,2.8),s:rnd(.8,1.2)});cfx.nextOrb=t+rnd(1.2,2.2)}
+    for(const o of cfx.orbs){o.t+=dt;const k=o.t/o.d,yy=o.y-k*R*.75,al=Math.sin(Math.PI*Math.min(1,k));
+      fxImg("fx_streak",o.x,yy+z*.05,z*.018*o.s,al*.5,0,1,.6+k*.6);fxImg("fx_orb",o.x,yy,z*.045*o.s*(1-k*.4),al*.9)}
+    cfx.orbs=cfx.orbs.filter(o=>o.t<o.d);
+    // a rare star glint on the ring
+    if(!cfx.glint&&t>cfx.nextGlint){const a=rnd(0,6.28);cfx.glint={x:cx+Math.cos(a)*R*.5,y:cy+Math.sin(a)*R*.48,t:0};cfx.nextGlint=t+rnd(4,7)}
+    if(cfx.glint){const g=cfx.glint;g.t+=dt;const k=g.t/.7;fxImg("fx_star",g.x,g.y,z*.06*Math.sin(Math.PI*Math.min(1,k)),1,k*.8);if(k>=1)cfx.glint=null}}
+  ctx.restore();
   if(st.t>chgNext){chgShow=6;chgNext=st.t+45}
   if(chgShow>0){chgShow-=dt;const a=Math.min(1,chgShow,6-chgShow)*.55;
     const y=cy+z*.4>H-40?cy-z*.3:cy+z*.4,x=clamp(cx,70,W-70);
@@ -1270,7 +1294,7 @@ function drawNotch(dt){notchGlow=Math.max(0,notchGlow-dt*.6);if(notchGlow<=0)ret
   ctx.save();ctx.globalCompositeOperation="lighter";for(let i=0;i<3;i++){const k=((t*.7+i/3)%1);ctx.strokeStyle=notchCol;ctx.globalAlpha=a*(1-k)*.55;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,10+k*26,0,7);ctx.stroke()}
   ctx.globalAlpha=a*.5;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.stroke();ctx.restore()}
 const OWNNIGHT=()=>[scene.rift,scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch];
-function drawScene(dt){const sc=curSc;if(!sc)return;if(hungry&&running)dt*=.55;if(wasHungry&&st.charging&&!hungry){wasHungry=false;sc.feed?sc.feed():(st.picked=6);notchGlow=1;notchCol="#8cffd0"}if(hungry)wasHungry=true;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}sc.draw(dt,st.t);if(hungry&&running){ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(0,0,W,H)}drawNotch(dt)}
+function drawScene(dt){const sc=curSc;if(!sc)return;if(!(S.charge&&st.charging))cfx.was=false;if(hungry&&running)dt*=.55;if(wasHungry&&st.charging&&!hungry){wasHungry=false;sc.feed?sc.feed():(st.picked=6);notchGlow=1;notchCol="#8cffd0"}if(hungry)wasHungry=true;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}sc.draw(dt,st.t);if(hungry&&running){ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(0,0,W,H)}drawNotch(dt)}
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
   const f=p(S.nFrom),to=p(S.nTo);return f<to?(m>=f&&m<to):(m>=f||m<to)}
 
@@ -1314,7 +1338,7 @@ $("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.n
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="28";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="29";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
