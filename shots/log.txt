@@ -1,0 +1,87 @@
+14
+ Physical size: 1080x2400
+ Physical density: 420
+
+1.9 Performing Streamed Install
+Success
+
+2.0 over 1.9 Performing Streamed Install
+Success
+
+aod Performing Streamed Install
+Success
+
+    versionName=2.0
+
+MISSING Widget animation
+MISSING Hex rises
+MISSING Swing
+MISSING Purple
+MISSING Add to home
+MISSING Add*home*
+MISSING Add automatically
+MISSING Add
+widget ids Widgets:
+ 
+Hosts:
+  [0] hostId=HostId{user:0, app:10169, hostId:1024, pkg:com.google.android.apps.nexuslauncher}
+    callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@762793a
+    widgets.size=0 zombie=false
+ 
+Grants:
+
+MISSING + Add your own
+MISSING mygreen.gif
+MISSING Show roots
+MISSING Downloads
+MISSING mygreen.gif
+MISSING Green
+MISSING Add to home
+MISSING Add*home*
+MISSING Add automatically
+MISSING Add
+crash 
+pd log 12-24 15:27:57.721  1654  3152 I AiAiEcho: AppIndexer Package:[com.yukeshworks.pulsedeckaod] UserProfile:[0] Enabled:[true].
+12-24 15:27:57.721  1654  3152 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.yukeshworks.pulsedeckaod], userId:[0], reason:[package is updated.].
+12-24 15:28:07.257   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.google.android.apps.maps/com.google.android.apps.gmm.widget.SearchWidgetProvider} won't be persisted.
+12-24 15:28:07.259   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.google.android.apps.maps/com.google.android.apps.gmm.widget.traffic.TrafficWidgetProvider} won't be persisted.
+12-24 15:28:07.259   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.google.android.youtube/com.google.android.apps.youtube.app.widget.YtQuickActionsWidgetProvider} won't be persisted.
+12-24 15:28:07.262   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.google.android.youtube/com.google.android.apps.youtube.app.widget.YtSearchWidgetProvider} won't be persisted.
+12-24 15:28:07.330   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.google.android.apps.maps/com.google.android.apps.gmm.widget.SearchWidgetProvider} won't be persisted.
+12-24 15:28:07.330   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.google.android.apps.maps/com.google.android.apps.gmm.widget.traffic.TrafficWidgetProvider} won't be persisted.
+12-24 15:28:15.621  1496  5208 I BlockstoreStorage: Clearing Blockstore Data for package com.yukeshworks.pulsedeckaod [CONTEXT service_id=258 ]
+12-24 15:28:17.954   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchWidgetProvider} won't be persisted.
+12-24 15:28:17.954   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.apps.gsa.staticplugins.smartspace.widget.SmartspaceWidgetProvider} won't be persisted.
+12-24 15:28:19.558   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.batterywidget.impl.BatteryAppWidgetProvider} won't be persisted.
+12-24 15:28:52.225   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.SearchWidgetProvider} won't be persisted.
+12-24 15:28:52.225   521   550 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.google.android.googlequicksearchbox/com.google.android.apps.gsa.staticplugins.smartspace.widget.SmartspaceWidgetProvider} won't be persisted.
+12-24 15:29:09.430   521   540 V WindowManager:     info={id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{4d20324 Task{3848aa3 #1 type=home}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=1)/@0x11b5f80 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{13a36b6 Task{4914257 #8 type=standard A=10192:app.pulsedeck}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0x529e778 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-24 15:29:16.116   521   895 V SplashScreenExceptionList: SplashScreen checking exception for package app.pulsedeck (target sdk:35) -> false
+12-24 15:29:16.122   835   865 V WindowManagerShell: Transition requested: android.os.BinderProxy@86757f3 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.pulsedeck/.Dashboard } baseActivity=ComponentInfo{app.pulsedeck/app.pulsedeck.Dashboard} topActivity=ComponentInfo{app.pulsedeck/app.pulsedeck.WidgetStudio} origActivity=null realActivity=ComponentInfo{app.pulsedeck/app.pulsedeck.Dashboard} numActivities=2 lastActiveTime=133453 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@9beacb0} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{eed5729 app.pulsedeck.WidgetStudio} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-24 15:29:16.122   521   895 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.pulsedeck/.WidgetStudio} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-24 15:29:16.164   521  2318 D CoreBackPreview: Window{57af592 u0 Splash Screen app.pulsedeck}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b950019, mPriority=0, mIsAnimationCallback=false}
+12-24 15:29:16.313   521  1100 D CoreBackPreview: Window{fa4958c u0 app.pulsedeck/app.pulsedeck.WidgetStudio}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@990b3db, mPriority=0, mIsAnimationCallback=false}
+12-24 15:29:16.343   521   540 V WindowManager: Sent Transition #10 createdAt=12-24 15:29:16.113 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=app.pulsedeck/.Dashboard } baseActivity=ComponentInfo{app.pulsedeck/app.pulsedeck.Dashboard} topActivity=ComponentInfo{app.pulsedeck/app.pulsedeck.WidgetStudio} origActivity=null realActivity=ComponentInfo{app.pulsedeck/app.pulsedeck.Dashboard} numActivities=2 lastActiveTime=133453 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{13a36b6 Task{4914257 #8 type=standard A=10192:app.pulsedeck}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{35cb2b7 app.pulsedeck.WidgetStudio} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-24 15:29:16.344   521   540 V WindowManager:     info={id=10 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{13a36b6 Task{4914257 #8 type=standard A=10192:app.pulsedeck}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0x529e778 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{4d20324 Task{3848aa3 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x11b5f80 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-24 15:29:16.749  3691  6488 D SharedPreferencesImpl: Time required to fsync /data/user/0/app.pulsedeck/shared_prefs/anim_widgets.xml: [<1: 0, <2: 0, <4: 0, <8: 0, <16: 0, <32: 0, <64: 0, <128: 0, <256: 0, <512: 1, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+12-24 15:29:17.424   521   540 I ActivityTaskManager: Displayed app.pulsedeck/.WidgetStudio for user 0: +1s310ms
+12-24 15:29:17.511   521   535 I ImeTracker: app.pulsedeck:f9ec63ee: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-24 15:29:17.511   521   535 I ImeTracker: app.pulsedeck:f9ec63ee: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-24 15:29:17.514  1585  1585 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=app.pulsedeck fieldId=0 fieldName=null extras=null}, false)
+12-24 15:29:17.912   521   535 D CoreBackPreview: Window{57af592 u0 Splash Screen app.pulsedeck EXITING}: Setting back callback null
+12-24 15:29:17.912   521   535 W InputManager-JNI: Input channel object '57af592 Splash Screen app.pulsedeck (client)' was disposed without first being removed with the input manager!
+12-24 15:32:48.095   521   540 V WindowManager:     info={id=11 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{4d20324 Task{3848aa3 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0x11b5f80 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{13a36b6 Task{4914257 #8 type=standard A=10192:app.pulsedeck}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0x529e778 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{9ed46ca token=android.os.Binder@b0a0235})/@0xc2c27e8 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+
+MISSING Start Always-On
+aod crash 
+12-24 15:32:55.572  7148  7148 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-6.9302) is negative.", source: https://your-profile-showcase.vercel.app/aod/ (1457)
+12-24 15:32:55.847  7148  7148 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-6.0202) is negative.", source: https://your-profile-showcase.vercel.app/aod/ (1457)
+12-24 15:32:57.677  7148  7148 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-5.1102) is negative.", source: https://your-profile-showcase.vercel.app/aod/ (1457)
+12-24 15:32:57.763  7148  7148 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-4.2002) is negative.", source: https://your-profile-showcase.vercel.app/aod/ (1457)
+12-24 15:32:57.763  7148  7148 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-3.89686) is negative.", source: https://your-profile-showcase.vercel.app/aod/ (1457)
+12-24 15:32:57.836  7148  7148 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-2.98686) is negative.", source: https://your-profile-showcase.vercel.app/aod/ (1457)
+12-24 15:32:57.893  7148  7148 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-2.07686) is negative.", source: https://your-profile-showcase.vercel.app/aod/ (1457)
+12-24 15:32:57.955  7148  7148 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-1.16686) is negative.", source: https://your-profile-showcase.vercel.app/aod/ (1457)
+12-24 15:32:58.028  7148  7148 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.256865) is negative.", source: https://your-profile-showcase.vercel.app/aod/ (1457)
+12-24 15:33:14.041  7284  7284 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+
