@@ -819,9 +819,9 @@ scene.nyx=(()=>{
 scene.box=(()=>{
   const CW=230,CH=170,BS=.27,BAGT=()=>(S.boxMin||10)*60,BAGW=[181,181,184,191,210,475],BAGH=[638,638,638,637,637,209];
   const HIT_C={3:1,6:1.2,9:1.4},HIT_P={3:1.3,7:2.2};
-  const LEAK={3:[84,559],4:[86,459]};
-  let seq,fi,ft,bagT,ang,av,squash,dust,sand,pile,torn,falling,dropIn,cx,cy,sc,shake;
-  function init(){seq=[];fi=0;ft=0;bagT=0;ang=0;av=0;squash=0;dust=[];sand=[];pile=0;torn=[];falling=null;dropIn=1;shake=0}
+  const LEAK={3:[86,546],4:[92,548]};
+  let fin=0,seq,fi,ft,bagT,ang,av,squash,dust,sand,pile,torn,falling,dropIn,cx,cy,sc,shake;
+  function init(){fin=0;seq=[];fi=0;ft=0;bagT=0;ang=0;av=0;squash=0;dust=[];sand=[];pile=0;torn=[];falling=null;dropIn=1;shake=0}
   function center(){return[cx,cy]}
   const PIV=[152,-28],FLOOR=166;
   function nextSeq(){const r=Math.random();if(st.sleepy)return[["box_power",[10,11,11,10]]];
@@ -837,11 +837,11 @@ scene.box=(()=>{
     // ---- boxer frames ----
     if(!seq.length)seq=nextSeq();ft+=dt;const [sh,list]=seq[0];const fps=night?5:12;
     if(ft>1/fps){ft=0;fi++;if(fi>=list.length){fi=0;seq.shift();if(!seq.length)seq=nextSeq()}
-      else{const f=list[fi];if(sh==="box_combo"&&HIT_C[f])hit(HIT_C[f]);if(sh==="box_power"&&HIT_P[f])hit(HIT_P[f],f===3)}}
+      else{const f=list[fi];if(sh==="box_combo"&&HIT_C[f])hit(HIT_C[f]);if(sh==="box_power"&&HIT_P[f]){if(fin===1&&f===7){fin=2;shake=1.6;falling={x:0,vx:170,y:0,vy:-110,r:0,vr:5};const hp=bagPt(0,300);for(let i=0;i<70;i++)sand.push({x:hp[0]+rnd(-6,6),y:hp[1]+rnd(-30,30),vx:rnd(60,260),vy:rnd(-160,20),t:0});for(let i=0;i<18;i++)dust.push({x:hp[0],y:hp[1],vx:rnd(-40,120),vy:rnd(-60,30),t:0,d:rnd(.4,.9),r:rnd(2,5),c:"rgba(240,220,200,"})}else hit(HIT_P[f],f===3)}}}
     const [S2,L2]=seq[0]||[sh,list],fr=L2[Math.min(fi,L2.length-1)];
     // ---- bag physics ----
     av+=(-ang*14-av*2.2)*dt;ang+=av*dt;squash=Math.max(0,squash-dt*.8);shake=Math.max(0,shake-dt*3);
-    if(bagT>=BAGT()&&!falling){falling={y:0,vy:0,r:0}}
+    if(bagT>=BAGT()&&!falling&&!fin&&!night){fin=1;seq=[["box_power",[5,6,7,8,9]]];fi=0;ft=0}
     ctx.save();ctx.translate(cx-165*sc+rnd(-1,1)*shake*2,cy-110*sc+rnd(-1,1)*shake*2);ctx.scale(sc,sc);
     // floor
     ctx.strokeStyle="rgba(255,120,60,.18)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-80,FLOOR+1);ctx.lineTo(420,FLOOR+1);ctx.stroke();
@@ -856,14 +856,15 @@ scene.box=(()=>{
       if(ok(bn)){const w=BAGW[st_]*BS,h=BAGH[st_]*BS;ctx.save();ctx.translate(PIV[0],PIV[1]+dy+(dropIn<1?Math.sin(dropIn*9)*4*(1-dropIn):0));ctx.rotate(ang);ctx.scale(1-squash*.6,1+squash*.3);ctx.drawImage(IMG[bn],-w/2,0,w,h);ctx.restore()}
       // leaking / pouring sand — a living stream that sways with the bag
       if(st_>=3&&!night){const e=LEAK[st_],p=bagPt(e[0],e[1]),rate=st_===4?150:30;for(let i=0;i<rate*dt;i++)sand.push({x:p[0]+rnd(-1.5,1.5)*(st_===4?2:1),y:p[1],vx:av*-30+rnd(-6,6),vy:rnd(0,20),t:0})}}
-    else{falling.vy+=600*dt;falling.y+=falling.vy*dt;falling.r+=dt*2.4;const w=BAGW[4]*BS,h=BAGH[4]*BS;
-      if(PIV[1]+falling.y+h*.6<FLOOR){ctx.save();ctx.translate(PIV[0],PIV[1]+falling.y);ctx.rotate(Math.min(1.5,falling.r));ctx.drawImage(IMG.box_bag4,-w/2,0,w,h);ctx.restore();
+    else{falling.vy+=650*dt;falling.y+=falling.vy*dt;falling.x+=falling.vx*dt;falling.vx*=.985;falling.r+=falling.vr*dt;falling.vr*=.98;const w=BAGW[4]*BS,h=BAGH[4]*BS;
+      if(Math.random()<.6)sand.push({x:PIV[0]+falling.x+rnd(-8,8),y:PIV[1]+falling.y+h*.5,vx:falling.vx*.3,vy:rnd(-20,40),t:0});
+      if(PIV[1]+falling.y+h*.55<FLOOR){ctx.save();ctx.translate(PIV[0]+falling.x,PIV[1]+falling.y);ctx.rotate(Math.min(1.6,falling.r));ctx.drawImage(IMG.box_bag4,-w/2,0,w,h);ctx.restore();
         ctx.strokeStyle="#8c8d96";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(PIV[0],-400);ctx.lineTo(PIV[0],PIV[1]-20+Math.sin(t*20)*2);ctx.stroke()}
       else{// thud: the torn bag joins the pile on the floor, sand bursts, a new bag lowers in
-        const n=torn.length;torn.push({x:PIV[0]+78+(n%3)*42,row:Math.floor(n/3),f:n%2===1});
-        for(let i=0;i<60;i++)sand.push({x:PIV[0]+rnd(-20,20),y:FLOOR-6,vx:rnd(-120,120),vy:rnd(-160,-40),t:0});
-        for(let i=0;i<14;i++)dust.push({x:PIV[0]+rnd(-30,30),y:FLOOR-4,vx:rnd(-60,60),vy:rnd(-40,-5),t:0,d:rnd(.6,1.2),r:rnd(3,6),c:"rgba(210,180,130,"});
-        shake=1.2;falling=null;bagT=0;pile=0;dropIn=0;ang=0;av=0;seq=[["box_power",[10,11]]];fi=0}}
+        const n=torn.length;torn.push({x:Math.max(PIV[0]+70,Math.min(PIV[0]+120,PIV[0]+falling.x)),row:0,f:n%2===1});for(const b of torn)if(b!==torn[torn.length-1]&&Math.abs(b.x-torn[torn.length-1].x)<30)torn[torn.length-1].row++;
+        const lx=PIV[0]+falling.x;for(let i=0;i<60;i++)sand.push({x:lx+rnd(-20,20),y:FLOOR-6,vx:rnd(-120,120),vy:rnd(-160,-40),t:0});
+        for(let i=0;i<14;i++)dust.push({x:lx+rnd(-30,30),y:FLOOR-4,vx:rnd(-60,60),vy:rnd(-40,-5),t:0,d:rnd(.6,1.2),r:rnd(3,6),c:"rgba(210,180,130,"});
+        shake=1.2;falling=null;fin=0;bagT=0;pile=0;dropIn=0;ang=0;av=0;seq=[["box_power",[10,11]]];fi=0}}
     // sand grains: fall, scatter, settle into the pile
     for(const g of sand){g.t+=dt;g.vy+=520*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.vx*=.985;if(g.y>=FLOOR-1){g.dead=1;pile+=1}else grain(g.x,g.y,.9)}
     sand=sand.filter(g=>!g.dead&&g.t<4);if(sand.length>1500)sand.splice(0,sand.length-1500);
@@ -1585,7 +1586,7 @@ $("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.n
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="37";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="38";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
