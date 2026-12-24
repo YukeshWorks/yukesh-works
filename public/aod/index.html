@@ -211,6 +211,7 @@ const SCENES=[
  ["mecha","⚙️","Mecha core","Robot heart with spinning rings and sparks."],
  ["yumi","🐰","Yumi","A tiny bunny spirit with 15 moods. Charging pool, moonlit nights, and she reacts to you."],
  ["nyx","🦊","Nyx","A tiny void fox. Wakes up, pounces, curls up to charge, sleeps under the stars."],
+ ["camp","🔥","Campfire","A lone guy by a campfire: warms his hands, smokes a cigarette down to the end, flicks it in the fire, sips his beer, dozes at night."],
  ["rift","🦇","Rift","Long-winged glitch bat. Every wing joint flaps, ears twitch, tail swishes, glitch-teleports, hangs from the notch at night."],
  ["bat","🦇","Vesper","A night bat. Hovers, swoops, flies around, and sleeps hanging from a branch."],
  ["custom","🖼️","Your image","Upload your own picture or GIF and it lives on your AOD."],
@@ -807,6 +808,97 @@ scene.nyx=(()=>{
 
 
 // VESPER — bat, 11 animations x 12 drawings, each with 2 generated in-betweens (36 frames per animation)
+// CAMPFIRE — a guy on a log by a fire. Rig from painted parts (body, two heads, two arms in two pieces, bottle,
+// cigarette). Fire, light, sparks, ember, ash and smoke are drawn in code so they never stop moving.
+scene.camp=(()=>{
+  const D=Math.PI/180;
+  // pivots in each part's own pixels
+  const PV={camp_headO:[155,288],camp_headC:[158,287],camp_armF:[81,43],camp_armB:[93,45],camp_foreF:[38,63],camp_foreB:[39,46]};
+  const EL={camp_armF:[81,318],camp_armB:[93,320]},GRIP=[373,30],FIST=[279,56];
+  const BODY=[30,58],NECK=[352,150],SH_F=[300,205],SH_B=[338,190],MOUTH=[455,62],FIRE=[1055,890];
+  const POSE={rest:{fu:-28,ff:38,bu:-22,bf:28,hd:0,ca:0},drag:{fu:-58,ff:-112,bu:-22,bf:28,hd:-4,ca:1},sip:{fu:-28,ff:38,bu:-66,bf:-120,hd:-14,ca:0},
+    warm:{fu:-72,ff:-8,bu:-22,bf:28,hd:2,ca:0},flick:{fu:-80,ff:-20,bu:-22,bf:28,hd:2,ca:0},light:{fu:-58,ff:-112,bu:-22,bf:28,hd:-6,ca:1},doze:{fu:-22,ff:48,bu:-16,bf:40,hd:14,ca:0}};
+  let p,act,at,q,burn,ash,smoke,puffs,sparks,butt,blink,fl,lastFl,dragHot,lighter;
+  function init(){p={...POSE.rest};act="rest";at=0;q=[];burn=.1;ash=0;smoke=[];puffs=[];sparks=[];butt=null;blink=3;fl=[];lastFl=0;dragHot=0;lighter=0}
+  let cx=0,cy=0,sc=1;function center(){return[cx,cy]}
+  const rot=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];
+  function part(n,at_,a){if(!ok(n))return;const pv=PV[n]||[0,0];ctx.save();ctx.translate(at_[0],at_[1]);ctx.rotate(a);ctx.drawImage(IMG[n],-pv[0],-pv[1]);ctx.restore()}
+  function arm(u,f,sh,up,fo){const a1=p[up]*D,a2=p[fo]*D,ev=[EL[u][0]-PV[u][0],EL[u][1]-PV[u][1]],e=rot(ev,a1),E=[sh[0]+e[0],sh[1]+e[1]];
+    part(u,sh,a1);return{E,a2}}
+  function hand(f,E,a2,pt){const v=rot([pt[0]-PV[f][0],pt[1]-PV[f][1]],a2);return[E[0]+v[0],E[1]+v[1]]}
+  // ---------------- fire ----------------
+  function flames(t,x,y,h,low){if(t-lastFl>1/12||!fl.length){lastFl=t;fl=[];const n=low?3:6;for(let i=0;i<n;i++){const k=(i+.5)/n-.5;fl.push({x:k*h*.85+noise1(t*3+i,i)*h*.06,h:h*(low?.25:1)*(1-Math.abs(k)*1.1)*(.75+.35*Math.abs(noise1(t*4,i*7))),w:h*.22*(1-Math.abs(k)*.6),lean:noise1(t*2,i*3)*.25})}}
+    const bands=[["#c2290e",1],["#ff6a1a",.78],["#ffb03a",.55],["#fff1c4",.3]];
+    ctx.save();ctx.translate(x,y);for(const [col,k] of bands){ctx.fillStyle=col;for(const f of fl){const H_=f.h*k,W_=f.w*(.5+k*.5);ctx.beginPath();ctx.moveTo(f.x-W_,0);
+      ctx.quadraticCurveTo(f.x-W_*1.1,-H_*.45,f.x+f.lean*H_,-H_);ctx.quadraticCurveTo(f.x+W_*1.1,-H_*.45,f.x+W_,0);ctx.closePath();ctx.fill()}}ctx.restore()}
+  function cig(t,H_,a,len){// filter at the hand, burning tip outward
+    const full=190,vis=full*(1-.72*burn);if(!ok("camp_cig"))return null;ctx.save();ctx.translate(H_[0],H_[1]);ctx.rotate(a);
+    ctx.drawImage(IMG.camp_cig,0,0,vis,41,-14,-10,vis,41*.5);const tip=vis-14;
+    ctx.fillStyle="#8d8a86";ctx.fillRect(tip-ash,-8.5,ash,12);
+    const glow=.55+.45*dragHot+.15*Math.sin(t*9);ctx.globalCompositeOperation="lighter";const g=ctx.createRadialGradient(tip,-2.5,0,tip,-2.5,26);g.addColorStop(0,`rgba(255,120,40,${.8*glow})`);g.addColorStop(1,"rgba(255,80,20,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(tip,-2.5,26,0,7);ctx.fill();
+    ctx.fillStyle=`rgba(255,${170+60*dragHot|0},90,${.9})`;ctx.beginPath();ctx.arc(tip,-2.5,5.5,0,7);ctx.fill();ctx.restore();
+    const v=rot([tip,-2.5],a);return[H_[0]+v[0],H_[1]+v[1]]}
+  function puff(x,y,vx,vy,n,big){for(let i=0;i<n;i++)smoke.push({x,y,vx:vx+rnd(-6,6),vy:vy+rnd(-6,6),t:0,d:rnd(2.5,4),r:big?rnd(10,18):rnd(4,8),a:big?.32:.22,ph:rnd(0,6)})}
+  function draw(dt,t){
+    const night=!!st.sleepy;sc=SZ()*1.05/1300;const [ax,ay]=anc(SZ()*.5);cx=ax;cy=ay;
+    // ---- action queue ----
+    at+=dt;if(!q.length){
+      if(night){q=[["doze",4]]}
+      else{const r=Math.random();
+        if(burn>=1)q=[["flick",.5],["rest",1.2],["light",2.2],["rest",3]];
+        else if(r<.5)q=[["drag",1.1],["hold",1.4],["exhale",1],["rest",rnd(5,9)]];
+        else if(r<.72)q=[["sip",1.2],["sipHold",1.2],["rest",rnd(4,7)]];
+        else if(r<.88)q=[["warm",1.2],["warmHold",3],["rest",rnd(3,6)]];
+        else q=[["rest",rnd(4,8)]]}
+      at=0}
+    const [nm,dur]=q[0];const tgt=POSE[{hold:"drag",exhale:"rest",sipHold:"sip",warmHold:"warm"}[nm]||nm]||POSE.rest;
+    const k=Math.min(1,dt*(nm==="flick"?10:3.2));for(const key in tgt)p[key]=lerp(p[key],tgt[key],k);
+    if(nm==="hold"){dragHot=Math.min(1,dragHot+dt*2);burn=Math.min(1,burn+dt*.055);ash=Math.min(14,ash+dt*3)}else dragHot=Math.max(0,dragHot-dt*1.5);
+    if(nm==="exhale"&&at<dt*1.5){const m=[MOUTH[0],MOUTH[1]];puff(m[0],m[1],34,-8,7,true)}
+    if(ash>9&&Math.random()<dt*.15)ash=0;
+    if(nm==="flick"&&at<dt*1.5&&!butt){butt={t:0}}
+    if(nm==="light"){if(at<dt*1.5){burn=0;ash=0}lighter=at<1.6?1:0}else lighter=0;
+    if(at>=dur){q.shift();at=0}
+    blink-=dt;
+    // ---- draw: world in sheet pixels ----
+    ctx.save();ctx.translate(cx-650*sc,cy-480*sc);ctx.scale(sc,sc);
+    const fl_=night?.35:1,flick=.85+.15*noise1(t*7,1);
+    // ground glow
+    ctx.save();ctx.globalCompositeOperation="lighter";let g=ctx.createRadialGradient(FIRE[0],FIRE[1]-40,0,FIRE[0],FIRE[1]-40,520*fl_);g.addColorStop(0,`rgba(255,120,40,${.22*flick*fl_})`);g.addColorStop(1,"rgba(255,90,20,0)");ctx.fillStyle=g;ctx.fillRect(FIRE[0]-700,FIRE[1]-700,1400,1400);ctx.restore();
+    // back arm (beer) behind the body
+    const B=arm("camp_armB","camp_foreB",SH_B,"bu","bf");
+    const fist=hand("camp_foreB",B.E,B.a2,FIST);
+    const sipK=clamp((p.bu+22)/(-66+22),0,1);if(ok("camp_bottle")){ctx.save();ctx.translate(fist[0],fist[1]);ctx.rotate(lerp(.12,-2.35,sipK));ctx.drawImage(IMG.camp_bottle,-53,-28);ctx.restore()}
+    part("camp_foreB",B.E,B.a2);
+    if(ok("camp_body"))ctx.drawImage(IMG.camp_body,BODY[0],BODY[1]);
+    const closed=night||blink<0||nm==="hold"||nm==="sipHold";if(blink<-.15)blink=rnd(3,6);
+    part(closed?"camp_headC":"camp_headO",NECK,p.hd*D);
+    // front arm with the cigarette
+    const F=arm("camp_armF","camp_foreF",SH_F,"fu","ff");part("camp_foreF",F.E,F.a2);
+    const grip=hand("camp_foreF",F.E,F.a2,GRIP);let tip=null;
+    if(!(nm==="flick"&&butt)&&!(q[0]&&q[0][0]==="rest"&&butt&&butt.t<1.2)&&!night)tip=cig(t,grip,lerp(F.a2-.25,-.18,p.ca));
+    if(night&&burn<1)tip=null;
+    if(lighter){ctx.save();ctx.globalCompositeOperation="lighter";const lx=grip[0]+40,ly=grip[1]-10,h=26+6*Math.sin(t*30);ctx.fillStyle="rgba(255,170,60,.9)";ctx.beginPath();ctx.ellipse(lx,ly-h/2,6,h/2,0,0,7);ctx.fill();ctx.fillStyle="rgba(255,240,200,.95)";ctx.beginPath();ctx.ellipse(lx,ly-h*.35,3,h*.3,0,0,7);ctx.fill();ctx.restore()}
+    // butt flying into the fire
+    if(butt){butt.t+=dt;const k2=Math.min(1,butt.t/.9);const bx=lerp(grip[0],FIRE[0],k2),by=lerp(grip[1],FIRE[1]-40,k2)-Math.sin(Math.PI*k2)*160;
+      ctx.fillStyle="#ffb070";ctx.fillRect(bx-8,by-3,16,6);if(k2>=1){for(let i=0;i<16;i++)sparks.push({x:FIRE[0]+rnd(-20,20),y:FIRE[1]-50,vx:rnd(-80,80),vy:rnd(-260,-120),t:0,d:rnd(.6,1.4)});butt=null}}
+    // thin smoke from the tip between drags
+    if(tip&&Math.random()<dt*7)smoke.push({x:tip[0],y:tip[1],vx:rnd(-3,3),vy:-28,t:0,d:rnd(2.5,3.5),r:rnd(2,4),a:.2,ph:rnd(0,6)});
+    for(const m of smoke){m.t+=dt;m.x+=(m.vx+Math.sin(m.t*2+m.ph)*10)*dt;m.y+=m.vy*dt;m.vx*=.99;m.r+=dt*6;const a=m.a*(1-m.t/m.d);ctx.fillStyle=`rgba(190,185,180,${a})`;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,7);ctx.fill()}
+    smoke=smoke.filter(m=>m.t<m.d);
+    // fire
+    if(ok("camp_base"))ctx.drawImage(IMG.camp_base,FIRE[0]-170,FIRE[1]-55);
+    flames(t,FIRE[0],FIRE[1]-30,night?90:165,night);
+    ctx.save();ctx.globalCompositeOperation="lighter";g=ctx.createRadialGradient(FIRE[0],FIRE[1]-90,0,FIRE[0],FIRE[1]-90,200);g.addColorStop(0,`rgba(255,160,60,${.35*flick*fl_})`);g.addColorStop(1,"rgba(255,90,20,0)");ctx.fillStyle=g;ctx.fillRect(FIRE[0]-220,FIRE[1]-300,440,320);
+    if(Math.random()<dt*(night?1:4))sparks.push({x:FIRE[0]+rnd(-50,50),y:FIRE[1]-60,vx:rnd(-20,20),vy:rnd(-160,-70),t:0,d:rnd(1,2.2)});
+    for(const s_ of sparks){s_.t+=dt;s_.x+=(s_.vx+noise1(s_.t*3,s_.d*9)*30)*dt;s_.y+=s_.vy*dt;s_.vy+=40*dt;const a=1-s_.t/s_.d;ctx.fillStyle=`rgba(255,${180+60*a|0},90,${a})`;ctx.fillRect(s_.x-2,s_.y-2,4,4)}
+    sparks=sparks.filter(s_=>s_.t<s_.d);
+    // warm rim light flicker over the guy
+    g=ctx.createRadialGradient(FIRE[0],FIRE[1]-150,0,FIRE[0],FIRE[1]-150,900);g.addColorStop(0,`rgba(255,110,30,${.10*flick*fl_})`);g.addColorStop(1,"rgba(255,110,30,0)");ctx.fillStyle=g;ctx.fillRect(0,0,1300,960);ctx.restore();
+    ctx.restore();
+    if(st.tap){q=[["warm",1],["warmHold",2],["rest",2]];at=0}
+  }
+  return{init,draw,center,_q:x=>{q=x;at=0},_burn:v=>burn=v}})();
 // RIFT — long-winged glitch bat built from separate parts: shoulder, elbow and wrist all bend,
 // membranes stretch between the bones, ears twitch, a 3-piece tail swishes, and it glitch-teleports.
 const RIFT={"rift_core": {"w": 264, "h": 676, "p": [132.0, 338.0]}, "rift_earL": {"w": 264, "h": 676, "p": [100, 140]}, "rift_earR": {"w": 264, "h": 676, "p": [164, 140]}, "rift_tail1": {"w": 264, "h": 676, "p": [137.51470588235293, 470.0]}, "rift_tail2": {"w": 264, "h": 676, "p": [161.5, 540.0]}, "rift_tail3": {"w": 264, "h": 676, "p": [104.0, 610.0]}, "rift_upper": {"w": 352, "h": 142, "p": [35.5, 91.5], "len": 302.5}, "rift_fore": {"w": 380, "h": 91, "p": [34.5, 47.5], "len": 331.5}, "rift_outer": {"w": 407, "h": 512, "p": [29, 101], "len": 175.0}, "rift_inner": {"w": 303, "h": 397, "p": null}, "rift_glitch": {"w": 475, "h": 485, "p": null}, "rift_eyes": {"w": 170, "h": 95, "p": null}};
@@ -1321,7 +1413,7 @@ function notify(app){const a=(app||"").toLowerCase();notchCol=a.includes("whatsa
 function drawNotch(dt){notchGlow=Math.max(0,notchGlow-dt*.6);if(notchGlow<=0)return;const a=Math.min(1,notchGlow),x=NX(),y=S.notchY||18,t=st.t;
   ctx.save();ctx.globalCompositeOperation="lighter";for(let i=0;i<3;i++){const k=((t*.7+i/3)%1);ctx.strokeStyle=notchCol;ctx.globalAlpha=a*(1-k)*.55;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,10+k*26,0,7);ctx.stroke()}
   ctx.globalAlpha=a*.5;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.stroke();ctx.restore()}
-const OWNNIGHT=()=>[scene.rift,scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch];
+const OWNNIGHT=()=>[scene.camp,scene.rift,scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch];
 function drawScene(dt){const sc=curSc;if(!sc)return;if(!(S.charge&&st.charging))cfx.was=false;if(hungry&&running)dt*=.55;if(wasHungry&&st.charging&&!hungry){wasHungry=false;sc.feed?sc.feed():(st.picked=6);notchGlow=1;notchCol="#8cffd0"}if(hungry)wasHungry=true;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}if(!cmHiding)sc.draw(dt,st.t);if(hungry&&running){ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(0,0,W,H)}drawNotch(dt)}
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
   const f=p(S.nFrom),to=p(S.nTo);return f<to?(m>=f&&m<to):(m>=f||m<to)}
@@ -1392,7 +1484,7 @@ $("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.n
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="31";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="32";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
