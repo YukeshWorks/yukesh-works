@@ -106,6 +106,7 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
       <p id="pvDesc"></p>
       <div class="seg" id="pvMode"><button data-m="normal" class="on">Normal</button><button data-m="charge">Charging</button><button data-m="night">Night</button></div>
       <small class="note">Live preview · tap a mode to see how it reacts</small>
+      <div id="timeOpts" style="display:none;margin-top:14px;padding:12px 14px;border:1px solid #2be3c455;border-radius:14px;background:#0b0f16"><div class="rowc"><div><b class="ct" id="timeTitle">Minutes per bag</b><p class="sub2" id="timeSub">How long one bag lasts before it tears</p></div><output id="timeOut"></output></div><input type="range" id="timeMin" min="1" max="60"></div>
     </div>
   </section>
 
@@ -113,9 +114,9 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
 
   <section class="tab" data-p="c">
     <div class="scenes" id="scenes"></div>
-    <div class="card" id="timeOpts" style="display:none"><div class="rowc"><div><b class="ct" id="timeTitle">Minutes per bag</b><p class="sub2" id="timeSub">How long one bag lasts before it tears</p></div><output id="timeOut"></output></div><input type="range" id="timeMin" min="1" max="60"></div>
     <div id="customOpts" class="card" style="display:none">
       <b class="ct">Your own image</b><p class="sub2">PNG, GIF or WebP. Animated GIF/WebP plays too. Black or transparent background looks best.</p>
+
       <label class="go" style="display:block;text-align:center;margin-top:10px;padding:12px;font-size:15px">Choose image<input type="file" id="customFile" accept="image/*" hidden></label>
       <p class="lbl">Motion</p>
       <div class="seg wide" id="customMotion"><button data-cm="float">Float</button><button data-cm="breathe">Breathe</button><button data-cm="still">Still</button></div>
@@ -1584,7 +1585,7 @@ $("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.n
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="36";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="37";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
