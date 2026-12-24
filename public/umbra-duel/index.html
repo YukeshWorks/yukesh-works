@@ -48,7 +48,27 @@ input{font:inherit;font-size:30px;letter-spacing:.3em;text-transform:uppercase;w
 #over.on{display:flex}
 #overMsg{opacity:.8}
 #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#1a0e0e;border:1px solid #6a2a2a;padding:8px 16px;display:none;z-index:9}
+#pads{display:none;position:fixed;left:0;right:0;bottom:0;z-index:6;justify-content:space-between;align-items:flex-end;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));pointer-events:none;user-select:none;-webkit-user-select:none}
+body.touch.ingame #pads{display:flex}
+body.touch #gameHint{display:none!important}
+.pad{display:flex;gap:8px;align-items:flex-end;pointer-events:auto;touch-action:none}
+.dpad{display:grid;grid-template-columns:repeat(3,32px);grid-template-rows:repeat(3,32px);gap:3px}
+.acts{display:grid;grid-template-columns:repeat(2,32px);gap:3px}
+.pb{width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;font-size:12px;letter-spacing:0;background:rgba(14,12,13,.72);border:1px solid #6b5a40;border-radius:8px;color:#ece4d2;touch-action:none}
+.pb:hover{box-shadow:none}
+.pb.on{background:rgba(217,180,106,.45);border-color:var(--gold)}
+.pb.dl{grid-column:1;grid-row:1}.pb.du{grid-column:2;grid-row:1}.pb.dr{grid-column:3;grid-row:1}
+.pb.dlft{grid-column:1;grid-row:2}.pb.dgap{visibility:hidden}.pb.drt{grid-column:3;grid-row:2}
+.pb.dd{grid-column:2;grid-row:3}
 #gameHint{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);font-size:12px;opacity:.45;z-index:4;display:none;white-space:nowrap}
+
+#rot{display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.93);color:#f4eedd;align-items:center;justify-content:center;padding:24px;text-align:center;font:16px/1.45 system-ui,-apple-system,sans-serif}
+#rot.show{display:flex}
+#rot .rb{max-width:320px}
+#rot .rph{font-size:56px;display:inline-block;animation:rotSpin 2.4s ease-in-out infinite}
+#rot p{margin:14px 0 18px}
+#rot button{margin:5px;padding:10px 16px;border-radius:10px;border:1px solid #8a7a5a;background:#1a1612;color:#f4eedd;font:inherit;cursor:pointer}
+@keyframes rotSpin{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 </style></head><body>
 <canvas id="c"></canvas>
 
@@ -94,6 +114,12 @@ input{font:inherit;font-size:30px;letter-spacing:.3em;text-transform:uppercase;w
 </div>
 
 <div id="over"><span id="overMsg"></span><button id="btnRematch">Rematch</button><button id="btnGear">Change Gear</button><button id="btnMenu">Main Menu</button></div>
+<div id="pads">
+  <div class="pad"><div class="dpad"><button class="pb dl" data-k="L">◀</button><button class="pb du" data-k="U">▲</button><button class="pb dr" data-k="R">▶</button><button class="pb dd" data-k="D">▼</button></div>
+    <div class="acts"><button class="pb" data-k="A">A</button><button class="pb" data-k="K">K</button><button class="pb" data-k="T">T</button><button class="pb" data-k="S">S</button></div></div>
+  <div class="pad"><div class="acts"><button class="pb" data-k="A">A</button><button class="pb" data-k="K">K</button><button class="pb" data-k="T">T</button><button class="pb" data-k="S">S</button></div>
+    <div class="dpad"><button class="pb dl" data-k="L">◀</button><button class="pb du" data-k="U">▲</button><button class="pb dr" data-k="R">▶</button><button class="pb dd" data-k="D">▼</button></div></div>
+</div>
 <div id="toast"></div>
 <div id="gameHint">P1: A D W S · F weapon · G kick · H throw · R spirit &nbsp;|&nbsp; P2: ← → ↑ ↓ · K weapon · L kick · ; throw · P spirit &nbsp;|&nbsp; Esc: leave</div>
 
@@ -589,8 +615,8 @@ function step(){
 
 /* ================= INPUT ================= */
 const keys={};
-const MAP=[{L:['KeyA'],R:['KeyD'],U:['KeyW'],D:['KeyS'],A:['KeyF'],K:['KeyG'],T:['KeyH'],S:['KeyR']},
-  {L:['ArrowLeft'],R:['ArrowRight'],U:['ArrowUp'],D:['ArrowDown'],A:['KeyK','Numpad1'],K:['KeyL','Numpad2'],T:['Semicolon','Numpad3'],S:['KeyP','Numpad0']}];
+const MAP=[{L:['KeyA','TP1L'],R:['KeyD','TP1R'],U:['KeyW','TP1U'],D:['KeyS','TP1D'],A:['KeyF','TP1A'],K:['KeyG','TP1K'],T:['KeyH','TP1T'],S:['KeyR','TP1S']},
+  {L:['ArrowLeft','TP2L'],R:['ArrowRight','TP2R'],U:['ArrowUp','TP2U'],D:['ArrowDown','TP2D'],A:['KeyK','Numpad1','TP2A'],K:['KeyL','Numpad2','TP2K'],T:['Semicolon','Numpad3','TP2T'],S:['KeyP','Numpad0','TP2S']}];
 function readBits(m){let b=0;for(const k in m)if(m[k].some(c=>keys[c]))b|=B[k];return b;}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter')$('#btnJoin').click();return;}
   keys[e.code]=true;if(screen==='game'){if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();if(e.code==='Escape')leaveGame();}});
@@ -868,6 +894,19 @@ function drawAmb(g,stage,dt){const k=dt/TICK;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');cv.width=W*DPR;cv.height=H*DPR;
 function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px';}
 addEventListener('resize',fit);fit();
+/* touch pads: left cluster = player 1, right cluster = player 2 */
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+document.querySelectorAll('#pads .pad').forEach((pad,i)=>{
+  const who=i===0?'TP1':'TP2';
+  pad.querySelectorAll('[data-k]').forEach(b=>{
+    const code=who+b.dataset.k;
+    const on=e=>{e.preventDefault();keys[code]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
+    const off=e=>{e.preventDefault();keys[code]=false;b.classList.remove('on')};
+    b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);
+    b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+});
 function trailUpd(f,J,cs,now){const an=f.s==='atk'&&ANIM[clsOf(f).id][f.ak];let src=null;
   if(an)for(const h of an.hits)if(h.src&&f.at>=h.a-50&&f.at<=h.b+30){src=h.src;break;}
   if(src){const s=localSegs(f,J,src);if(s.length)cs.trail.push({a:toW(f,s[0][0]),b:toW(f,s[s.length-1][1]),t:now,w:src[0]==='w'});}
@@ -940,7 +979,7 @@ function startMatch(mode,los,stage){
   G={mode,lo:los.map(l=>o(l)),stage,f:[mkF(0,o(los[0])),mkF(1,o(los[1]))],phase:'intro',pt:0,round:1,wins:[0,0],timer:ROUND_MS,rw:-1,ko:0,slow:0,shake:0,in:[0,0],out:[],
     names:mode==='local'?['PLAYER 1','PLAYER 2']:(NET.my===0?['YOU','RIVAL']:['RIVAL','YOU'])};
   PJ=[];CS=[newCS(),newCS()];parts=[];pops=[];amb=[];accum=0;overShown=false;
-  for(const s of document.querySelectorAll('.scr'))s.classList.remove('on');screen='game';$('#over').classList.remove('on');$('#gameHint').style.display='block';
+  for(const s of document.querySelectorAll('.scr'))s.classList.remove('on');screen='game';document.body.classList.add('ingame');$('#over').classList.remove('on');$('#gameHint').style.display='block';
   handleEv({k:'sfx',n:'bell'});}
 let overShown=false;
 function showOver(){overShown=true;const ov=$('#over');ov.classList.add('on');const guest=G.mode==='guest';
@@ -965,7 +1004,7 @@ function leaveGame(){if(!G)return;$('#over').classList.remove('on');$('#gameHint
 /* ================= UI ================= */
 const $=s=>document.querySelector(s);
 let screen='menu';
-function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);screen=id;$('#over').classList.remove('on');$('#gameHint').style.display='none';}
+function show(id){for(const s of document.querySelectorAll('.scr'))s.classList.toggle('on',s.id===id);screen=id;document.body.classList.toggle('ingame',id==='game');$('#over').classList.remove('on');$('#gameHint').style.display='none';}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',3500);}
 const CATS=[['w','Weapon',WPN],['a','Armor',ARM],['h','Helmet',HELM],['r','Ranged',RNG]];
 let LO=[{w:2,a:1,h:1,r:0},{w:12,a:3,h:2,r:1}];
@@ -1071,5 +1110,29 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(100,now-lastT);
     if(!G)return;updParts(dt);render(now,dt);}
   else{ctx.setTransform(DPR,0,0,DPR,0,0);ctx.drawImage(stageCv(3),0,0,W,H);drawAmb(ctx,3,dt);if(screen==='loadout')drawPreviews(dt,now);}}
 requestAnimationFrame(loop);
+</script>
+<div id="rot"><div class="rb"><div class="rph">📱</div><p>Turn your phone sideways to play in landscape.</p><button id="rotGo">Go fullscreen</button><button id="rotNo">Keep portrait</button></div></div>
+<script>
+window.rotActive=function(){return document.body.classList.contains('ingame');};
+(function(){
+  var rot=document.getElementById('rot'), dismissed=false;
+  var mq=matchMedia('(orientation: portrait) and (pointer: coarse)');
+  var active=function(){ return typeof window.rotActive==='function' ? window.rotActive() : true; };
+  function upd(){ rot.classList.toggle('show', mq.matches && !dismissed && active()); }
+  mq.addEventListener && mq.addEventListener('change', upd);
+  window.addEventListener('resize', upd);
+  new MutationObserver(upd).observe(document.body,{attributes:true,attributeFilter:['class']});
+  document.getElementById('rotNo').onclick=function(){ dismissed=true; upd(); };
+  document.getElementById('rotGo').onclick=function(){
+    var de=document.documentElement;
+    var go=(de.requestFullscreen||de.webkitRequestFullscreen||function(){return Promise.reject();}).call(de);
+    Promise.resolve(go).catch(function(){}).then(function(){
+      try{ screen.orientation && screen.orientation.lock('landscape').catch(function(){}); }catch(e){}
+      setTimeout(upd,400);
+    });
+    dismissed=true; setTimeout(upd,400);
+  };
+  upd();
+})();
 </script>
 </body></html>

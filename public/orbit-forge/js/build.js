@@ -8,11 +8,12 @@ function setParts(list){ BLD.v++; BLD.parts = list.filter(p => PARTS[p.id]).map(
 function pushUndo(){ BLD.undo.push(JSON.stringify(bpOut(BLD.parts))); if (BLD.undo.length > 60) BLD.undo.shift(); }
 function undo(){ const s = BLD.undo.pop(); if (!s){ toast('Nothing to undo'); return; } setParts(JSON.parse(s)); buildChanged(); }
 const selPart = () => BLD.parts.find(p => p.uid === BLD.sel) || null;
+const landBuild = () => W > H && H < 560;
 function fitView(){
   if (!BLD.parts.length){ BLD.cam = {x:0, y:12, s:14}; return; }
-  const bb = bboxOf(BLD.parts), top = 200, bot = 170, h = Math.max(4, bb.h), w = Math.max(4, bb.w);
-  const s = clamp(Math.min((H - top - bot) / (h * 1.12), (W - 150) / (w * 1.25)), 1.2, 40);
-  BLD.cam = {x:(bb.x0 + bb.x1) / 2, y:(bb.y0 + bb.y1) / 2 - (bot - top) / 2 / s, s};
+  const L = landBuild(), bb = bboxOf(BLD.parts), top = L ? 70 : 200, bot = L ? 24 : 170, statW = Math.min(W * 0.46, 380), side = L ? 236 + statW : 0, tx = L ? (236 + W - statW) / 2 : W / 2, h = Math.max(4, bb.h), w = Math.max(4, bb.w);
+  const s = clamp(Math.min((H - top - bot) / (h * 1.12), (W - (L ? 40 : 150) - side) / (w * 1.25)), 1.2, 40);
+  BLD.cam = {x:(bb.x0 + bb.x1) / 2 - (tx - W / 2) / s, y:(bb.y0 + bb.y1) / 2 - (bot - top) / 2 / s, s};
 }
 const w2sB = (x, y) => [W / 2 + (x - BLD.cam.x) * BLD.cam.s, H / 2 - (y - BLD.cam.y) * BLD.cam.s];
 const s2wB = (sx, sy) => [BLD.cam.x + (sx - W / 2) / BLD.cam.s, BLD.cam.y - (sy - H / 2) / BLD.cam.s];
@@ -44,7 +45,7 @@ function addPart(id){
   else if (BLD.parts.length){ const bb = bboxOf(BLD.parts); p.x = 0; p.y = bb.y0 - d.h / 2; }
   else { p.x = 0; p.y = d.h / 2; }
   BLD.parts.push(p); freeSpot(p); BLD.sel = p.uid; buildChanged(); AUD.sfx('place');
-  const [sx, sy] = w2sB(p.x, p.y); if (sy > H - 190 || sy < 180 || sx < 40 || sx > W - 40) BLD.cam.y = p.y + (H / 2 - (H - 200) * 0.55) / BLD.cam.s * -1 + 0;
+  const [sx, sy] = w2sB(p.x, p.y); if (landBuild() ? (sy > H - 24 || sy < 70 || sx < 240 || sx > W - Math.min(W * 0.46, 380)) : (sy > H - 190 || sy < 180 || sx < 40 || sx > W - 40)) { if (landBuild()) fitView(); else BLD.cam.y = p.y + (H / 2 - (H - 200) * 0.55) / BLD.cam.s * -1 + 0; }
 }
 function toolDup(){ const s = selPart(); if (!s) return; pushUndo(); AUD.sfx('place'); const r = rectOf(s), [w] = dims(s); const p = {...s, uid:UID++, x:r[2] + w / 2}; BLD.parts.push(p); freeSpot(p); BLD.sel = p.uid; buildChanged(); }
 function toolRot(){ const s = selPart(); if (!s) return; pushUndo(); AUD.sfx('rotate'); s.r = (s.r + 1) % 4; const [x, y] = snapPos(s, s.x, s.y); s.x = x; s.y = y; buildChanged(); }

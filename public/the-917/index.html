@@ -138,6 +138,14 @@ div.slot{cursor:default;opacity:.5}
 .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flm .25s ease-in-out infinite alternate}
 @keyframes flm{to{transform:scale(.88,1.08)}}
 @media (prefers-reduced-motion:reduce){.ghost,.drip,.fogA,.fogB,.glint,.aura,.shiver,.flame,.slowpush{animation:none}#scare img,#stage.shake,#cu.pop{animation:none}}
+
+#rot{display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.93);color:#f4eedd;align-items:center;justify-content:center;padding:24px;text-align:center;font:16px/1.45 system-ui,-apple-system,sans-serif}
+#rot.show{display:flex}
+#rot .rb{max-width:320px}
+#rot .rph{font-size:56px;display:inline-block;animation:rotSpin 2.4s ease-in-out infinite}
+#rot p{margin:14px 0 18px}
+#rot button{margin:5px;padding:10px 16px;border-radius:10px;border:1px solid #8a7a5a;background:#1a1612;color:#f4eedd;font:inherit;cursor:pointer}
+@keyframes rotSpin{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 </style>
 </head>
 <body>
@@ -584,5 +592,29 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 
+<div id="rot"><div class="rb"><div class="rph">📱</div><p>Turn your phone sideways to play in landscape.</p><button id="rotGo">Go fullscreen</button><button id="rotNo">Keep portrait</button></div></div>
+<script>
+window.rotActive=function(){return true;};
+(function(){
+  var rot=document.getElementById('rot'), dismissed=false;
+  var mq=matchMedia('(orientation: portrait) and (pointer: coarse)');
+  var active=function(){ return typeof window.rotActive==='function' ? window.rotActive() : true; };
+  function upd(){ rot.classList.toggle('show', mq.matches && !dismissed && active()); }
+  mq.addEventListener && mq.addEventListener('change', upd);
+  window.addEventListener('resize', upd);
+  new MutationObserver(upd).observe(document.body,{attributes:true,attributeFilter:['class']});
+  document.getElementById('rotNo').onclick=function(){ dismissed=true; upd(); };
+  document.getElementById('rotGo').onclick=function(){
+    var de=document.documentElement;
+    var go=(de.requestFullscreen||de.webkitRequestFullscreen||function(){return Promise.reject();}).call(de);
+    Promise.resolve(go).catch(function(){}).then(function(){
+      try{ screen.orientation && screen.orientation.lock('landscape').catch(function(){}); }catch(e){}
+      setTimeout(upd,400);
+    });
+    dismissed=true; setTimeout(upd,400);
+  };
+  upd();
+})();
+</script>
 </body>
 </html>
