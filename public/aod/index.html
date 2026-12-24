@@ -211,6 +211,7 @@ const SCENES=[
  ["mecha","⚙️","Mecha core","Robot heart with spinning rings and sparks."],
  ["yumi","🐰","Yumi","A tiny bunny spirit with 15 moods. Charging pool, moonlit nights, and she reacts to you."],
  ["nyx","🦊","Nyx","A tiny void fox. Wakes up, pounces, curls up to charge, sleeps under the stars."],
+ ["box","🥊","Boxer","Punches a heavy bag until it tears and pours out its sand. One bag every 10 minutes; the torn ones pile up on the floor until you turn the screen on."],
  ["camp","🔥","Campfire","A calm guy by the fire with his beer. One cigarette every 10 minutes, stubbed in the ashtray — count the butts to see how long the screen was off."],
  ["rift","🦇","Rift","Long-winged glitch bat. Every wing joint flaps, ears twitch, tail swishes, glitch-teleports, hangs from the notch at night."],
  ["bat","🦇","Vesper","A night bat. Hovers, swoops, flies around, and sleeps hanging from a branch."],
@@ -808,6 +809,69 @@ scene.nyx=(()=>{
 
 
 // VESPER — bat, 11 animations x 12 drawings, each with 2 generated in-betweens (36 frames per animation)
+// BOXER — your 24 painted frames (combo + power moves) at 12 fps in plain order; the heavy bag swings and squashes
+// on every hit, wears through 5 damage stages over 10 minutes, starts leaking, then pours sand, tears, drops,
+// and lies on the floor. A new bag lowers in. Torn bags stay on the floor until the screen is turned on.
+scene.box=(()=>{
+  const CW=230,CH=170,BAG_SECS=600,BS=.27,BAGW=[181,181,184,191,210,475],BAGH=[638,638,638,637,637,209];
+  const HIT_C={3:1,6:1.2,9:1.4},HIT_P={3:1.3,7:2.2};
+  const LEAK={3:[84,559],4:[86,459]};
+  let seq,fi,ft,bagT,ang,av,squash,dust,sand,pile,torn,falling,dropIn,cx,cy,sc,shake;
+  function init(){seq=[];fi=0;ft=0;bagT=0;ang=0;av=0;squash=0;dust=[];sand=[];pile=0;torn=[];falling=null;dropIn=1;shake=0}
+  function center(){return[cx,cy]}
+  const PIV=[152,-28],FLOOR=166;
+  function nextSeq(){const r=Math.random();if(st.sleepy)return[["box_power",[10,11,11,10]]];
+    return r<.7?[["box_combo",[0,1,2,3,4,5,6,7,8,9,10,11]]]:[["box_power",[0,1,2,3,4,5,6,7,8,9,10,11]]]}
+  function bagStage(){return Math.min(4,Math.floor(bagT/BAG_SECS*5))}
+  function bagPt(lx,ly){const k=BAGW[0]*BS/2;const x=(lx*BS-BAGW[0]*BS/2),y=ly*BS;return[PIV[0]+x*Math.cos(ang)-y*Math.sin(ang),PIV[1]+(dropIn-1)*160+x*Math.sin(ang)+y*Math.cos(ang)]}
+  function hit(power,up){if(falling||dropIn<1)return;av+=-power*.32;if(up)av-=.15;squash=.12*power;shake=up?.5:power>2?1:0;
+    const hp=bagPt(0,300+(up?-80:0));for(let i=0;i<6+power*4;i++)dust.push({x:hp[0],y:hp[1],vx:rnd(-50,10),vy:rnd(-40,30),t:0,d:rnd(.3,.7),r:rnd(1.5,3.5),c:"rgba(240,220,200,"});
+    const sg=bagStage();if(sg>=3){const e=LEAK[sg];const p=bagPt(e[0],e[1]);for(let i=0;i<10*power;i++)sand.push({x:p[0]+rnd(-3,3),y:p[1],vx:rnd(-40,40),vy:rnd(-60,10),t:0})}}
+  function grain(x,y,a){ctx.fillStyle=`rgba(${200+rnd(-20,20)|0},${165+rnd(-20,15)|0},${105+rnd(-20,10)|0},${a})`;ctx.fillRect(x,y,1.6,1.6)}
+  function draw(dt,t){sc=SZ()*1.15/330;const [ax,ay]=anc(SZ()*.42);cx=ax;cy=ay;const night=!!st.sleepy;
+    if(!night&&!falling&&dropIn>=1)bagT+=dt;
+    // ---- boxer frames ----
+    if(!seq.length)seq=nextSeq();ft+=dt;const [sh,list]=seq[0];const fps=night?5:12;
+    if(ft>1/fps){ft=0;fi++;if(fi>=list.length){fi=0;seq.shift();if(!seq.length)seq=nextSeq()}
+      else{const f=list[fi];if(sh==="box_combo"&&HIT_C[f])hit(HIT_C[f]);if(sh==="box_power"&&HIT_P[f])hit(HIT_P[f],f===3)}}
+    const [S2,L2]=seq[0]||[sh,list],fr=L2[Math.min(fi,L2.length-1)];
+    // ---- bag physics ----
+    av+=(-ang*14-av*2.2)*dt;ang+=av*dt;squash=Math.max(0,squash-dt*.8);shake=Math.max(0,shake-dt*3);
+    if(bagT>=BAG_SECS&&!falling){falling={y:0,vy:0,r:0}}
+    ctx.save();ctx.translate(cx-165*sc+rnd(-1,1)*shake*2,cy-110*sc+rnd(-1,1)*shake*2);ctx.scale(sc,sc);
+    // floor
+    ctx.strokeStyle="rgba(255,120,60,.18)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-80,FLOOR+1);ctx.lineTo(420,FLOOR+1);ctx.stroke();
+    // torn bags on the floor (oldest first)
+    for(const b of torn){if(ok("box_bag5")){const w=BAGW[5]*BS*.8,h=BAGH[5]*BS*.8;ctx.save();ctx.translate(b.x,FLOOR-h/2+2-b.row*h*.55);if(b.f)ctx.scale(-1,1);ctx.drawImage(IMG.box_bag5,-w/2,-h/2,w,h);ctx.restore()}}
+    // sand pile under the bag
+    if(pile>0){const h=Math.min(16,Math.sqrt(pile)*.45),w=h*3.4+6;ctx.fillStyle="#b88f55";ctx.beginPath();ctx.moveTo(PIV[0]-w,FLOOR+1);ctx.quadraticCurveTo(PIV[0],FLOOR-h*2,PIV[0]+w,FLOOR+1);ctx.fill();ctx.fillStyle="rgba(240,205,140,.5)";ctx.beginPath();ctx.moveTo(PIV[0]-w*.5,FLOOR-h*.4);ctx.quadraticCurveTo(PIV[0],FLOOR-h*1.8,PIV[0]+w*.3,FLOOR-h*.6);ctx.lineTo(PIV[0],FLOOR-h*.5);ctx.fill()}
+    // chain from the ceiling + the bag
+    const st_=bagStage(),bn="box_bag"+st_;
+    if(!falling){const dy=(dropIn-1)*160;if(dropIn<1)dropIn=Math.min(1,dropIn+dt*.8);
+      ctx.strokeStyle="#8c8d96";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(PIV[0],-400);ctx.lineTo(PIV[0],PIV[1]+dy+2);ctx.stroke();
+      if(ok(bn)){const w=BAGW[st_]*BS,h=BAGH[st_]*BS;ctx.save();ctx.translate(PIV[0],PIV[1]+dy+(dropIn<1?Math.sin(dropIn*9)*4*(1-dropIn):0));ctx.rotate(ang);ctx.scale(1-squash*.6,1+squash*.3);ctx.drawImage(IMG[bn],-w/2,0,w,h);ctx.restore()}
+      // leaking / pouring sand — a living stream that sways with the bag
+      if(st_>=3&&!night){const e=LEAK[st_],p=bagPt(e[0],e[1]),rate=st_===4?150:30;for(let i=0;i<rate*dt;i++)sand.push({x:p[0]+rnd(-1.5,1.5)*(st_===4?2:1),y:p[1],vx:av*-30+rnd(-6,6),vy:rnd(0,20),t:0})}}
+    else{falling.vy+=600*dt;falling.y+=falling.vy*dt;falling.r+=dt*2.4;const w=BAGW[4]*BS,h=BAGH[4]*BS;
+      if(PIV[1]+falling.y+h*.6<FLOOR){ctx.save();ctx.translate(PIV[0],PIV[1]+falling.y);ctx.rotate(Math.min(1.5,falling.r));ctx.drawImage(IMG.box_bag4,-w/2,0,w,h);ctx.restore();
+        ctx.strokeStyle="#8c8d96";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(PIV[0],-400);ctx.lineTo(PIV[0],PIV[1]-20+Math.sin(t*20)*2);ctx.stroke()}
+      else{// thud: the torn bag joins the pile on the floor, sand bursts, a new bag lowers in
+        const n=torn.length;torn.push({x:PIV[0]+78+(n%3)*42,row:Math.floor(n/3),f:n%2===1});
+        for(let i=0;i<60;i++)sand.push({x:PIV[0]+rnd(-20,20),y:FLOOR-6,vx:rnd(-120,120),vy:rnd(-160,-40),t:0});
+        for(let i=0;i<14;i++)dust.push({x:PIV[0]+rnd(-30,30),y:FLOOR-4,vx:rnd(-60,60),vy:rnd(-40,-5),t:0,d:rnd(.6,1.2),r:rnd(3,6),c:"rgba(210,180,130,"});
+        shake=1.2;falling=null;bagT=0;pile=0;dropIn=0;ang=0;av=0;seq=[["box_power",[10,11]]];fi=0}}
+    // sand grains: fall, scatter, settle into the pile
+    for(const g of sand){g.t+=dt;g.vy+=520*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.vx*=.985;if(g.y>=FLOOR-1){g.dead=1;pile+=1}else grain(g.x,g.y,.9)}
+    sand=sand.filter(g=>!g.dead&&g.t<4);if(sand.length>1500)sand.splice(0,sand.length-1500);
+    // boxer
+    if(ok(S2)){const m=META[S2];ctx.drawImage(IMG[S2],fr*CW,0,CW,CH,0,0,CW,CH)}
+    // hit dust
+    for(const d of dust){d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.r+=dt*8;const a=.5*(1-d.t/d.d);ctx.fillStyle=d.c+a+")";ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,7);ctx.fill()}
+    dust=dust.filter(d=>d.t<d.d);
+    ctx.restore();
+    if(st.tap){seq=[["box_power",[6,7,8,9]]];fi=0}
+  }
+  return{init,draw,center,_bag:v=>{bagT=v},_torn:()=>torn.length}})();
 // CAMPFIRE — a guy on a log by a fire. Rig from painted parts (body, two heads, two arms in two pieces, bottle,
 // cigarette). Fire, light, sparks, ember, ash and smoke are drawn in code so they never stop moving.
 scene.camp=(()=>{
@@ -1422,7 +1486,7 @@ function notify(app){const a=(app||"").toLowerCase();notchCol=a.includes("whatsa
 function drawNotch(dt){notchGlow=Math.max(0,notchGlow-dt*.6);if(notchGlow<=0)return;const a=Math.min(1,notchGlow),x=NX(),y=S.notchY||18,t=st.t;
   ctx.save();ctx.globalCompositeOperation="lighter";for(let i=0;i<3;i++){const k=((t*.7+i/3)%1);ctx.strokeStyle=notchCol;ctx.globalAlpha=a*(1-k)*.55;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,10+k*26,0,7);ctx.stroke()}
   ctx.globalAlpha=a*.5;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.stroke();ctx.restore()}
-const OWNNIGHT=()=>[scene.camp,scene.rift,scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch];
+const OWNNIGHT=()=>[scene.box,scene.camp,scene.rift,scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch];
 function drawScene(dt){const sc=curSc;if(!sc)return;if(!(S.charge&&st.charging))cfx.was=false;if(hungry&&running)dt*=.55;if(wasHungry&&st.charging&&!hungry){wasHungry=false;sc.feed?sc.feed():(st.picked=6);notchGlow=1;notchCol="#8cffd0"}if(hungry)wasHungry=true;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}if(!cmHiding)sc.draw(dt,st.t);if(hungry&&running){ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(0,0,W,H)}drawNotch(dt)}
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
   const f=p(S.nFrom),to=p(S.nTo);return f<to?(m>=f&&m<to):(m>=f||m<to)}
@@ -1493,7 +1557,7 @@ $("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.n
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="33";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="34";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
