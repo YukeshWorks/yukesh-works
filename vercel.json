@@ -90,6 +90,11 @@
   ],
   "redirects": [
     {
+      "source": "/shattered-crowns/:path*",
+      "destination": "https://yukeshworks.github.io/yukesh-works/shattered-crowns/",
+      "permanent": false
+    },
+    {
       "source": "/extension",
       "destination": "/extension/",
       "permanent": false
