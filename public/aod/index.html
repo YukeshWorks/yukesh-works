@@ -1004,12 +1004,16 @@ function spiderLife(key){
     mode="drop";timer=0;queue=[];cur_=null;hang={len:0,a:.3,v:0,anchor:[NX(),0]};burst=0;startle=0;groom=0;events=st.t+rnd(6,12);
     feet=[];for(let i=0;i<8;i++)feet.push({p:[0,0],u:1,air:1})}
   function center(){return pos}
+  const onWeb=()=>mode==="weave"||(cur_&&cur_.fix)||(web&&Math.hypot(pos[0]-web.hub[0],pos[1]-web.hub[1])<BL*1.2);
   function airPose(){for(let i=0;i<8;i++){const r=restOf(i,.82,-.4);feet[i].p=r.foot;feet[i].u=1;feet[i].air=1}}
   // ---------- movement ----------
   function moveTo(t_,sp,dt,crawl){const d=[t_[0]-pos[0],t_[1]-pos[1]],dist=Math.hypot(d[0],d[1]);if(dist<BL*.04){vel=[0,0];return true}
     if(crawl&&dist>BL*2){burst-=dt;if(burst<-rnd(.25,.6))burst=rnd(.6,1.4);if(burst<0){vel=[0,0];return false}}
-    const v=Math.min(dist,sp*BL*dt);const ta=Math.atan2(d[1],d[0]);let da=ta-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
-    ang+=clamp(da,-5*dt,5*dt);const go=Math.abs(da)<1.1?1:.25;pos[0]+=d[0]/dist*v*go;pos[1]+=d[1]/dist*v*go;vel=[d[0]/dist*sp*BL*go,d[1]/dist*sp*BL*go];return false}
+    const v=Math.min(dist,sp*BL*dt);let go=1;
+    if(NOX&&!onWeb()){// Nox walks face-up toward you, leaning into the direction it travels (crab-walk), so its face stays visible
+      const lean=clamp(d[0]/dist,-1,1)*.38,ta=-Math.PI/2+lean;let da=ta-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;ang+=clamp(da,-4*dt,4*dt);go=Math.abs(da)<1.4?1:.35}
+    else{const ta=Math.atan2(d[1],d[0]);let da=ta-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+    ang+=clamp(da,-5*dt,5*dt);go=Math.abs(da)<1.1?1:.25}pos[0]+=d[0]/dist*v*go;pos[1]+=d[1]/dist*v*go;vel=[d[0]/dist*sp*BL*go,d[1]/dist*sp*BL*go];return false}
   function turnTo(a,dt){let da=a-ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;ang+=clamp(da,-3*dt,3*dt)}
   // ---------- legs ----------
   function stepLegs(dt){const spx=Math.hypot(vel[0],vel[1]),R=reachR(),stride=R*.42;gp+=spx*dt/stride;const moving=spx>BL*.05;
@@ -1044,7 +1048,7 @@ function spiderLife(key){
     if(NOX){if(ok("nox2_body"))ctx.drawImage(IMG.nox2_body,-BW/2,-BL/2,BW,BL);
       const pu=.5+.5*Math.sin(t*Math.PI*2/2.4);ctx.globalCompositeOperation="lighter";
       if(ok("nox2_rune")){ctx.globalAlpha=.25+.35*pu;const rw=BW*.78,rh=rw*367/285;ctx.drawImage(IMG.nox2_rune,-rw/2,BL*.5-rh-BL*.06,rw,rh)}
-      if(ok("nox2_eyes")){ctx.globalAlpha=.5+.4*pu;const ew=BW*.47,eh=ew*81/174;ctx.drawImage(IMG.nox2_eyes,-ew/2,-BL*.5+BL*.085,ew,eh)}
+      if(ok("nox2_eyes")){ctx.globalAlpha=.85+.15*pu;const ew=BW*.52,eh=ew*81/174;ctx.drawImage(IMG.nox2_eyes,-ew/2,-BL*.5+BL*.075,ew,eh);ctx.globalAlpha=.35+.2*pu;ctx.drawImage(IMG.nox2_eyes,-ew*.7,-BL*.5+BL*.075-eh*.2,ew*1.4,eh*1.4)}
       ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}
     else{ctx.scale(K,K);const ox=-RG.bw/2,oy=-RG.bh/2,P=Math.PI,T=t;
       if(RG.f){const m=META["rig_"+RG.f];if(ok("rig_"+RG.f)&&m){ctx.save();ctx.translate(ox+229,oy+40);ctx.rotate(.03*Math.sin(T*4*P));ctx.scale(1+.03*Math.sin(T*8*P),1+.07*Math.sin(T*6*P));ctx.drawImage(IMG["rig_"+RG.f],-285,-175,m[0],m[1]);ctx.restore()}}
@@ -1082,7 +1086,7 @@ function spiderLife(key){
         if(moveTo(tgt,cur_.sp,dt,cur_.crawl)){if(cur_.fix&&live){silk.push([live,tgt.slice(),cur_.sag?1:0]);live=null}
           if(cur_.face!=null)turnTo(cur_.face,dt);if(cur_.groom&&cur_.wait===cur_.pause)groom=cur_.pause;cur_.wait-=dt;if(cur_.wait<=0){const nx=cur_.next;cur_=null;if(nx)nx()}}}
       if(live)line(live,spinneret(),.32)}
-    else if(mode==="home"){turnTo(Math.PI/2,dt);vel=[0,0];
+    else if(mode==="home"){turnTo(NOX&&!onWeb()?-Math.PI/2:Math.PI/2,dt);vel=[0,0];
       if(night)events=t+5;
       if(!night&&(t>events||forced!=null)&&!fly){const r=forced!=null?forced:(st.away>300&&Math.random()<.6?.7:Math.random());forced=null;
         if(r<.38){fly=newFly(false);mode="idle";events=t+rnd(40,70)}                          // a fly lands somewhere: go hunting
@@ -1123,7 +1127,7 @@ function spiderLife(key){
   function notify(){shake=1.6;toHub(()=>{groom=1})}                         // something landed: the web trembles, it runs to check
   function feed(){if(!cocoons.length||mode==="drop"||mode==="weave"){groom=2;return}const c=cocoons[cocoons.length-1];mode="go";cur_=null;
     queue=[{to:c.p,sp:4,pause:2.2,groom:1,next:()=>{cocoons.splice(cocoons.indexOf(c),1)}},{to:web.hub,sp:3,face:Math.PI/2}]}   // plugged in: eat a cocoon
-  return{init,draw,center,greet,notify,feed,_ev:k=>{forced=k},_mode:()=>mode}}
+  return{init,draw,center,greet,notify,feed,_ev:k=>{forced=k},_mode:()=>mode,_go:p=>{fly=null;mode="go";cur_=null;queue=[{to:p,sp:2.6,crawl:1}]}}}
 scene.nox=spiderLife("nox");scene.pulse=spiderLife("pulse");scene.hex=spiderLife("hex");scene.mechspider=spiderLife("mech");scene.glitch=spiderLife("glitch");
 
 // SPIDER WEB (corner or round web, 1-4 spiders living on it)
@@ -1338,7 +1342,7 @@ $("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.n
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="29";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="30";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
