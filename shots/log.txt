@@ -1,0 +1,29 @@
+14
+ Physical size: 1080x2400
+ Physical density: 420
+
+1.9 Performing Streamed Install
+Success
+
+2.0 over 1.9 Performing Streamed Install
+Success
+
+aod Performing Streamed Install
+Success
+
+    versionName=2.0
+
+pinned via Add to home screen (831, 2253)
+widgets     host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@2eb5723
+    views=android.widget.RemoteViews@ad2f420
+  [0] hostId=HostId{user:0, app:10169, hostId:1024, pkg:com.google.android.apps.nexuslauncher}
+    callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@2eb5723
+
+gif at None
+pinned via Add to home screen (831, 2253)
+crash 
+pd 
+aod crash 
+12-24 15:40:42.394  4395  4395 I chromium: [INFO:CONSOLE(0)] "Error with Permissions-Policy header: Unrecognized feature: 'payment'.", source:  (0)
+12-24 15:40:42.394  4395  4395 I chromium: [INFO:CONSOLE(0)] "Error with Permissions-Policy header: Unrecognized feature: 'usb'.", source:  (0)
+
