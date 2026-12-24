@@ -837,11 +837,11 @@ scene.box=(()=>{
     // ---- boxer frames ----
     if(!seq.length)seq=nextSeq();ft+=dt;const [sh,list]=seq[0];const fps=night?5:12;
     if(ft>1/fps){ft=0;fi++;if(fi>=list.length){fi=0;seq.shift();if(!seq.length)seq=nextSeq()}
-      else{const f=list[fi];if(sh==="box_combo"&&HIT_C[f])hit(HIT_C[f]);if(sh==="box_power"&&HIT_P[f]){if(fin===1&&f===7){fin=2;shake=1.6;falling={x:0,vx:170,y:0,vy:-110,r:0,vr:5};const hp=bagPt(0,300);for(let i=0;i<70;i++)sand.push({x:hp[0]+rnd(-6,6),y:hp[1]+rnd(-30,30),vx:rnd(60,260),vy:rnd(-160,20),t:0});for(let i=0;i<18;i++)dust.push({x:hp[0],y:hp[1],vx:rnd(-40,120),vy:rnd(-60,30),t:0,d:rnd(.4,.9),r:rnd(2,5),c:"rgba(240,220,200,"})}else hit(HIT_P[f],f===3)}}}
+      else{const f=list[fi];if(sh==="box_combo"&&HIT_C[f])hit(HIT_C[f]);if((sh==="box_ko"&&f===4&&fin===1)||(sh==="box_power"&&HIT_P[f])){if(sh==="box_ko"){fin=2;shake=1.6;falling={x:0,vx:170,y:0,vy:-110,r:0,vr:5};const hp=bagPt(0,300);for(let i=0;i<70;i++)sand.push({x:hp[0]+rnd(-6,6),y:hp[1]+rnd(-30,30),vx:rnd(60,260),vy:rnd(-160,20),t:0});for(let i=0;i<18;i++)dust.push({x:hp[0],y:hp[1],vx:rnd(-40,120),vy:rnd(-60,30),t:0,d:rnd(.4,.9),r:rnd(2,5),c:"rgba(240,220,200,"})}else hit(HIT_P[f],f===3)}}}
     const [S2,L2]=seq[0]||[sh,list],fr=L2[Math.min(fi,L2.length-1)];
     // ---- bag physics ----
     av+=(-ang*14-av*2.2)*dt;ang+=av*dt;squash=Math.max(0,squash-dt*.8);shake=Math.max(0,shake-dt*3);
-    if(bagT>=BAGT()&&!falling&&!fin&&!night){fin=1;seq=[["box_power",[5,6,7,8,9]]];fi=0;ft=0}
+    if(bagT>=BAGT()&&!falling&&!fin&&!night){fin=1;seq=[["box_ko",[0,1,2,3,4,5,6,7,8,9,10,11]]];fi=0;ft=0}
     ctx.save();ctx.translate(cx-165*sc+rnd(-1,1)*shake*2,cy-110*sc+rnd(-1,1)*shake*2);ctx.scale(sc,sc);
     // floor
     ctx.strokeStyle="rgba(255,120,60,.18)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-80,FLOOR+1);ctx.lineTo(420,FLOOR+1);ctx.stroke();
@@ -864,7 +864,7 @@ scene.box=(()=>{
         const n=torn.length;torn.push({x:Math.max(PIV[0]+70,Math.min(PIV[0]+120,PIV[0]+falling.x)),row:0,f:n%2===1});for(const b of torn)if(b!==torn[torn.length-1]&&Math.abs(b.x-torn[torn.length-1].x)<30)torn[torn.length-1].row++;
         const lx=PIV[0]+falling.x;for(let i=0;i<60;i++)sand.push({x:lx+rnd(-20,20),y:FLOOR-6,vx:rnd(-120,120),vy:rnd(-160,-40),t:0});
         for(let i=0;i<14;i++)dust.push({x:lx+rnd(-30,30),y:FLOOR-4,vx:rnd(-60,60),vy:rnd(-40,-5),t:0,d:rnd(.6,1.2),r:rnd(3,6),c:"rgba(210,180,130,"});
-        shake=1.2;falling=null;fin=0;bagT=0;pile=0;dropIn=0;ang=0;av=0;seq=[["box_power",[10,11]]];fi=0}}
+        shake=1.2;falling=null;fin=0;bagT=0;pile=0;dropIn=0;ang=0;av=0;if(!seq.length||seq[0][0]!=="box_ko"){seq=[["box_power",[10,11]]];fi=0}}}
     // sand grains: fall, scatter, settle into the pile
     for(const g of sand){g.t+=dt;g.vy+=520*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.vx*=.985;if(g.y>=FLOOR-1){g.dead=1;pile+=1}else grain(g.x,g.y,.9)}
     sand=sand.filter(g=>!g.dead&&g.t<4);if(sand.length>1500)sand.splice(0,sand.length-1500);
@@ -1586,7 +1586,7 @@ $("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.n
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="38";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="39";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
