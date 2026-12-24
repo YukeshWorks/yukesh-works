@@ -1,0 +1,31 @@
+14
+ Physical size: 1080x2400
+ Physical density: 420
+
+1.9 Performing Streamed Install
+Success
+
+2.0 over 1.9 Performing Streamed Install
+Success
+
+aod Performing Streamed Install
+Success
+
+    versionName=2.0
+
+pinned via Add to home screen (831, 2253)
+widgets     host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@66ed758
+    views=android.widget.RemoteViews@8deb0b1
+  [0] hostId=HostId{user:0, app:10169, hostId:1024, pkg:com.google.android.apps.nexuslauncher}
+    callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@66ed758
+
+picker add (922, 2242)
+pinned via Add to home screen (831, 2253)
+crash 
+pd 
+aod crash 
+12-24 15:49:49.900  4208  4208 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-3.11064) is negative.", source: h
+12-24 15:49:49.942  4208  4208 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-2.20064) is negative.", source: h
+12-24 15:49:49.984  4208  4208 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-1.29064) is negative.", source: h
+12-24 15:49:50.032  4208  4208 I chromium: [INFO:CONSOLE(1457)] "Uncaught IndexSizeError: Failed to execute 'arc' on 'CanvasRenderingContext2D': The radius provided (-0.683982) is negative.", source: 
+
