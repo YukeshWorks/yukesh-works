@@ -214,7 +214,7 @@ const SCENES=[
  ["yumi","🐰","Yumi","A tiny bunny spirit with 15 moods. Charging pool, moonlit nights, and she reacts to you."],
  ["nyx","🦊","Nyx","A tiny void fox. Wakes up, pounces, curls up to charge, sleeps under the stars."],
  ["box","🥊","Boxer","Punches a heavy bag until it tears and pours out its sand. One bag every few minutes (you choose); the torn ones pile up on the floor until you turn the screen on."],
- ["camp","🔥","Campfire","A calm guy by the fire with his beer. One cigarette every few minutes (you choose), stubbed in the ashtray — count the butts to see how long the screen was off."],
+ ["camp","🔥","Campfire","Ink-brush night: a calm guy by the fire sips his beer, warms his hands, pokes the fire and dozes off at night."],
  ["rift","🦇","Rift","Long-winged glitch bat. Every wing joint flaps, ears twitch, tail swishes, glitch-teleports, hangs from the notch at night."],
  ["bat","🦇","Vesper","A night bat. Hovers, swoops, flies around, and sleeps hanging from a branch."],
  ["custom","🖼️","Your image","Upload your own picture or GIF and it lives on your AOD."],
@@ -235,7 +235,7 @@ function buildMenu(){
     b.innerHTML=`<i>${ic}</i><b>${n}</b>`;b.onclick=()=>{S.scene=k;save();buildMenu();setScene(k)};box.appendChild(b)}
   const me=SCENES.find(x=>x[0]===S.scene)||SCENES[0];$("pvIcon").textContent=me[1];$("pvName").textContent=me[2];$("pvDesc").textContent=me[3];
   $("webOpts").style.display=["web","nox","pulse","hex","mechspider","glitch"].includes(S.scene)?"block":"none";$("webSpBox").style.display=S.scene==="web"?"block":"none";$("customOpts").style.display=S.scene==="custom"?"block":"none";
-  {const tk=S.scene==="box"?"boxMin":S.scene==="camp"?"campMin":null;$("timeOpts").style.display=tk?"block":"none";if(tk){$("timeTitle").textContent=tk==="boxMin"?"Minutes per bag":"Minutes per cigarette";$("timeSub").textContent=tk==="boxMin"?"How long he punches one bag before it tears":"How long one cigarette lasts before he stubs it out";
+  {const tk=S.scene==="box"?"boxMin":null;$("timeOpts").style.display=tk?"block":"none";if(tk){$("timeTitle").textContent=tk==="boxMin"?"Minutes per bag":"Minutes per cigarette";$("timeSub").textContent=tk==="boxMin"?"How long he punches one bag before it tears":"How long one cigarette lasts before he stubs it out";
     $("timeMin").value=S[tk]||10;$("timeOut").textContent=(S[tk]||10)+" min";$("timeMin").oninput=e=>{S[tk]=+e.target.value;$("timeOut").textContent=S[tk]+" min";save()}}}
   document.querySelectorAll("#customMotion button").forEach(b=>{b.classList.toggle("on",b.dataset.cm===(S.cmotion||"float"));b.onclick=()=>{S.cmotion=b.dataset.cm;save();buildMenu()}});
   $("areaNote").textContent=S.region?`Custom area (${Math.round(S.region.w*100)}% × ${Math.round(S.region.h*100)}% of the screen)`:"Full screen";
@@ -880,103 +880,44 @@ scene.box=(()=>{
 // CAMPFIRE — a guy on a log by a fire. Rig from painted parts (body, two heads, two arms in two pieces, bottle,
 // cigarette). Fire, light, sparks, ember, ash and smoke are drawn in code so they never stop moving.
 scene.camp=(()=>{
-  const D=Math.PI/180;
-  // pivots in each part's own pixels
-  const PV={camp_headO:[155,288],camp_headC:[158,287],camp_armF:[81,43],camp_armB:[93,45],camp_foreF:[38,63],camp_foreB:[39,46]};
-  const EL={camp_armF:[81,318],camp_armB:[93,320]},GRIP=[373,30],FIST=[279,56];
-  const BODY=[30,58],NECK=[352,150],SH_F=[300,205],SH_B=[338,190],MOUTH=[455,62],FIRE=[1055,890];
-  const POSE={rest:{fu:-28,ff:38,bu:-22,bf:28,hd:0,ca:0},drag:{fu:-58,ff:-112,bu:-22,bf:28,hd:-4,ca:1},sip:{fu:-28,ff:38,bu:-66,bf:-120,hd:-14,ca:0},
-    warm:{fu:-72,ff:-8,bu:-22,bf:28,hd:2,ca:0},flick:{fu:-80,ff:-20,bu:-22,bf:28,hd:2,ca:0},light:{fu:-58,ff:-112,bu:-22,bf:28,hd:-6,ca:1},doze:{fu:-22,ff:48,bu:-16,bf:40,hd:14,ca:0}};
-  let p,act,at,q,burn,ash,smoke,puffs,sparks,butt,blink,fl,lastFl,dragHot,lighter,tray=[],stubK=0;
-  const TRAY=[668,706],CIGT=()=>(S.campMin||10)*60;
-  function init(){tray=[];stubK=0;p={...POSE.rest};act="rest";at=0;q=[];burn=.1;ash=0;smoke=[];puffs=[];sparks=[];butt=null;blink=3;fl=[];lastFl=0;dragHot=0;lighter=0}
-  let cx=0,cy=0,sc=1;function center(){return[cx,cy]}
-  const rot=(v,a)=>[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];
-  function part(n,at_,a){if(!ok(n))return;const pv=PV[n]||[0,0];ctx.save();ctx.translate(at_[0],at_[1]);ctx.rotate(a);ctx.drawImage(IMG[n],-pv[0],-pv[1]);ctx.restore()}
-  function arm(u,f,sh,up,fo){const a1=p[up]*D,a2=p[fo]*D,ev=[EL[u][0]-PV[u][0],EL[u][1]-PV[u][1]],e=rot(ev,a1),E=[sh[0]+e[0],sh[1]+e[1]];
-    part(u,sh,a1);return{E,a2}}
-  function hand(f,E,a2,pt){const v=rot([pt[0]-PV[f][0],pt[1]-PV[f][1]],a2);return[E[0]+v[0],E[1]+v[1]]}
-  // ---------------- fire ----------------
-  function flames(t,x,y,h,low){if(t-lastFl>1/12||!fl.length){lastFl=t;fl=[];const n=low?3:6;for(let i=0;i<n;i++){const k=(i+.5)/n-.5;fl.push({x:k*h*.85+noise1(t*3+i,i)*h*.06,h:h*(low?.25:1)*(1-Math.abs(k)*1.1)*(.75+.35*Math.abs(noise1(t*4,i*7))),w:h*.22*(1-Math.abs(k)*.6),lean:noise1(t*2,i*3)*.25})}}
-    const bands=[["#c2290e",1],["#ff6a1a",.78],["#ffb03a",.55],["#fff1c4",.3]];
-    ctx.save();ctx.translate(x,y);for(const [col,k] of bands){ctx.fillStyle=col;for(const f of fl){const H_=f.h*k,W_=f.w*(.5+k*.5);ctx.beginPath();ctx.moveTo(f.x-W_,0);
-      ctx.quadraticCurveTo(f.x-W_*1.1,-H_*.45,f.x+f.lean*H_,-H_);ctx.quadraticCurveTo(f.x+W_*1.1,-H_*.45,f.x+W_,0);ctx.closePath();ctx.fill()}}ctx.restore()}
-  function cig(t,H_,a,len){// filter at the hand, burning tip outward
-    const full=190,vis=full*(1-.72*burn);if(!ok("camp_cig"))return null;ctx.save();ctx.translate(H_[0],H_[1]);ctx.rotate(a);
-    ctx.drawImage(IMG.camp_cig,0,0,vis,41,-14,-10,vis,41*.5);const tip=vis-14;
-    ctx.fillStyle="#8d8a86";ctx.fillRect(tip-ash,-8.5,ash,12);
-    const glow=.55+.45*dragHot+.15*Math.sin(t*9);ctx.globalCompositeOperation="lighter";const g=ctx.createRadialGradient(tip,-2.5,0,tip,-2.5,26);g.addColorStop(0,`rgba(255,120,40,${.8*glow})`);g.addColorStop(1,"rgba(255,80,20,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(tip,-2.5,26,0,7);ctx.fill();
-    ctx.fillStyle=`rgba(255,${170+60*dragHot|0},90,${.9})`;ctx.beginPath();ctx.arc(tip,-2.5,5.5,0,7);ctx.fill();ctx.restore();
-    const v=rot([tip,-2.5],a);return[H_[0]+v[0],H_[1]+v[1]]}
-  function puff(x,y,vx,vy,n,big){for(let i=0;i<n;i++)smoke.push({x,y,vx:vx+rnd(-6,6),vy:vy+rnd(-6,6),t:0,d:rnd(2.5,4),r:big?rnd(10,18):rnd(4,8),a:big?.32:.22,ph:rnd(0,6)})}
-  function draw(dt,t){
-    const night=!!st.sleepy;sc=SZ()*1.05/1300;const [ax,ay]=anc(SZ()*.5);cx=ax;cy=ay;
-    // ---- action queue ----
-    at+=dt;if(!q.length){
-      if(night){q=[["doze",4]]}
-      else{const r=Math.random();
-        if(burn>=1)q=[["stub",1.2],["stubHold",1.4],["rest",1.5],["light",2.4],["drag",1],["hold",1.6],["exhale",1],["rest",3]];
-        else if(r<.42)q=[["drag",1.3],["hold",1.8],["exhale",1.4],["rest",rnd(8,14)]];
-        else if(r<.7)q=[["sip",1.4],["sipHold",1.6],["rest",rnd(6,10)]];
-        else if(r<.82)q=[["warm",1.4],["warmHold",3.5],["rest",rnd(5,8)]];
-        else q=[["rest",rnd(4,8)]]}
-      at=0}
-    const [nm,dur]=q[0];const tgt=POSE[{hold:"drag",exhale:"rest",sipHold:"sip",warmHold:"warm"}[nm]||nm]||POSE.rest;
-    const k=Math.min(1,dt*(nm==="flick"?10:3.2));for(const key in tgt)p[key]=lerp(p[key],tgt[key],k);
-    if(!night&&nm!=="light")burn=Math.min(1,burn+dt/CIGT());if(nm==="hold"){dragHot=Math.min(1,dragHot+dt*2);ash=Math.min(14,ash+dt*3)}else dragHot=Math.max(0,dragHot-dt*1.5);
-    if(nm==="exhale"&&at<dt*1.5){const m=[MOUTH[0],MOUTH[1]];puff(m[0],m[1],34,-8,7,true)}
-    if(ash>9&&Math.random()<dt*.15)ash=0;
-    stubK=lerp(stubK,(nm==="stub"||nm==="stubHold")?1:0,Math.min(1,dt*4));if(nm==="stubHold"&&at<dt*1.5&&burn>=1){tray.push({a:rnd(-.6,.6),dx:rnd(-30,30),dy:rnd(-6,4)});burn=1.01}
-    if(nm==="light"){if(at<dt*1.5){burn=0;ash=0}lighter=at<1.8?1:0}else lighter=0;
-    if(at>=dur){q.shift();at=0}
-    blink-=dt;
-    // ---- draw: world in sheet pixels ----
-    ctx.save();ctx.translate(cx-650*sc,cy-480*sc);ctx.scale(sc,sc);
-    const fl_=night?.35:1,flick=.85+.15*noise1(t*7,1);
-    // ground glow
-    ctx.save();ctx.globalCompositeOperation="lighter";let g=ctx.createRadialGradient(FIRE[0],FIRE[1]-40,0,FIRE[0],FIRE[1]-40,520*fl_);g.addColorStop(0,`rgba(255,120,40,${.22*flick*fl_})`);g.addColorStop(1,"rgba(255,90,20,0)");ctx.fillStyle=g;ctx.fillRect(FIRE[0]-700,FIRE[1]-700,1400,1400);ctx.restore();
-    // back arm (beer) behind the body
-    const B=arm("camp_armB","camp_foreB",SH_B,"bu","bf");
-    const fist=hand("camp_foreB",B.E,B.a2,FIST);
-    const sipK=clamp((p.bu+22)/(-66+22),0,1);if(ok("camp_bottle")){ctx.save();ctx.translate(fist[0],fist[1]);ctx.rotate(lerp(.12,-2.35,sipK));ctx.drawImage(IMG.camp_bottle,-53,-28);ctx.restore()}
-    part("camp_foreB",B.E,B.a2);
-    if(ok("camp_body"))ctx.drawImage(IMG.camp_body,BODY[0],BODY[1]);
-    const closed=night||blink<0||nm==="hold"||nm==="sipHold";if(blink<-.15)blink=rnd(3,6);
-    part(closed?"camp_headC":"camp_headO",NECK,p.hd*D);
-    // front arm with the cigarette
-    if(stubK>.01){const L1=275,L2=336.6,off=Math.atan2(-33,335),tg=[TRAY[0]-10,TRAY[1]-30],dx=tg[0]-SH_F[0],dy=tg[1]-SH_F[1],d=Math.min(Math.hypot(dx,dy),L1+L2-2),b=Math.atan2(dy,dx),
-      A=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1)),th1=b-A,E=[SH_F[0]+Math.cos(th1)*L1,SH_F[1]+Math.sin(th1)*L1],th2=Math.atan2(tg[1]-E[1],tg[0]-E[0]);
-      const pr=nm==="stubHold"?Math.sin(at*14)*3:0;p.fu=lerp(p.fu,(th1-Math.PI/2)/D,stubK);p.ff=lerp(p.ff,(th2-off)/D+pr,stubK)}
-    // ashtray on the ground with every finished butt in it
-    {const [tx,ty]=TRAY;ctx.fillStyle="#1d1716";ctx.beginPath();ctx.ellipse(tx,ty,70,20,0,0,7);ctx.fill();ctx.fillStyle="#0e0b0b";ctx.beginPath();ctx.ellipse(tx,ty-4,56,13,0,0,7);ctx.fill();
-     ctx.strokeStyle="#ff8a3a";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(tx,ty,70,20,0,-.2,Math.PI*.55);ctx.stroke();ctx.strokeStyle="#5a3424";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(tx,ty-4,56,13,0,Math.PI,2*Math.PI);ctx.stroke();
-     for(let i=0;i<tray.length;i++){const b=tray[i],row=Math.floor(i/8),bx=tx+b.dx*.9,by=ty-6+b.dy-row*5;ctx.save();ctx.translate(bx,by);ctx.rotate(b.a);ctx.fillStyle="#e9e2d8";ctx.fillRect(-9,-3,8,6);ctx.fillStyle="#d9823b";ctx.fillRect(-1,-3,10,6);ctx.fillStyle="#3a3330";ctx.fillRect(-11,-3,2,6);ctx.restore()}
-     if(tray.length&&!night&&Math.random()<dt*1.2)smoke.push({x:tx+rnd(-20,20),y:ty-8,vx:rnd(-2,2),vy:-18,t:0,d:2.5,r:2,a:.1,ph:rnd(0,6)})}
-    const F=arm("camp_armF","camp_foreF",SH_F,"fu","ff");part("camp_foreF",F.E,F.a2);
-    const grip=hand("camp_foreF",F.E,F.a2,GRIP);let tip=null;
-    if(!(nm==="flick"&&butt)&&!(q[0]&&q[0][0]==="rest"&&butt&&butt.t<1.2)&&!night)tip=burn>1?null:cig(t,grip,lerp(F.a2-.25,-.18,p.ca));
-    if(night&&burn<1)tip=null;
-    if(lighter){ctx.save();ctx.globalCompositeOperation="lighter";const lx=grip[0]+40,ly=grip[1]-10,h=26+6*Math.sin(t*30);ctx.fillStyle="rgba(255,170,60,.9)";ctx.beginPath();ctx.ellipse(lx,ly-h/2,6,h/2,0,0,7);ctx.fill();ctx.fillStyle="rgba(255,240,200,.95)";ctx.beginPath();ctx.ellipse(lx,ly-h*.35,3,h*.3,0,0,7);ctx.fill();ctx.restore()}
-    // butt flying into the fire
-    if(butt){butt.t+=dt;const k2=Math.min(1,butt.t/.9);const bx=lerp(grip[0],FIRE[0],k2),by=lerp(grip[1],FIRE[1]-40,k2)-Math.sin(Math.PI*k2)*160;
-      ctx.fillStyle="#ffb070";ctx.fillRect(bx-8,by-3,16,6);if(k2>=1){for(let i=0;i<16;i++)sparks.push({x:FIRE[0]+rnd(-20,20),y:FIRE[1]-50,vx:rnd(-80,80),vy:rnd(-260,-120),t:0,d:rnd(.6,1.4)});butt=null}}
-    // thin smoke from the tip between drags
-    if(tip&&Math.random()<dt*7)smoke.push({x:tip[0],y:tip[1],vx:rnd(-3,3),vy:-28,t:0,d:rnd(2.5,3.5),r:rnd(2,4),a:.2,ph:rnd(0,6)});
-    for(const m of smoke){m.t+=dt;m.x+=(m.vx+Math.sin(m.t*2+m.ph)*10)*dt;m.y+=m.vy*dt;m.vx*=.99;m.r+=dt*6;const a=m.a*(1-m.t/m.d);ctx.fillStyle=`rgba(190,185,180,${a})`;ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,7);ctx.fill()}
-    smoke=smoke.filter(m=>m.t<m.d);
+  // Ink-brush campfire: your 4 painted 12-frame sheets (drink, warm hands, poke the fire, doze), played in plain order;
+  // the fire, embers and its flicker are brushed in code in the same vermilion.
+  const CW=220,CH=260,FIRE=[262,248];
+  const ACT={drink:{sh:"ink_drink",fr:[0,1,2,3,4,5,6,7,8,9,10,11],hold:{5:.5,6:.9,9:.4,10:.6}},
+             warm:{sh:"ink_warm",fr:[0,1,2,3,4,5,6,7,8,9,10,11],hold:{4:1.4,5:1,7:.8,9:1.2}},
+             poke:{sh:"ink_poke",fr:[0,1,2,3,4,5,6,7,8,9,10,11],hold:{5:.6,7:1}},
+             doze:{sh:"ink_doze",fr:[4,5,6,6,7,8,9,10,11,10,9,8],hold:{6:1.2,10:1.5}}};
+  let q,cur_,fi,ft,rest,fl,lastFl,embers,cx,cy,sc;
+  function init(){q=[];cur_=null;fi=0;ft=0;rest=rnd(3,6);fl=[];lastFl=0;embers=[]}
+  function center(){return[cx,cy]}
+  function flames(t,x,y,h,low){if(t-lastFl>1/10||!fl.length){lastFl=t;fl=[];const n=low?3:5;for(let i=0;i<n;i++){const k=(i+.5)/n-.5;fl.push({x:k*h*.7+noise1(t*3+i,i)*h*.08,h:h*(low?.3:1)*(1-Math.abs(k)*1.2)*(.7+.4*Math.abs(noise1(t*4,i*7))),w:h*.2*(1-Math.abs(k)*.5),lean:noise1(t*2,i*3)*.35})}}
+    const bands=[["#8f1d0a",1],["#e2431d",.8],["#ff7d3c",.55],["#ffe1c2",.28]];ctx.save();ctx.translate(x,y);
+    for(const [col,k] of bands){ctx.fillStyle=col;for(const f of fl){const H_=f.h*k,W_=f.w*(.45+k*.55);ctx.beginPath();ctx.moveTo(f.x-W_,0);ctx.bezierCurveTo(f.x-W_*1.3,-H_*.4,f.x+f.lean*H_*.6-W_*.3,-H_*.7,f.x+f.lean*H_,-H_);ctx.bezierCurveTo(f.x+f.lean*H_*.4+W_*.5,-H_*.6,f.x+W_*1.2,-H_*.35,f.x+W_,0);ctx.closePath();ctx.fill()}}
+    ctx.restore()}
+  function stones(x,y){// dry-brush stones around the fire
+    ctx.save();for(const [dx,w,h] of [[-46,22,11],[-20,26,13],[8,24,12],[34,22,11],[52,16,9]]){for(let k=0;k<5;k++){ctx.strokeStyle=`rgba(225,220,212,${.22-k*.03})`;ctx.lineWidth=2.2-k*.3;ctx.beginPath();ctx.ellipse(x+dx+k*.6,y-h*.5+k*.4,w*.5,h*.5,0,Math.PI*1.05,Math.PI*2.05);ctx.stroke()}
+      ctx.fillStyle="#0b0b0b";ctx.beginPath();ctx.ellipse(x+dx,y-h*.45,w*.46,h*.42,0,0,7);ctx.fill();ctx.strokeStyle="rgba(255,120,60,.45)";ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(x+dx,y-h*.5,w*.5,h*.5,0,Math.PI*1.2,Math.PI*1.75);ctx.stroke()}ctx.restore()}
+  function draw(dt,t){const night=!!st.sleepy;sc=SZ()*1.0/360;const [ax,ay]=anc(SZ()*.42);cx=ax;cy=ay;
+    // ---- what he does ----
+    if(!cur_){if(night){cur_={a:"doze"};fi=0;ft=0}else{rest-=dt;if(rest<=0||st.tap){const r=st.tap?.7:Math.random();cur_={a:r<.5?"drink":r<.8?"warm":"poke"};fi=0;ft=0}}}
+    let sh="ink_drink",fr=0;
+    if(cur_){const A=ACT[cur_.a];sh=A.sh;const f=A.fr[fi];fr=f;ft+=dt;const d=1/(night?4:9)+((A.hold[f]||0)*(fi===A.fr.indexOf(f)?1:0));
+      if(ft>=d){ft=0;fi++;if(fi>=A.fr.length){if(night&&cur_.a==="doze"){fi=0}else{cur_=null;rest=rnd(5,11);fi=0}}}
+      if(!night&&cur_&&cur_.a==="doze"){cur_=null;rest=2}}
+    ctx.save();ctx.translate(cx-180*sc,cy-130*sc);ctx.scale(sc,sc);
+    const flick=.85+.15*noise1(t*7,1),low=night;
+    // warm glow on the ground and the man's fire side
+    ctx.save();ctx.globalCompositeOperation="lighter";let g=ctx.createRadialGradient(FIRE[0],FIRE[1]-30,0,FIRE[0],FIRE[1]-30,260);g.addColorStop(0,`rgba(255,90,30,${(low?.08:.16)*flick})`);g.addColorStop(1,"rgba(255,70,20,0)");ctx.fillStyle=g;ctx.fillRect(FIRE[0]-300,FIRE[1]-300,600,420);ctx.restore();
+    // the man (breathes gently while resting)
+    if(ok(sh)){ctx.save();if(!cur_){const b=1+.006*Math.sin(t*1.6);ctx.translate(0,CH);ctx.scale(1,b);ctx.translate(0,-CH)}ctx.drawImage(IMG[sh],fr*CW,0,CW,CH,0,0,CW,CH);ctx.restore()}
     // fire
-    if(ok("camp_base"))ctx.drawImage(IMG.camp_base,FIRE[0]-170,FIRE[1]-55);
-    flames(t,FIRE[0],FIRE[1]-30,night?90:165,night);
-    ctx.save();ctx.globalCompositeOperation="lighter";g=ctx.createRadialGradient(FIRE[0],FIRE[1]-90,0,FIRE[0],FIRE[1]-90,200);g.addColorStop(0,`rgba(255,160,60,${.35*flick*fl_})`);g.addColorStop(1,"rgba(255,90,20,0)");ctx.fillStyle=g;ctx.fillRect(FIRE[0]-220,FIRE[1]-300,440,320);
-    if(Math.random()<dt*(night?1:4))sparks.push({x:FIRE[0]+rnd(-50,50),y:FIRE[1]-60,vx:rnd(-20,20),vy:rnd(-160,-70),t:0,d:rnd(1,2.2)});
-    for(const s_ of sparks){s_.t+=dt;s_.x+=(s_.vx+noise1(s_.t*3,s_.d*9)*30)*dt;s_.y+=s_.vy*dt;s_.vy+=40*dt;const a=1-s_.t/s_.d;ctx.fillStyle=`rgba(255,${180+60*a|0},90,${a})`;ctx.fillRect(s_.x-2,s_.y-2,4,4)}
-    sparks=sparks.filter(s_=>s_.t<s_.d);
-    // warm rim light flicker over the guy
-    g=ctx.createRadialGradient(FIRE[0],FIRE[1]-150,0,FIRE[0],FIRE[1]-150,900);g.addColorStop(0,`rgba(255,110,30,${.10*flick*fl_})`);g.addColorStop(1,"rgba(255,110,30,0)");ctx.fillStyle=g;ctx.fillRect(0,0,1300,960);ctx.restore();
-    ctx.restore();
-    if(st.tap){q=[["warm",1],["warmHold",2],["rest",2]];at=0}
-  }
-  return{init,draw,center,_q:x=>{q=x;at=0},_burn:v=>burn=v,_tray:()=>tray.length}})();
+    stones(FIRE[0],FIRE[1]);flames(t,FIRE[0],FIRE[1]-8,low?40:88,low);
+    // embers drifting up like flicked ink
+    if(Math.random()<dt*(low?1.5:5))embers.push({x:FIRE[0]+rnd(-18,18),y:FIRE[1]-30,vx:rnd(-8,8),vy:rnd(-55,-25),t:0,d:rnd(1.2,2.6),s:rnd(1.2,2.6)});
+    for(const e of embers){e.t+=dt;e.x+=(e.vx+noise1(e.t*2,e.d*9)*14)*dt;e.y+=e.vy*dt;const a=1-e.t/e.d;ctx.fillStyle=`rgba(255,${110+80*a|0},60,${a})`;ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.d*3);ctx.fillRect(-e.s,-e.s*.5,e.s*2,e.s);ctx.restore()}
+    embers=embers.filter(e=>e.t<e.d);
+    ctx.restore()}
+  return{init,draw,center,_a:a=>{cur_={a};fi=0;ft=0}}})();
 // RIFT — long-winged glitch bat built from separate parts: shoulder, elbow and wrist all bend,
 // membranes stretch between the bones, ears twitch, a 3-piece tail swishes, and it glitch-teleports.
 const RIFT={"rift_core": {"w": 264, "h": 676, "p": [132.0, 338.0]}, "rift_earL": {"w": 264, "h": 676, "p": [100, 140]}, "rift_earR": {"w": 264, "h": 676, "p": [164, 140]}, "rift_tail1": {"w": 264, "h": 676, "p": [137.51470588235293, 470.0]}, "rift_tail2": {"w": 264, "h": 676, "p": [161.5, 540.0]}, "rift_tail3": {"w": 264, "h": 676, "p": [104.0, 610.0]}, "rift_upper": {"w": 352, "h": 142, "p": [35.5, 91.5], "len": 302.5}, "rift_fore": {"w": 380, "h": 91, "p": [34.5, 47.5], "len": 331.5}, "rift_outer": {"w": 407, "h": 512, "p": [29, 101], "len": 175.0}, "rift_inner": {"w": 303, "h": 397, "p": null}, "rift_glitch": {"w": 475, "h": 485, "p": null}, "rift_eyes": {"w": 170, "h": 95, "p": null}};
@@ -1586,7 +1527,7 @@ $("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.n
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="39";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="40";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
