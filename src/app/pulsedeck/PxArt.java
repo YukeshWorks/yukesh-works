@@ -54,7 +54,9 @@ final class PxArt {
         AlarmManager m = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         long end = focusEnd(c);
         PendingIntent e = tick(c, 2);
-        if (end > System.currentTimeMillis()) m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end + 300, e); else m.cancel(e);
+        if (end <= System.currentTimeMillis()) { m.cancel(e); return; }
+        try { m.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end + 300, e); }
+        catch (SecurityException x) { m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end + 300, e); }
     }
     static void refresh(Context c, boolean on) {
         AlarmManager m = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
