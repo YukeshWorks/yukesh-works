@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
-import { Linkedin, Instagram, Mail, MessageCircle, Sparkles, Triangle, Circle } from "lucide-react";
+import { ArrowUpRight, Linkedin, Instagram, Mail, MessageCircle } from "lucide-react";
 import offlineCloud from "@/assets/offline-cloud.gif";
 import PortfolioModal from "./PortfolioModal";
 import ContactModal from "./ContactModal";
 import VideoBackground from "./VideoBackground";
 import AudioController from "./AudioController";
+import ErrorPopups from "./ErrorPopups";
 import { Magnetic, PointerTilt, ScrambleText } from "./HeroFx";
 
 const formatTime = (date: Date) => date.toLocaleTimeString("en-US", {
@@ -84,14 +85,10 @@ const HomePage = () => {
       <VideoBackground beatIntensity={beatIntensity} onLoaded={handleBgLoaded} />
       <AudioController onBeat={handleBeat} />
 
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[15%] left-[10%] animate-float-slow"><Sparkles className="w-4 h-4 text-primary/15" /></div>
-        <div className="absolute top-[60%] right-[12%] animate-float-slow" style={{ animationDelay: "2s" }}><Circle className="w-3 h-3 text-primary/10" /></div>
-        <div className="absolute top-[75%] left-[8%] animate-float-slow" style={{ animationDelay: "4s" }}><Triangle className="w-3 h-3 text-primary/10" /></div>
-      </div>
+      <ErrorPopups ready={contentVisible} />
 
-      <div className="container mx-auto px-6 relative z-10 pt-16">
-        <PointerTilt className="max-w-lg">
+      <div className="container mx-auto px-6 relative z-10 pt-24 pb-20 md:pb-8 hero-pad pointer-events-none">
+        <PointerTilt className="w-fit max-w-full [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
           <div
             className="inline-flex items-center gap-2 mb-5 px-3 py-1.5 rounded-2xl glass text-[10px] font-heading tracking-[0.2em] uppercase border-2 border-foreground/20 transition-all duration-500 ease-out"
             style={{ opacity: contentVisible ? 1 : 0, transform: contentVisible ? "translateX(0)" : "translateX(-30px)", transitionDelay: "200ms" }}
@@ -103,17 +100,22 @@ const HomePage = () => {
             )}
           </div>
 
-          <h1
-            className="text-3xl md:text-5xl lg:text-6xl mb-3 tracking-tight transition-all duration-600 ease-out"
-            style={{ opacity: contentVisible ? 1 : 0, transform: contentVisible ? "translateY(0)" : "translateY(20px)", transitionDelay: "350ms" }}
-          >
-            <span className="text-foreground/90 font-heading text-2xl md:text-3xl lg:text-4xl tracking-[0.15em] uppercase" style={{ textShadow: "2px 2px 0px hsl(var(--primary) / 0.3)" }}>Hi, I'm</span>
-            <br />
-            <span className="gradient-text breathing-glow font-display" style={{ textShadow: "4px 4px 0px rgba(0,0,0,0.3)", fontSize: "110%" }}><ScrambleText text="Yukesh Kumar" play={contentVisible} /></span>
+          <h1 className="relative leading-none" aria-label="Hi, I'm Yukesh Kumar">
+            <span
+              className="mb-3 block font-heading text-xl font-extrabold text-foreground/90 md:text-3xl"
+              style={{ opacity: contentVisible ? 1 : 0, transform: contentVisible ? "none" : "translateY(14px)", transition: "all 0.5s ease-out 0.3s" }}
+              aria-hidden="true"
+            >
+              Hi, I'm
+            </span>
+            <span className={`hero-name ${contentVisible ? "is-in" : ""}`} aria-hidden="true">
+              <span className="hero-line hero-line-1" data-text="YUKESH"><ScrambleText text="YUKESH" play={contentVisible} duration={700} /></span>
+              <span className="hero-line hero-line-2" data-text="KUMAR"><ScrambleText text="KUMAR" play={contentVisible} duration={900} /></span>
+            </span>
           </h1>
 
           <p
-            className="text-muted-foreground text-base md:text-lg mt-4 max-w-sm leading-relaxed font-medium transition-all duration-500 ease-out font-mono"
+            className="text-foreground/75 text-base md:text-lg mt-6 max-w-md leading-relaxed font-medium transition-all duration-500 ease-out font-mono"
             style={{ textShadow: "1px 1px 0px rgba(0,0,0,0.1)", opacity: contentVisible ? 1 : 0, transform: contentVisible ? "translateX(0)" : "translateX(-20px)", transitionDelay: "500ms", letterSpacing: "0.05em" }}
           >
             Lost in thoughts, found in creativity.
@@ -153,19 +155,25 @@ const HomePage = () => {
               Telegram
             </a>
             </Magnetic>
-            <div className="services-cta-wrap">
-              <span className="services-cta-bubble" aria-hidden="true">NEW · Tap to explore</span>
-              <Link to="/services" className="services-cta-link px-5 py-2.5 rounded-2xl glass text-xs font-heading uppercase tracking-[0.2em] text-primary border-2 border-primary/70 inline-flex items-center justify-center">Digital Services</Link>
-            </div>
-            <a
-              href="https://yukeshworks.github.io/bio-pulse/"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="BioPulse: daily biotech news and a compound explorer"
-              className="px-5 py-2.5 rounded-2xl glass text-xs font-heading uppercase tracking-[0.2em] hover:bg-primary/10 hover:scale-105 active:scale-95 transition-all duration-200 border-2 border-foreground/30 inline-flex items-center justify-center gap-2"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" aria-hidden="true" />
-              BioPulse
+          </div>
+
+          <div
+            className="mt-5 flex flex-wrap gap-4 transition-all duration-500 ease-out"
+            style={{ opacity: contentVisible ? 1 : 0, transform: contentVisible ? "none" : "translateY(24px)", transitionDelay: "780ms" }}
+          >
+            <Link to="/services" className="win-card win-card-hot">
+              <span className="win-bar"><span>New</span><i aria-hidden="true" /></span>
+              <span className="win-body">
+                <strong>Digital Services <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></strong>
+                <small>Resumes, posters and QR menus</small>
+              </span>
+            </Link>
+            <a href="https://yukeshworks.github.io/bio-pulse/" target="_blank" rel="noopener noreferrer" className="win-card">
+              <span className="win-bar"><span>Live</span><i aria-hidden="true" /></span>
+              <span className="win-body">
+                <strong>BioPulse <ArrowUpRight className="h-4 w-4" aria-hidden="true" /></strong>
+                <small>Daily biotech news</small>
+              </span>
             </a>
           </div>
 
