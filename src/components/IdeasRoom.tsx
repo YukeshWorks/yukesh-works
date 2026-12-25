@@ -28,10 +28,6 @@ vec3 light(vec2 q, vec3 c, float glow) {
   float cloud = smoothstep(.35, .9, sin(q.x * .016 - t * .16 + sin(q.y * .05) * .5) * .6 + sin(q.y * .045 + q.x * .008 + t * .08) * .5);
   c *= 1. - .5 * cloud * smoothstep(74., 70., dm);
   c += pink * pane * smoothstep(70., 76., dm) * exp(-(dm - 72.) / 38.) * (.17 + .1 * sin(t * .8));
-  // lantern candle
-  float fl = .5 + .28 * sin(t * 2.3) + .14 * sin(t * 7.1) + .08 * sin(t * 13.7);
-  float lan = blob(q, vec2(933., 196.), vec2(105., 95.));
-  c += (c * glow * .55 + pink * .07) * lan * fl;
   // coral: a pulse climbs from the trunk to the tips
   float cor = step(length((q - vec2(1108., 630.)) / vec2(62., 58.)), 1.) * step(q.y, 684.);
   float beat = pow(.5 + .5 * sin(t * 2.2 + length(q - vec2(1108., 684.)) * -.05), 5.);
@@ -67,7 +63,7 @@ vec3 light(vec2 q, vec3 c, float glow) {
 
 const PLANES = [[67.578, 27.344, 5.729], [62.109, 34.18, 5.078], [57.812, 39.258, 5.469]];
 
-/** The Ideas workshop: moon, lantern, coral, flasks, tablet, lamp and steam glow and flicker; the planes float. */
+/** The Ideas workshop: moon, coral, flasks, tablet, lamp and steam glow and flicker; the planes float. */
 const IdeasRoom = () => (
   <>
     <SceneLife pic={window.innerWidth < 768 ? picMd : pic} mask={mask} scene={SCENE} />

@@ -1,7 +1,14 @@
 import { useEffect, useRef } from "react";
+import SpritePlayer from "./SpritePlayer";
 import blinkSrc from "@/assets/art/home-blink.webp";
+import ponytail from "@/assets/art/home-ponytail.webp";
+import front from "@/assets/art/home-front.webp";
 
-/** She blinks every few seconds: the 12 drawn frames once, in order, then a pause with the eyes open. */
+/**
+ * The picture is painted without her ponytail. The ponytail is 12 drawn frames, played in order,
+ * and .girl-front puts her head and jacket back in front of it.
+ * She blinks every few seconds: 12 drawn frames once, then a pause with the eyes open.
+ */
 const HomeGirl = () => {
   const eyes = useRef<HTMLDivElement>(null);
 
@@ -21,7 +28,13 @@ const HomeGirl = () => {
     return () => { alive = false; window.clearTimeout(timer); };
   }, []);
 
-  return <div ref={eyes} className="girl-eyes" style={{ backgroundImage: `url(${blinkSrc})` }} />;
+  return (
+    <>
+      <div className="girl-hair"><SpritePlayer src={ponytail} cols={4} rows={3} frameMs={110} className="block h-auto w-full" /></div>
+      <img src={front} alt="" className="girl-front" />
+      <div ref={eyes} className="girl-eyes" style={{ backgroundImage: `url(${blinkSrc})` }} />
+    </>
+  );
 };
 
 export default HomeGirl;

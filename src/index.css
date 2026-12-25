@@ -779,6 +779,8 @@
 @media (min-width: 768px) { .lost-chain { aspect-ratio: 30 / 646; } }
 
 /* ---------- Home: her blink (see HomeGirl) ---------- */
+.girl-hair { position: absolute; left: 71.4896%; top: 19.0684%; width: 23.2044%; }
+.scene-pic .girl-front { inset: auto; left: 70.3125%; top: 19.5313%; width: 16.276%; height: 57.6172%; }
 .girl-eyes { position: absolute; left: 65.4948%; top: 25.5859%; width: 5.8594%; height: 6.4453%; background-size: 400% 300%; visibility: hidden; }
 
 /* ---------- Living pictures (see SceneLife) ---------- */
