@@ -599,7 +599,7 @@
 }
 
 @media (min-width: 768px) and (max-height: 720px) {
-  .hero-pad { padding-top: 5rem; padding-bottom: 1.25rem; }
+  .hero-pad { padding-top: 5rem; padding-bottom: 1.25rem; padding-left: max(1.5rem, calc(5rem - (100vw - min(100vw, 1400px)) / 2)); }
   .hero-name { font-size: min(8.1vw, 13.5vh); }
   .about-stage .about-word { font-size: min(27vw, 54vh); }
 }
