@@ -1,6 +1,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import SceneImage from "./SceneImage";
+import type { ArtName } from "@/lib/phoneArt";
 
 interface SceneProps {
+  name: ArtName;
   /** 3072px wide picture (3:2). */
   src: string;
   /** The same picture at 1920px, for smaller screens. */
@@ -17,7 +20,7 @@ interface SceneProps {
 }
 
 /** Full-width painted backdrop at the top of a page. Drifts a little against the cursor and fades out below. */
-const Scene = ({ src, srcMd, phoneFocus = "78% 30%", focus = "100% 25%", shade = "left", onLoaded, children }: SceneProps) => {
+const Scene = ({ name, src, srcMd, phoneFocus = "78% 30%", focus = "100% 25%", shade = "left", onLoaded, children }: SceneProps) => {
   const move = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -44,7 +47,7 @@ const Scene = ({ src, srcMd, phoneFocus = "78% 30%", focus = "100% 25%", shade =
     <div className="scene" aria-hidden="true" style={{ "--wx": fx, "--wy": fy, "--px": px, "--py": py } as React.CSSProperties}>
       <div className="scene-pic">
         <div ref={move} className="scene-move">
-          <img src={src} srcSet={`${srcMd} 1920w, ${src} 3072w`} sizes="max(105vw, 158vh)" alt="" fetchPriority="high" decoding="async" onLoad={onLoaded} onError={onLoaded} />
+          <SceneImage name={name} src={src} srcMd={srcMd} sizes="max(105vw, 158vh)" phoneX={parseFloat(px)} onLoaded={onLoaded} priority />
           {children}
         </div>
       </div>

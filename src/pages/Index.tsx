@@ -1,9 +1,6 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import Navbar from "@/components/Navbar";
-import BlinkAppPage from "@/components/BlinkAppPage";
-import PulseDeckPage from "@/components/PulseDeckPage";
-import AppsPage from "@/components/AppsPage";
 import HomePage from "@/components/HomePage";
 import LoadingScreen from "@/components/LoadingScreen";
 import OfflinePage from "@/components/OfflinePage";
@@ -73,6 +70,9 @@ if (typeof window !== "undefined") {
   });
 }
 
+const BlinkAppPage = lazyPage(() => import("@/components/BlinkAppPage"));
+const PulseDeckPage = lazyPage(() => import("@/components/PulseDeckPage"));
+const AppsPage = lazyPage(() => import("@/components/AppsPage"));
 const VaultPage = lazyPage(() => import("@/components/VaultPage"));
 const InfoSection = lazyPage(() => import("@/components/InfoSection"));
 const IdeasPage = lazyPage(() => import("@/components/IdeasPage"));
@@ -83,6 +83,9 @@ const WelcomePage = lazyPage(() => import("@/components/WelcomePage"));
 // Warm the lazy chunks once the home screen is idle so tab switches stay instant.
 const prefetchPages = () => {
   const ignore = () => {};
+  import("@/components/BlinkAppPage").catch(ignore);
+  import("@/components/PulseDeckPage").catch(ignore);
+  import("@/components/AppsPage").catch(ignore);
   import("@/components/VaultPage").catch(ignore);
   import("@/components/InfoSection").catch(ignore);
   import("@/components/IdeasPage").catch(ignore);

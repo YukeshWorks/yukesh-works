@@ -811,3 +811,6 @@
 .fox-run::before { content: ""; position: absolute; left: 8%; right: 22%; bottom: -3%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 45, 160, 0.4), transparent); }
 @keyframes foxRun { 0% { transform: translateX(104vw); } 48%, 100% { transform: translateX(-110%); } }
 @media (prefers-reduced-motion: reduce) { .fox-run { display: none; } }
+
+/* Set by lib/pace.ts only on devices that cannot keep up: frosted glass becomes plain tinted glass. */
+[data-lite] nav *, [data-lite] [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

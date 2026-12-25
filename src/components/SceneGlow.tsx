@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
+import { glPicture } from "@/lib/glPicture";
+import { isUprightPhone, phoneArt } from "@/lib/phoneArt";
 import { SCENES, type GlowScene } from "./glowScenes";
-
-const VERT = `attribute vec2 p; varying vec2 uv; void main() { uv = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }`;
 
 /*
  * Adds light on top of a painted backdrop and nothing else: the picture itself is never cut or moved.
@@ -58,61 +58,15 @@ void main() {
   gl_FragColor = vec4(clamp(light(q, c, g), 0., 1.), 0.);
 }`;
 
-/** Put inside <Scene>. Pauses off screen; not drawn when motion is reduced or WebGL is missing. */
+/** Put inside <Scene>. Not drawn when motion is reduced or WebGL is missing. */
 const SceneGlow = ({ scene, pic }: { scene: GlowScene; pic: string }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const cv = canvas.current;
-    if (!cv || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0, alive = true, visible = true, dispose = () => {};
-    const im = new Image();
-    im.onload = () => {
-      const gl = alive ? cv.getContext("webgl", { premultipliedAlpha: true, antialias: false }) : null;
-      if (!gl) return;
-      const prog = gl.createProgram();
-      for (const [type, code] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, HEAD + SCENES[scene] + TAIL]] as const) {
-        const s = gl.createShader(type);
-        if (!s) return;
-        gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(prog, s);
-      }
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
-      gl.useProgram(prog);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const p = gl.getAttribLocation(prog, "p");
-      gl.enableVertexAttribArray(p);
-      gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
-      for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      const time = gl.getUniformLocation(prog, "t");
-      const fit = () => {
-        cv.width = Math.min(1600, Math.round(cv.clientWidth * Math.min(window.devicePixelRatio || 1, 1.25)));
-        cv.height = Math.round(cv.width / 1.5);
-        gl.viewport(0, 0, cv.width, cv.height);
-      };
-      fit();
-      const draw = (now: number) => {
-        raf = visible ? requestAnimationFrame(draw) : 0;
-        gl.uniform1f(time, now / 1000);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        cv.style.opacity = "1";
-      };
-      const ro = new ResizeObserver(fit);
-      ro.observe(cv);
-      const io = new IntersectionObserver(([e]) => {
-        visible = e.isIntersecting;
-        if (visible && !raf) raf = requestAnimationFrame(draw);
-      });
-      io.observe(cv);
-      const lost = () => { cancelAnimationFrame(raf); io.disconnect(); cv.style.display = "none"; };
-      cv.addEventListener("webglcontextlost", lost);
-      dispose = () => { ro.disconnect(); io.disconnect(); cv.removeEventListener("webglcontextlost", lost); };
-    };
-    im.src = pic;
-    return () => { alive = false; cancelAnimationFrame(raf); dispose(); };
+    if (!canvas.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // The shader only asks "how bright is it here", so a phone gets a small copy of the picture.
+    const map = isUprightPhone() ? phoneArt(scene).light : pic;
+    return glPicture({ canvas: canvas.current, frag: HEAD + SCENES[scene] + TAIL, textures: [["pic", map]], maxDpr: 1.25, maxWidth: 1600 });
   }, [scene, pic]);
 
   return <canvas ref={canvas} className="scene-life" />;

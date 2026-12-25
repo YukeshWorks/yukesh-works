@@ -31,7 +31,7 @@ const LiveSprite = ({ name, ms = 90, x, y, w, move = "none", trip = 8, delay = 0
     >
       <div className={`live-${move}`} style={{ "--trip": `${trip}s`, "--delay": `${-delay}s` } as React.CSSProperties}>
         <div className="live-inner">
-          <SpritePlayer src={sheets[`../assets/art/live/${name}.webp`]} cols={4} rows={3} frameMs={ms} className="block h-auto w-full" />
+          <SpritePlayer src={sheets[`../assets/art/live/${name}.webp`]} cols={4} rows={3} frameMs={ms} fit className="block h-auto w-full" />
         </div>
       </div>
     </div>

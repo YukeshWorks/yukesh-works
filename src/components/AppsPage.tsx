@@ -306,7 +306,7 @@ const slug = (c: string) => c.toLowerCase().replace(/ /g, "-");
 
 const AppsPage = () => (
   <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-16">
-    <Scene src={bg} srcMd={bgMd} phoneFocus="76% 45%">
+    <Scene name="apps" src={bg} srcMd={bgMd} phoneFocus="76% 45%">
       <SceneGlow scene="apps" pic={bgMd} />
       <LiveSprite name="jelly" ms={105} x={64} y={21} w={11} move="drift" trip={14} />
       <LiveSprite name="jelly" ms={120} x={80} y={34} w={5} move="drift" trip={11} delay={5} />

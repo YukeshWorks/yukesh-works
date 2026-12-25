@@ -87,7 +87,7 @@ const HomePage = () => {
 
   return (
     <section className="min-h-screen flex items-center relative overflow-hidden page-transition">
-      <Scene src={bg} srcMd={bgMd} focus="100% 8%" phoneFocus="62% 0%" onLoaded={handleBgLoaded}><HomeGirl /><SceneGlow scene="home" pic={bgMd} /><MusicNotes /></Scene>
+      <Scene name="home" src={bg} srcMd={bgMd} focus="100% 8%" phoneFocus="62% 0%" onLoaded={handleBgLoaded}><HomeGirl /><SceneGlow scene="home" pic={bgMd} /><MusicNotes /></Scene>
       {beatIntensity > 0 && <div className="absolute inset-0 bg-primary/10 pointer-events-none" style={{ opacity: beatIntensity * 0.4 }} />}
       <AudioController onBeat={handleBeat} />
 

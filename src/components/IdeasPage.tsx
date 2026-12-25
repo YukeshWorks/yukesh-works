@@ -183,7 +183,7 @@ const IdeaCard = ({ idea, index }: { idea: Idea; index: number }) => {
 
 const IdeasPage = () => (
   <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-24">
-    <Scene src={bg} srcMd={bgMd} phoneFocus="82% 40%">
+    <Scene name="ideas" src={bg} srcMd={bgMd} phoneFocus="82% 40%">
       <IdeasRoom />
     </Scene>
     <div className="relative z-10 mx-auto w-full max-w-6xl">

@@ -1,4 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { detail, onDetailChange, onPace } from "@/lib/pace";
+import { freeWhenGone } from "@/lib/glPicture";
 
 const VERT = `attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 
@@ -90,13 +92,13 @@ const AboutSun = ({ man }: { man: RefObject<HTMLDivElement> }) => {
     gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
     const u = Object.fromEntries(["size", "mouse", "t", "k", "dim", "sun", "ink", "bg"].map(n => [n, gl.getUniformLocation(prog, n)]));
 
-    let raf = 0, visible = true, tick = 0;
+    let stop: (() => void) | null = null, tick = 0;
     const to = { x: -9999, y: -9999 }, cur = { x: -9999, y: -9999 };
     // Sizes and theme colours; the offset numbers do not include the portrait's entrance slide.
     const fit = () => {
       const w = cv.clientWidth, h = cv.clientHeight, m = man.current;
       if (!w || !m) return;
-      const k = Math.min(window.devicePixelRatio || 1, 1.5), small = w < 768;
+      const k = Math.min(window.devicePixelRatio || 1, 1.5) * detail(), small = w < 768;
       cv.width = Math.round(w * k); cv.height = Math.round(h * k);
       gl.viewport(0, 0, cv.width, cv.height);
       gl.uniform2f(u.size, w, h);
@@ -109,7 +111,6 @@ const AboutSun = ({ man }: { man: RefObject<HTMLDivElement> }) => {
       gl.uniform3f(u.bg, ...hsl(cv, "--background"));
     };
     const draw = (now: number) => {
-      raf = visible && !still ? requestAnimationFrame(draw) : 0;
       if (tick++ % 30 === 0) colours();
       if (cur.x < -5000) { cur.x = to.x; cur.y = to.y; }
       cur.x += (to.x - cur.x) * 0.12; cur.y += (to.y - cur.y) * 0.12;
@@ -121,13 +122,15 @@ const AboutSun = ({ man }: { man: RefObject<HTMLDivElement> }) => {
     const ro = new ResizeObserver(() => { fit(); if (still) draw(0); });
     ro.observe(cv);
     const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible && !raf) raf = requestAnimationFrame(draw);
+      if (still) { if (e.isIntersecting) draw(0); }
+      else if (e.isIntersecting && !stop) stop = onPace(draw);
+      else if (!e.isIntersecting && stop) { stop(); stop = null; }
     });
     io.observe(cv);
     fit();
+    const unwatch = onDetailChange(fit);
     window.addEventListener("pointermove", onMove, { passive: true });
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); window.removeEventListener("pointermove", onMove); };
+    return () => { stop?.(); unwatch(); ro.disconnect(); io.disconnect(); freeWhenGone(cv, gl); window.removeEventListener("pointermove", onMove); };
   }, [man]);
 
   return <canvas ref={canvas} className="about-sun" aria-hidden="true" />;

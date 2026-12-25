@@ -17,7 +17,7 @@ const sampleAssets = {
 
 const Services = () => (
   <main className="relative min-h-screen overflow-hidden bg-background text-slate-100 selection:bg-primary selection:text-slate-950">
-    <Scene src={bg} srcMd={bgMd} phoneFocus="78% 40%">
+    <Scene name="services" src={bg} srcMd={bgMd} phoneFocus="78% 40%">
       <SceneGlow scene="services" pic={bgMd} />
       <LiveSprite name="crane" ms={75} x={100} y={44} w={9} move="cross" trip={17} />
       <LiveSprite name="crane" ms={68} x={103} y={30} w={5.5} move="cross" trip={21} delay={11} />
