@@ -4,7 +4,7 @@ import SnakeGame from "./SnakeGame";
 import RainbowScratch from "./RainbowScratch";
 import MemoryGame from "./MemoryGame";
 import IslandCreator from "./IslandCreator";
-import DinoGame from "./DinoGame";
+import FoxRun from "./FoxRun";
 import OrbitForgeGame from "./OrbitForgeGame";
 import ChessGame from "./ChessGame";
 import Nine17Game from "./Nine17Game";
@@ -17,6 +17,7 @@ import { onNavigate, peekPending, clearPending, trackGame, type GameId } from "@
 import { cover } from "@/lib/covers";
 import SceneGlow from "./SceneGlow";
 import Scene from "./Scene";
+import { ArcadeBackdrop } from "./ArcadeParts";
 import gamesBg from "@/assets/art/bg-games.webp";
 import gamesBgMd from "@/assets/art/bg-games-md.webp";
 
@@ -24,11 +25,11 @@ type VaultSection = "main" | "games-menu" | "snake" | "scratch" | "memory" | "is
 
 type IconComp = React.ComponentType<{ size?: number | string; className?: string; style?: React.CSSProperties }>;
 const VAULT_ITEMS: { id: VaultSection; icon: IconComp; title: string; subtitle: string; accent: string }[] = [
-  { id: "snake", icon: Worm, title: "Snake Glide", subtitle: "Eat, grow, don't crash", accent: "45, 212, 191" },
-  { id: "scratch", icon: Sparkles, title: "Rainbow Scratch", subtitle: "Reveal hidden colors", accent: "232, 121, 249" },
-  { id: "memory", icon: Brain, title: "Memory Match", subtitle: "Find all the pairs", accent: "167, 139, 250" },
-  { id: "island", icon: TreePalm, title: "Island Creator", subtitle: "Build your paradise", accent: "56, 189, 248" },
-  { id: "dino", icon: Footprints, title: "Chrome Dino", subtitle: "Jump the cactus", accent: "251, 191, 36" },
+  { id: "snake", icon: Worm, title: "Snake Glide", subtitle: "Chain combos, grab powers", accent: "45, 212, 191" },
+  { id: "scratch", icon: Sparkles, title: "Rainbow Scratch", subtitle: "Collect all 12 creatures", accent: "232, 121, 249" },
+  { id: "memory", icon: Brain, title: "Memory Match", subtitle: "Pairs that come alive", accent: "167, 139, 250" },
+  { id: "island", icon: TreePalm, title: "Island Creator", subtitle: "Paint it, fill it with life", accent: "56, 189, 248" },
+  { id: "dino", icon: Footprints, title: "Fox Run", subtitle: "Jump, dash, smash through the city", accent: "255, 79, 168" },
   { id: "chess", icon: KnightIcon, title: "Chess Arena", subtitle: "Play the computer or a friend online", accent: "245, 200, 107" },
   { id: "orbit", icon: Rocket, title: "Orbit Forge", subtitle: "Build rockets, fly the cosmos", accent: "255, 180, 84" },
   { id: "nine17", icon: Ghost, title: "The 9:17", subtitle: "A ghost story at a dead station", accent: "143, 196, 207" },
@@ -133,16 +134,11 @@ const VaultPage = () => {
       <div className={transClass}>
         {backButton("games-menu")}
         <section className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden pt-28 md:pt-16 page-transition">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#2b0f3a_0%,#06050a_60%)]" />
-          <div className="absolute top-1/4 right-1/5 w-72 h-72 bg-fuchsia-500/10 rounded-full blur-3xl animate-float-slow" />
-          <div className="absolute bottom-1/4 left-1/5 w-64 h-64 bg-amber-400/10 rounded-full blur-3xl animate-float-slow" style={{ animationDelay: "3s" }} />
+          <ArcadeBackdrop />
           <div className="relative z-10 flex flex-col items-center gap-4 pt-8 pb-10">
             <div className="text-center mb-1 fade-in-up">
-              <h2 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight">
-                <span className="text-white">Rainbow</span>
-                <span className="ml-2 bg-gradient-to-r from-rose-400 via-amber-300 to-sky-400 bg-clip-text text-transparent">Scratch</span>
-              </h2>
-              <p className="text-white/40 text-xs mt-1">Scratch the foil. Something colourful is hiding.</p>
+              <h2 className="arcade-title-sm">Rainbow <b>Scratch</b></h2>
+              <p className="mt-1 text-xs text-white/60">One of 12 creatures hides under every card. Collect them all.</p>
             </div>
             <RainbowScratch />
           </div>
@@ -173,7 +169,7 @@ const VaultPage = () => {
   }
 
   if (activeSection === "dino") {
-    return <div className={transClass}>{backButton("games-menu")}<DinoGame /></div>;
+    return <div className={transClass}>{backButton("games-menu")}<FoxRun /></div>;
   }
 
   // Games submenu

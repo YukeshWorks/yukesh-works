@@ -1,5 +1,8 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { unlock } from "@/lib/siteEvents";
+import { CreatureArt, MuteButton } from "./ArcadeParts";
+import { CREATURES, creature, RARITY, readSaved, save, sfx } from "@/lib/arcade";
+import { onPace } from "@/lib/pace";
 import { RotateCcw } from "lucide-react";
 
 /*
@@ -10,6 +13,14 @@ import { RotateCcw } from "lucide-react";
 
 const SPARK_COLORS = ["#ff4d6d", "#ff9f1c", "#ffe14d", "#4ade80", "#38bdf8", "#818cf8", "#e879f9"];
 const REVEAL_AT = 55;
+const ALBUM = "yw-creatures";
+
+/** Rarer creatures turn up less often. Every third card is one you do not have yet, so the album can be finished. */
+const drawPrize = (album: Record<string, number>, card: number) => {
+  const missing = CREATURES.filter(c => !album[c.id]), pool = card % 3 === 0 && missing.length ? missing : CREATURES;
+  let roll = Math.random() * pool.reduce((n, c) => n + RARITY[c.rarity].weight, 0);
+  return (pool.find(c => (roll -= RARITY[c.rarity].weight) <= 0) ?? pool[0]).id;
+};
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: string; r: number };
 
@@ -29,6 +40,12 @@ const RainbowScratch = () => {
   const [revealed, setRevealed] = useState(false);
   const [brush, setBrush] = useState(34);
   const [round, setRound] = useState(0);
+  const [album, setAlbum] = useState<Record<string, number>>(() => readSaved(ALBUM, {}));
+  const [prize, setPrize] = useState(() => drawPrize(readSaved(ALBUM, {}), 0));
+  const [isNew, setIsNew] = useState(false);
+  const prizeRef = useRef(prize);
+  prizeRef.current = prize;
+  const got = creature(prize), rare = RARITY[got.rarity], owned = CREATURES.filter(c => album[c.id]).length;
 
   const paintFoil = useCallback(() => {
     const c = foilRef.current;
@@ -65,7 +82,7 @@ const RainbowScratch = () => {
     ctx.fillText("SCRATCH HERE", w / 2, h / 2);
     ctx.font = `500 ${Math.round(w / 42)}px Urbanist, sans-serif`;
     ctx.fillStyle = "rgba(255,255,255,0.18)";
-    ctx.fillText("something colourful is hiding underneath", w / 2, h / 2 + w / 24);
+    ctx.fillText("a creature is hiding underneath", w / 2, h / 2 + w / 24);
   }, []);
 
   const setup = useCallback(() => {
@@ -76,8 +93,10 @@ const RainbowScratch = () => {
     size.current = { w, h, dpr };
     for (const c of [rainbowRef.current, foilRef.current, fxRef.current]) {
       if (!c) continue;
-      c.width = Math.round(w * dpr);
-      c.height = Math.round(h * dpr);
+      // The rainbow is only soft light, so a small canvas looks the same and costs far less.
+      const k = c === rainbowRef.current ? 0.3 : dpr;
+      c.width = Math.round(w * k);
+      c.height = Math.round(h * k);
     }
     paintFoil();
   }, [paintFoil]);
@@ -91,7 +110,6 @@ const RainbowScratch = () => {
 
   // Animation loop: flowing rainbow, foil shine, sparks.
   useEffect(() => {
-    let raf = 0;
     const start = performance.now();
     let last = start;
     const frame = (now: number) => {
@@ -102,7 +120,7 @@ const RainbowScratch = () => {
 
       const rc = rainbowRef.current?.getContext("2d");
       if (rc && w) {
-        rc.setTransform(dpr, 0, 0, dpr, 0, 0);
+        rc.setTransform(0.3, 0, 0, 0.3, 0, 0);
         rc.fillStyle = "#0b0614";
         rc.fillRect(0, 0, w, h);
         rc.globalCompositeOperation = "lighter";
@@ -160,10 +178,8 @@ const RainbowScratch = () => {
         fx.globalAlpha = 1;
         fx.globalCompositeOperation = "source-over";
       }
-      raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return onPace(frame);
   }, []);
 
   const spark = (x: number, y: number, n: number, speed = 160) => {
@@ -194,6 +210,12 @@ const RainbowScratch = () => {
       revealedRef.current = true;
       setRevealed(true);
       unlock("treasure");
+      const id = prizeRef.current, next = { ...readSaved<Record<string, number>>(ALBUM, {}) };
+      setIsNew(!next[id]);
+      next[id] = (next[id] ?? 0) + 1;
+      save(ALBUM, next); setAlbum(next);
+      if (CREATURES.every(c => next[c.id])) unlock("collector");
+      if (creature(id).rarity === "common") sfx.power(); else sfx.win();
       const { w, h } = size.current;
       for (let i = 0; i < 6; i++) spark(w * (0.15 + i * 0.14), h * 0.6, 22, 380);
     }
@@ -257,8 +279,8 @@ const RainbowScratch = () => {
     setRevealed(false);
     setPercent(0);
     particles.current = [];
-    setRound(r => r + 1);
-    setup();
+    if (revealed) { setPrize(drawPrize(album, round + 1)); setRound(r => r + 1); }
+    setup(); sfx.flip();
   };
 
   return (
@@ -266,7 +288,7 @@ const RainbowScratch = () => {
       <div
         ref={boxRef}
         className="relative w-[90vw] max-w-[600px] aspect-[4/3] rounded-2xl overflow-hidden touch-none select-none"
-        style={{ boxShadow: "0 0 0 1px rgba(255,255,255,0.12), 0 20px 60px rgba(0,0,0,0.5), 0 0 60px rgba(168,85,247,0.15)", cursor: revealed ? "default" : "none" }}
+        style={{ border: "4px solid #05040f", boxShadow: "0 0 0 2px #ff5fb0, 7px 7px 0 2px #8f7bff", cursor: revealed ? "default" : "none" }}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -275,24 +297,18 @@ const RainbowScratch = () => {
       >
         <canvas ref={rainbowRef} className="absolute inset-0 w-full h-full" />
 
-        {/* Hidden message, animates in on reveal */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-6">
-          <p key={`t${round}`} className="font-display font-extrabold text-white text-3xl md:text-5xl tracking-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)]">
-            {"YOU FOUND IT!".split("").map((ch, i) => (
-              <span
-                key={i}
-                className="inline-block"
-                style={{
-                  whiteSpace: "pre",
-                  opacity: revealed ? 1 : 0.85,
-                  animation: revealed ? `scratchLetter 0.6s cubic-bezier(0.34,1.56,0.64,1) ${i * 0.05}s both, scratchFloat 2.4s ease-in-out ${1 + i * 0.08}s infinite` : undefined,
-                }}
-              >{ch}</span>
-            ))}
-          </p>
-          <p className="mt-3 px-3 py-1 rounded-full bg-black/35 backdrop-blur-sm text-white text-sm md:text-base font-semibold" style={{ opacity: revealed ? 1 : 0, transition: "opacity 0.8s ease 0.7s" }}>
-            🌈 Rainbow treasure unlocked
-          </p>
+        {/* The creature under the foil. It wakes up once the foil is gone. */}
+        <div className="absolute inset-0 bg-[#0a0620]/55 pointer-events-none" />
+        <div key={round} className="absolute inset-0 flex flex-col items-center justify-center gap-1 pointer-events-none px-4 text-center">
+          <div className="scratch-rays" style={{ "--c": rare.color, opacity: revealed ? 1 : 0 } as React.CSSProperties} />
+          <div style={{ animation: revealed ? "scratchWake 0.7s cubic-bezier(0.3,1.5,0.5,1) both" : undefined }}>
+            <CreatureArt id={prize} still={!revealed} className="relative w-[34vw] max-w-[230px]" />
+          </div>
+          <div className="relative" style={{ opacity: revealed ? 1 : 0, transition: "opacity 0.4s ease 0.35s" }}>
+            <p className="font-display text-2xl font-black italic text-white md:text-4xl" style={{ textShadow: "3px 3px 0 #05040f" }}>{got.name}</p>
+            <p className="mt-1 text-sm text-white/85">{got.line}</p>
+            <p className="mt-2 inline-block rounded-md border-2 border-[#05040f] px-3 py-1 text-xs font-extrabold text-[#0a0620]" style={{ background: rare.color }}>{rare.label}{isNew ? " · New!" : album[prize] > 1 ? ` · you have ${album[prize]}` : ""}</p>
+          </div>
         </div>
 
         <canvas
@@ -327,14 +343,33 @@ const RainbowScratch = () => {
           <span className="text-white/40">Brush</span>
           <input type="range" min={14} max={70} value={brush} onChange={e => setBrush(Number(e.target.value))} className="w-20 h-1 accent-fuchsia-400 cursor-pointer" />
         </label>
+        <MuteButton />
         <button onClick={reset} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 text-white/60 hover:text-white hover:border-white/25 transition-colors">
-          <RotateCcw size={12} /> {revealed ? "Scratch a new card" : "Reset"}
+          <RotateCcw size={12} /> {revealed ? "Next card" : "Reset"}
         </button>
       </div>
 
+      <div className="w-full max-w-[600px]">
+        <p className="mb-2 text-center text-xs text-white/65">Your album: <b className="tabular-nums text-white">{owned} of 12</b>{owned === 12 ? ". Complete!" : ""}</p>
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+          {CREATURES.map(c => {
+            const n = album[c.id] ?? 0;
+            return (
+              <div key={c.id} className="relative flex aspect-square items-center justify-center rounded-lg border-2 bg-[#17133f]" style={{ borderColor: n ? RARITY[c.rarity].color : "#05040f" }} title={n ? `${c.name}, ${RARITY[c.rarity].label}` : "Not found yet"}>
+                <CreatureArt id={c.id} still className={`w-[80%] ${n ? "" : "opacity-60 brightness-0"}`} />
+                {n > 1 && <span className="absolute bottom-0 right-0 rounded-tl-md bg-[#05040f] px-1 text-[10px] font-bold tabular-nums text-white">{n}</span>}
+                <span className="sr-only">{n ? c.name : "Not found yet"}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       <style>{`
-        @keyframes scratchLetter { 0% { opacity: 0; transform: translateY(30px) scale(0.4) rotate(-15deg); } 100% { opacity: 1; transform: none; } }
-        @keyframes scratchFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        @keyframes scratchWake { 0% { transform: scale(0.8); } 45% { transform: scale(1.22) rotate(-4deg); } 100% { transform: none; } }
+        .scratch-rays { position: absolute; inset: -30%; background: repeating-conic-gradient(var(--c) 0 7deg, transparent 7deg 20deg); -webkit-mask-image: radial-gradient(circle, #000 0, transparent 52%); mask-image: radial-gradient(circle, #000 0, transparent 52%); transition: opacity 0.6s ease; animation: scratchTurn 26s linear infinite; }
+        @keyframes scratchTurn { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .scratch-rays { animation: none; } }
       `}</style>
     </div>
   );

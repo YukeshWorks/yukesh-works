@@ -40,7 +40,7 @@ export const onNavigate = (fn: (r: NavRequest) => void) => {
 
 export type AchievementId =
   | "tourist" | "night-owl" | "forty-two" | "agent" | "snake-10" | "total-recall"
-  | "treasure" | "architect" | "explorer" | "power-user" | "shapeshifter" | "chess-win" | "grandmaster" | "netplay" | "completionist";
+  | "treasure" | "architect" | "explorer" | "power-user" | "shapeshifter" | "chess-win" | "grandmaster" | "netplay" | "fox-500" | "collector" | "completionist";
 
 export const ACHIEVEMENTS: { id: AchievementId; icon: string; title: string; hint: string }[] = [
   { id: "tourist", icon: "🧭", title: "Tourist", hint: "Visit Home, Vault and About" },
@@ -51,7 +51,9 @@ export const ACHIEVEMENTS: { id: AchievementId; icon: string; title: string; hin
   { id: "explorer", icon: "🕹️", title: "Arcade Explorer", hint: "Open every game in the Vault" },
   { id: "snake-10", icon: "🐍", title: "Snake Charmer", hint: "Score 10 in Snake Glide" },
   { id: "total-recall", icon: "🧠", title: "Total Recall", hint: "Win Memory Match with 3 stars" },
-  { id: "treasure", icon: "🌈", title: "Treasure Hunter", hint: "Reveal the rainbow" },
+  { id: "fox-500", icon: "🦊", title: "Street Spirit", hint: "Run 500 m in Fox Run" },
+  { id: "collector", icon: "🃏", title: "Creature Keeper", hint: "Collect all 12 scratch creatures" },
+  { id: "treasure", icon: "🌈", title: "Treasure Hunter", hint: "Reveal your first creature" },
   { id: "architect", icon: "🏝️", title: "Island Architect", hint: "Place 10 things on your island" },
   { id: "chess-win", icon: "♟️", title: "Checkmate", hint: "Beat the computer at chess" },
   { id: "grandmaster", icon: "👑", title: "Grandmaster", hint: "Beat the computer on Hard" },

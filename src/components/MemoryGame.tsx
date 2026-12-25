@@ -1,332 +1,173 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Eye, RotateCcw, Star, Timer, Trophy } from "lucide-react";
+import { ArcadeBackdrop, CreatureArt, MuteButton } from "./ArcadeParts";
+import { CREATURES, creature, readSaved, save, sfx } from "@/lib/arcade";
 import { unlock } from "@/lib/siteEvents";
-import { RotateCcw, Star, Timer, Trophy } from "lucide-react";
 
 /*
- * Memory Match with real 3D cards: cards are dealt in, flip on a true 3D axis,
- * matched pairs pop with a burst, wrong pairs shake, and a win ends in confetti
- * with a star rating. Timer, move counter and a saved best.
+ * Memory Match with the site's drawn creatures: a card comes alive when it turns over.
+ * Three sizes, streaks for pairs found in a row, and one peek per round.
  */
 
-const CARD_EMOJIS = ["🌈", "🔥", "💎", "👑", "⚡", "🎭", "🌊", "🦋"];
-const BEST_KEY = "yw-memory-best";
+const LEVELS = [
+  { id: "easy", label: "Easy", pairs: 6, cols: "grid-cols-3 sm:grid-cols-4", max: "max-w-[330px] sm:max-w-[430px]" },
+  { id: "normal", label: "Normal", pairs: 8, cols: "grid-cols-4", max: "max-w-[430px]" },
+  { id: "hard", label: "Hard", pairs: 12, cols: "grid-cols-4 md:grid-cols-6", max: "max-w-[350px] md:max-w-[580px]" },
+] as const;
+type LevelId = (typeof LEVELS)[number]["id"];
+const bestKey = (l: LevelId) => (l === "normal" ? "yw-memory-best" : `yw-memory-best-${l}`);
 
-const SAVAGE_WIN_MSGS = [
-  "Took you long enough... my WiFi loaded faster 🐌",
-  "Congrats! You have the memory of a... wait, what was I saying? 🧠",
-  "You won but at what cost? {moves} moves of pure suffering 😩",
-  "Even a goldfish would've done it in fewer moves 🐠",
-  "Victory! Your brain cell (singular) is celebrating 🎉",
-  "GG... but also, {moves} moves? Really? 💀",
-  "You matched emojis. Your parents must be SO proud 👏",
-];
-const PERFECT_WIN_MSGS = [
-  "Okay who told you where the cards were? 🤨",
-  "{moves} moves?! Fine. You're actually good. Don't tell anyone. 🫣",
-];
-const SAVAGE_MISMATCH_MSGS = [
-  "Were you even looking? 👀",
-  "That wasn't it, chief 🚫",
-  "Your memory is giving amnesia 🧠💨",
-  "Bro just guessing at this point 🎲",
-  "Those two don't even look alike 😭",
-  "Wrong. Again. Shocking. 🤯",
-  "The cards are SCREAMING at you rn 🗣️",
-  "Did you close your eyes? Be honest 😴",
-  "Pain. Agony, even. 💀",
-];
+const WIN = ["Took you long enough. My WiFi loaded faster.", "Even a goldfish would've done it in fewer moves.", "Your brain cell (singular) is celebrating.", "GG. But also, {moves} moves? Really?"];
+const PERFECT = ["Okay, who told you where the cards were?", "{moves} moves?! Fine. You're actually good."];
+const MISS = ["Were you even looking?", "That wasn't it, chief.", "Bro is just guessing at this point.", "Those two don't even look alike.", "Wrong. Again. Shocking.", "Did you close your eyes? Be honest."];
 
-interface Card { id: number; emoji: string; isFlipped: boolean; isMatched: boolean }
-
-const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
-const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; } };
+const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-const starsFor = (moves: number) => (moves <= 12 ? 3 : moves <= 18 ? 2 : 1);
+const starsFor = (moves: number, pairs: number) => (moves <= pairs * 1.5 ? 3 : moves <= pairs * 2.25 ? 2 : 1);
 
-const Confetti = () => {
-  const pieces = useRef(
-    Array.from({ length: 60 }, (_, i) => ({
-      left: Math.random() * 100,
-      delay: Math.random() * 0.6,
-      dur: 1.8 + Math.random() * 1.4,
-      color: ["#f472b6", "#facc15", "#34d399", "#60a5fa", "#a78bfa", "#fb923c"][i % 6],
-      rot: Math.random() * 360,
-      drift: (Math.random() - 0.5) * 160,
-      w: 6 + Math.random() * 6,
-    })),
-  ).current;
-  return (
-    <div className="fixed inset-0 pointer-events-none z-40 overflow-hidden" aria-hidden="true">
-      {pieces.map((p, i) => (
-        <span
-          key={i}
-          className="absolute top-0 rounded-sm"
-          style={{
-            left: `${p.left}%`,
-            width: p.w,
-            height: p.w * 0.45,
-            background: p.color,
-            ["--drift" as string]: `${p.drift}px`,
-            ["--rot" as string]: `${p.rot + 720}deg`,
-            animation: `memConfetti ${p.dur}s cubic-bezier(0.25,0.6,0.4,1) ${p.delay}s both`,
-          }}
-        />
-      ))}
-    </div>
-  );
-};
+interface Card { key: number; id: string; up: boolean; done: boolean }
+
+const CardBack = () => (
+  <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden="true">
+    <rect width="100" height="100" fill="#1b1650" />
+    <path d="M0 0H100L0 100Z" fill="#241d66" />
+    <g fill="none" strokeWidth="3" strokeLinejoin="round">
+      <path d="M50 14 86 50 50 86 14 50Z" stroke="#05040f" strokeWidth="8" /><path d="M50 14 86 50 50 86 14 50Z" stroke="#ff5fb0" />
+      <path d="M50 30 70 50 50 70 30 50Z" fill="#2f2785" stroke="#7cf0ff" />
+    </g>
+    <path d="M50 38c2 7 5 10 12 12-7 2-10 5-12 12-2-7-5-10-12-12 7-2 10-5 12-12Z" fill="#fff" />
+    {[[9, 9], [91, 9], [9, 91], [91, 91]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="3.2" fill="#8f7bff" />)}
+  </svg>
+);
 
 const MemoryGame = () => {
+  const [level, setLevel] = useState<LevelId>("normal");
+  const L = LEVELS.find(l => l.id === level)!;
   const [cards, setCards] = useState<Card[]>([]);
-  const [flippedIds, setFlippedIds] = useState<number[]>([]);
+  const [open, setOpen] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
-  const [matches, setMatches] = useState(0);
-  const [isLocked, setIsLocked] = useState(false);
-  const [gameWon, setGameWon] = useState(false);
-  const [best, setBest] = useState(readBest);
-  const [mismatchMsg, setMismatchMsg] = useState("");
-  const [showMismatchMsg, setShowMismatchMsg] = useState(false);
-  const [consecutiveFails, setConsecutiveFails] = useState(0);
-  const [shakeIds, setShakeIds] = useState<number[]>([]);
-  const [popIds, setPopIds] = useState<number[]>([]);
+  const [streak, setStreak] = useState(0);
+  const [locked, setLocked] = useState(true);
+  const [won, setWon] = useState(false);
+  const [peeked, setPeeked] = useState(false);
+  const [peeking, setPeeking] = useState(false);
   const [round, setRound] = useState(0);
-  const [seconds, setSeconds] = useState(0);
+  const [secs, setSecs] = useState(0);
   const [started, setStarted] = useState(false);
+  const [note, setNote] = useState<{ key: number; text: string; good: boolean } | null>(null);
+  const [shake, setShake] = useState<number[]>([]);
+  const [pop, setPop] = useState<number[]>([]);
   const [winMsg, setWinMsg] = useState("");
+  const [best, setBest] = useState(0);
   const timers = useRef<number[]>([]);
 
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)); };
-  useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
+  const clear = () => { timers.current.forEach(window.clearTimeout); timers.current = []; };
+  useEffect(() => clear, []);
 
-  const initGame = useCallback(() => {
-    const pairs = [...CARD_EMOJIS, ...CARD_EMOJIS];
-    for (let i = pairs.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
-    }
-    setCards(pairs.map((emoji, id) => ({ id, emoji, isFlipped: false, isMatched: false })));
-    setFlippedIds([]); setMoves(0); setMatches(0); setIsLocked(true); setGameWon(false);
-    setSeconds(0); setStarted(false); setConsecutiveFails(0); setShowMismatchMsg(false);
-    setRound(r => r + 1);
-    // Unlock once the deal animation has finished.
-    later(() => setIsLocked(false), 16 * 45 + 450);
+  const deal = useCallback((l: LevelId) => {
+    clear();
+    const n = LEVELS.find(x => x.id === l)!.pairs, ids = shuffle(CREATURES.map(c => c.id)).slice(0, n);
+    setCards(shuffle([...ids, ...ids]).map((id, key) => ({ key, id, up: false, done: false })));
+    setOpen([]); setMoves(0); setStreak(0); setWon(false); setPeeked(false); setPeeking(false); setSecs(0); setStarted(false); setNote(null); setShake([]); setPop([]);
+    setBest(readSaved(bestKey(l), 0)); setRound(r => r + 1); setLocked(true);
+    later(() => setLocked(false), n * 2 * 32 + 420);
   }, []);
-
-  useEffect(() => { initGame(); }, [initGame]);
+  useEffect(() => { deal(level); }, [deal, level]);
 
   useEffect(() => {
-    if (!started || gameWon) return;
-    const t = window.setInterval(() => setSeconds(s => s + 1), 1000);
+    if (!started || won) return;
+    const t = window.setInterval(() => setSecs(s => s + 1), 1000);
     return () => window.clearInterval(t);
-  }, [started, gameWon]);
+  }, [started, won]);
 
-  const handleCardClick = (id: number) => {
-    if (isLocked) return;
-    const card = cards.find(c => c.id === id);
-    if (!card || card.isFlipped || card.isMatched || flippedIds.length >= 2) return;
-    if (!started) setStarted(true);
+  const say = (text: string, good: boolean) => setNote({ key: Date.now(), text, good });
 
-    const newCards = cards.map(c => (c.id === id ? { ...c, isFlipped: true } : c));
-    setCards(newCards);
-    const newFlipped = [...flippedIds, id];
-    setFlippedIds(newFlipped);
-    if (newFlipped.length < 2) return;
-
-    const nextMoves = moves + 1;
-    setMoves(nextMoves);
-    setIsLocked(true);
-    const [first, second] = newFlipped.map(fid => newCards.find(c => c.id === fid)!);
-
-    if (first.emoji === second.emoji) {
-      later(() => {
-        setCards(prev => prev.map(c => (c.id === first.id || c.id === second.id ? { ...c, isMatched: true } : c)));
-        setPopIds([first.id, second.id]);
-        later(() => setPopIds([]), 700);
-        setFlippedIds([]);
-        setIsLocked(false);
-        setConsecutiveFails(0);
-        setShowMismatchMsg(false);
-        const newMatches = matches + 1;
-        setMatches(newMatches);
-        if (newMatches === CARD_EMOJIS.length) {
-          setGameWon(true);
-          if (starsFor(nextMoves) === 3) unlock("total-recall");
-          setWinMsg(pick(starsFor(nextMoves) === 3 ? PERFECT_WIN_MSGS : SAVAGE_WIN_MSGS).replace("{moves}", String(nextMoves)));
-          if (!best || nextMoves < best) {
-            setBest(nextMoves);
-            try { localStorage.setItem(BEST_KEY, String(nextMoves)); } catch { /* storage blocked */ }
-          }
-        }
-      }, 420);
-    } else {
-      setConsecutiveFails(prev => prev + 1);
-      setMismatchMsg(pick(SAVAGE_MISMATCH_MSGS));
-      setShowMismatchMsg(true);
-      later(() => setShakeIds([first.id, second.id]), 450);
-      later(() => setShowMismatchMsg(false), 1600);
-      later(() => {
-        setShakeIds([]);
-        setCards(prev => prev.map(c => (c.id === first.id || c.id === second.id ? { ...c, isFlipped: false } : c)));
-        setFlippedIds([]);
-        setIsLocked(false);
-      }, 950);
+  const flip = (key: number) => {
+    const c = cards[key];
+    if (locked || !c || c.up || c.done || open.length >= 2) return;
+    setStarted(true); sfx.flip();
+    const next = cards.map(x => (x.key === key ? { ...x, up: true } : x)), now = [...open, key];
+    setCards(next); setOpen(now);
+    if (now.length < 2) return;
+    const m = moves + 1, [a, b] = now.map(k => next[k]);
+    setMoves(m); setLocked(true);
+    if (a.id === b.id) later(() => {
+      const done = next.map(x => (x.id === a.id ? { ...x, done: true } : x)), s = streak + 1;
+      setCards(done); setOpen([]); setLocked(false); setStreak(s); setPop([a.key, b.key]);
+      later(() => setPop([]), 700);
+      say(s > 1 ? `${creature(a.id).name}! ${s} in a row` : `${creature(a.id).name}!`, true);
+      if (done.every(x => x.done)) {
+        const st = starsFor(m, L.pairs);
+        sfx.win(); setWon(true); setNote(null);
+        if (st === 3) unlock("total-recall");
+        setWinMsg(pick(st === 3 ? PERFECT : WIN).replace("{moves}", String(m)));
+        if (!best || m < best) { setBest(m); save(bestKey(level), m); }
+      } else sfx.pick(s);
+    }, 430);
+    else {
+      setStreak(0);
+      later(() => { setShake(now); sfx.wrong(); say(pick(MISS), false); }, 430);
+      later(() => { setShake([]); setCards(p => p.map(x => (now.includes(x.key) ? { ...x, up: false } : x))); setOpen([]); setLocked(false); }, 1000);
     }
   };
 
-  const stars = starsFor(moves);
-  const progress = (matches / CARD_EMOJIS.length) * 100;
+  const peek = () => {
+    if (locked || peeked || won || open.length) return;
+    setPeeked(true); setPeeking(true); setLocked(true); setStarted(true); setMoves(m => m + 2); sfx.power();
+    later(() => { setPeeking(false); setLocked(false); }, 1300);
+  };
+
+  const found = cards.filter(c => c.done).length / 2, stars = starsFor(moves, L.pairs);
 
   return (
-    <section className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden pt-36 md:pt-24 pb-10 page-transition">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#2a1240_0%,#07060b_60%)]" />
-      <div className="absolute top-1/4 left-1/5 w-72 h-72 bg-fuchsia-500/10 rounded-full blur-3xl animate-float-slow" />
-      <div className="absolute bottom-1/4 right-1/5 w-64 h-64 bg-sky-500/10 rounded-full blur-3xl animate-float-slow" style={{ animationDelay: "3s" }} />
-
-      {gameWon && <Confetti key={round} />}
-
-      <div className="relative z-10 flex flex-col items-center gap-4 w-full max-w-md px-4">
-        <div className="text-center fade-in-up">
-          <h2 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight">
-            <span className="text-white">Memory</span>
-            <span className="ml-2 bg-gradient-to-r from-fuchsia-400 to-sky-400 bg-clip-text text-transparent">Match</span>
-          </h2>
-          <p className="text-white/40 text-xs mt-1">Flip two cards. Find all 8 pairs.</p>
+    <section className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 pb-10 pt-36 md:pt-24 page-transition">
+      <ArcadeBackdrop />
+      <div className="relative z-10 flex w-full flex-col items-center gap-3">
+        <h2 className="arcade-title-sm">Memory <b>Match</b></h2>
+        <div className="flex flex-wrap justify-center gap-2">
+          {LEVELS.map(l => <button key={l.id} type="button" className="arcade-chip" aria-pressed={l.id === level} onClick={() => (l.id === level ? deal(level) : setLevel(l.id))}>{l.label}</button>)}
+          <button type="button" className="arcade-chip disabled:opacity-40" onClick={peek} disabled={peeked || won} title="Show every card for a moment. Costs 2 moves."><Eye size={14} /> Peek</button>
+          <MuteButton />
+        </div>
+        <div className="flex flex-wrap justify-center gap-2 text-xs">
+          <div className="arcade-chip tabular-nums"><span className="text-white/45">Moves</span> <b className="text-pink-300">{moves}</b></div>
+          <div className="arcade-chip tabular-nums"><Timer size={12} className="text-cyan-300" /> <b className="text-cyan-300">{fmt(secs)}</b></div>
+          <div className="arcade-chip" aria-label={`${stars} of 3 stars`}>{[1, 2, 3].map(i => <Star key={i} size={13} className={i <= stars ? "fill-amber-300 text-amber-300" : "text-white/20"} />)}</div>
+          {best > 0 && <div className="arcade-chip tabular-nums"><Trophy size={12} className="text-amber-300" /> <b className="text-amber-300">{best}</b></div>}
+        </div>
+        <div className={`h-2 w-full overflow-hidden rounded-sm border-2 border-[#05040f] bg-black/60 ${L.max}`}>
+          <div className="h-full bg-gradient-to-r from-pink-400 to-cyan-300 transition-[width] duration-500" style={{ width: `${(found / L.pairs) * 100}%` }} />
         </div>
 
-        <div className="flex flex-wrap justify-center gap-2 text-xs fade-in-up delay-100" style={{ opacity: 0 }}>
-          <div className="px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10">
-            <span className="text-white/40">Moves </span>
-            <span key={moves} className="inline-block text-fuchsia-300 font-bold tabular-nums" style={{ animation: "memBump 0.3s ease-out" }}>{moves}</span>
+        <div className="relative w-full flex justify-center">
+          <div key={round} className={`grid w-full gap-2 sm:gap-2.5 ${L.cols} ${L.max}`} style={{ perspective: 900 }}>
+            {cards.map((c, i) => {
+              const up = c.up || c.done || peeking, lively = c.up || pop.includes(c.key);
+              return (
+                <button key={c.key} type="button" onClick={() => flip(c.key)} disabled={c.done} aria-label={up ? creature(c.id).name : `Hidden card ${i + 1}`} className="mem-card" style={{ animationDelay: `${i * 32}ms` }}>
+                  <span className={`mem-inner ${shake.includes(c.key) ? "mem-shake" : pop.includes(c.key) ? "mem-pop" : ""}`} style={{ transform: `rotateY(${up ? 180 : 0}deg)` }}>
+                    <span className="mem-face"><CardBack /></span>
+                    <span className={`mem-face mem-front ${c.done ? "is-done" : ""}`}>{up && <CreatureArt id={c.id} still={!lively} className="w-[84%]" />}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <div className="px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 flex items-center gap-1">
-            <Timer size={12} className="text-sky-300" />
-            <span className="text-sky-300 font-bold tabular-nums">{fmt(seconds)}</span>
-          </div>
-          <div className="px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 flex items-center gap-0.5" title="Rating">
-            {[1, 2, 3].map(i => (
-              <Star key={i} size={12} className={i <= stars ? "text-amber-300 fill-amber-300" : "text-white/20"} style={{ transition: "color 0.3s" }} />
-            ))}
-          </div>
-          {best > 0 && (
-            <div className="px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 flex items-center gap-1">
-              <Trophy size={12} className="text-amber-300" />
-              <span className="text-amber-300 font-bold tabular-nums">{best}</span>
+          {won && (
+            <div className={`arcade-panel mx-auto w-full rounded-xl ${L.max}`} style={{ background: "rgba(6, 4, 22, 0.84)" }}>
+              <p className="arcade-slam">All found!</p>
+              <div className="flex gap-1">{[1, 2, 3].map(i => <Star key={i} size={34} className={i <= stars ? "fill-amber-300 text-amber-300" : "text-white/20"} style={{ animation: `arcadeSlam 0.4s ease-out ${0.25 + i * 0.14}s both` }} />)}</div>
+              <p className="max-w-[270px] text-sm text-white/80">{winMsg}</p>
+              <p className="text-xs tabular-nums text-white/60">{moves} moves · {fmt(secs)}</p>
+              <button type="button" className="arcade-go" onClick={() => deal(level)}>Deal again</button>
             </div>
           )}
         </div>
-
-        {/* Pair progress */}
-        <div className="w-full max-w-[360px] h-1 rounded-full bg-white/10 overflow-hidden">
-          <div className="h-full rounded-full bg-gradient-to-r from-fuchsia-400 to-sky-400" style={{ width: `${progress}%`, transition: "width 0.5s cubic-bezier(0.16,1,0.3,1)" }} />
-        </div>
-
-        <div key={round} className="grid grid-cols-4 gap-2.5 w-full max-w-[360px]" style={{ perspective: 900 }}>
-          {cards.map((card, i) => {
-            const faceUp = card.isFlipped || card.isMatched;
-            const shaking = shakeIds.includes(card.id);
-            const popping = popIds.includes(card.id);
-            return (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => handleCardClick(card.id)}
-                disabled={card.isMatched}
-                aria-label={faceUp ? card.emoji : "Hidden card"}
-                className="relative aspect-square group"
-                style={{ animation: `memDeal 0.5s cubic-bezier(0.34,1.4,0.64,1) ${i * 45}ms both` }}
-              >
-                <div
-                  className="absolute inset-0"
-                  style={{
-                    transformStyle: "preserve-3d",
-                    transform: `rotateY(${faceUp ? 180 : 0}deg)`,
-                    transition: "transform 0.5s cubic-bezier(0.4,0.2,0.2,1)",
-                    animation: shaking ? "memShake 0.45s ease-in-out" : popping ? "memPop 0.6s ease-out" : undefined,
-                  }}
-                >
-                  {/* Back */}
-                  <div
-                    className="absolute inset-0 rounded-xl border border-white/10 flex items-center justify-center overflow-hidden transition-[border-color,box-shadow] duration-300 group-hover:border-fuchsia-400/50 group-hover:shadow-[0_0_18px_rgba(217,70,239,0.25)]"
-                    style={{
-                      backfaceVisibility: "hidden",
-                      WebkitBackfaceVisibility: "hidden",
-                      background: "linear-gradient(135deg, #1e1530, #12101d)",
-                    }}
-                  >
-                    <div className="absolute inset-1.5 rounded-lg border border-dashed border-white/10" />
-                    <span className="font-display text-lg text-fuchsia-300/40 group-hover:text-fuchsia-300/80 transition-colors">?</span>
-                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[linear-gradient(115deg,transparent_30%,rgba(255,255,255,0.08)_50%,transparent_70%)]" />
-                  </div>
-                  {/* Front */}
-                  <div
-                    className="absolute inset-0 rounded-xl flex items-center justify-center text-3xl"
-                    style={{
-                      backfaceVisibility: "hidden",
-                      WebkitBackfaceVisibility: "hidden",
-                      transform: "rotateY(180deg)",
-                      background: card.isMatched ? "linear-gradient(135deg, rgba(52,211,153,0.25), rgba(56,189,248,0.2))" : "linear-gradient(135deg, #2b2440, #1a1628)",
-                      border: card.isMatched ? "1px solid rgba(52,211,153,0.6)" : "1px solid rgba(217,70,239,0.45)",
-                      boxShadow: card.isMatched ? "0 0 22px rgba(52,211,153,0.35)" : "0 0 18px rgba(217,70,239,0.25)",
-                    }}
-                  >
-                    <span style={{ animation: popping ? "memEmoji 0.6s ease-out" : undefined }}>{card.emoji}</span>
-                  </div>
-                </div>
-                {popping && (
-                  <span className="absolute inset-0 rounded-xl pointer-events-none" style={{ boxShadow: "0 0 0 2px rgba(52,211,153,0.8)", animation: "memRing 0.7s ease-out both" }} />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="h-8 flex items-center justify-center">
-          {showMismatchMsg && (
-            <p className="text-rose-400 text-sm font-bold pointer-events-none" style={{ animation: "memToast 0.35s cubic-bezier(0.34,1.56,0.64,1) both" }}>
-              {mismatchMsg}
-              {consecutiveFails >= 3 && ` (${consecutiveFails}x streak 💀)`}
-            </p>
-          )}
-        </div>
-
-        {gameWon ? (
-          <div className="rounded-2xl p-6 text-center border border-white/10 bg-white/[0.04] backdrop-blur-md" style={{ animation: "memWin 0.6s cubic-bezier(0.34,1.56,0.64,1) both" }}>
-            <p className="font-display text-2xl font-extrabold text-white mb-2">🎉 You Won!</p>
-            <div className="flex justify-center gap-1 mb-3">
-              {[1, 2, 3].map(i => (
-                <Star
-                  key={i}
-                  size={26}
-                  className={i <= stars ? "text-amber-300 fill-amber-300" : "text-white/15"}
-                  style={{ animation: `memStar 0.5s cubic-bezier(0.34,1.56,0.64,1) ${0.3 + i * 0.15}s both` }}
-                />
-              ))}
-            </div>
-            <p className="text-white/60 text-xs mb-2 italic max-w-[260px]">{winMsg}</p>
-            <p className="text-white/40 text-xs mb-4">{moves} moves · {fmt(seconds)}</p>
-            <button onClick={initGame} className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-fuchsia-500/70 to-sky-500/70 hover:scale-105 active:scale-95 transition-transform">
-              Try Again (you'll need it) 🔄
-            </button>
-          </div>
-        ) : (
-          <button onClick={initGame} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-white/50 border border-white/10 bg-white/[0.04] hover:text-white hover:border-white/25 transition-colors">
-            <RotateCcw size={12} /> Shuffle & restart
-          </button>
-        )}
+        <p key={note?.key} className={`h-6 text-sm font-bold ${note?.good ? "text-cyan-300" : "text-pink-300"}`} style={{ animation: note ? "memNote 1.9s ease-out both" : undefined }} aria-live="polite">{note?.text}</p>
+        <button type="button" className="arcade-chip" onClick={() => deal(level)}><RotateCcw size={13} /> Shuffle and restart</button>
       </div>
-
-      <style>{`
-        @keyframes memDeal { 0% { opacity: 0; transform: translateY(-60px) rotate(-12deg) scale(0.6); } 100% { opacity: 1; transform: none; } }
-        @keyframes memShake { 0%,100% { transform: rotateY(180deg) translateX(0); } 20% { transform: rotateY(180deg) translateX(-7px) rotate(-3deg); } 40% { transform: rotateY(180deg) translateX(7px) rotate(3deg); } 60% { transform: rotateY(180deg) translateX(-5px); } 80% { transform: rotateY(180deg) translateX(4px); } }
-        @keyframes memPop { 0% { transform: rotateY(180deg) scale(1); } 40% { transform: rotateY(180deg) scale(1.14); } 100% { transform: rotateY(180deg) scale(1); } }
-        @keyframes memEmoji { 0% { transform: scale(1); } 40% { transform: scale(1.35) rotate(-10deg); } 100% { transform: scale(1); } }
-        @keyframes memRing { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
-        @keyframes memToast { 0% { opacity: 0; transform: translateY(8px) scale(0.9); } 100% { opacity: 1; transform: none; } }
-        @keyframes memBump { 0% { transform: scale(1.5); color: #fff; } 100% { transform: scale(1); } }
-        @keyframes memWin { 0% { opacity: 0; transform: translateY(20px) scale(0.9); } 100% { opacity: 1; transform: none; } }
-        @keyframes memStar { 0% { opacity: 0; transform: scale(0) rotate(-90deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
-        @keyframes memConfetti { 0% { transform: translate(0, -20px) rotate(0); opacity: 1; } 100% { transform: translate(var(--drift), 105vh) rotate(var(--rot)); opacity: 0.9; } }
-      `}</style>
     </section>
   );
 };

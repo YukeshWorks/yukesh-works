@@ -1,5 +1,8 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import { unlock } from "@/lib/siteEvents";
+import { ArcadeBackdrop, CreatureArt, MuteButton } from "./ArcadeParts";
+import { CREATURES, creature, drawFrame, loadSheet, readSaved, save as store, sfx } from "@/lib/arcade";
+import { onPace } from "@/lib/pace";
 import { Brush, Download, Eraser, Hand, Moon, RotateCcw, Sticker, Sun } from "lucide-react";
 
 /*
@@ -26,6 +29,12 @@ const ISLAND_ITEMS: { emoji: string; label: string; motion: Motion }[] = [
   { emoji: "🦜", label: "Parrot", motion: "pulse" },
 ];
 const MOTION = Object.fromEntries(ISLAND_ITEMS.map(i => [i.emoji, i.motion])) as Record<string, Motion>;
+// Creatures are stored as "c:fox"; they play their 12 drawn frames and wander a little.
+const isCreature = (e: string) => e.startsWith("c:");
+const CREATURE_MOTION: Record<string, Motion> = { fox: "scuttle", koi: "drift", bat: "drift", raven: "drift", crane: "drift", jelly: "bob", butterfly: "bob", moth: "bob", lantern: "sway", orb: "bob", coin: "none", key: "none" };
+const motionOf = (e: string): Motion => (isCreature(e) ? CREATURE_MOTION[e.slice(2)] : MOTION[e]) ?? "none";
+const SAVE = "yw-island";
+type Saved = { night: boolean; items: { e: string; x: number; y: number; s: number; r: number }[] };
 const COLORS = ["#38bdf8", "#facc15", "#fb7185", "#4ade80", "#f472b6", "#a78bfa", "#ffffff", "#0f172a"];
 
 interface PlacedItem { id: number; emoji: string; x: number; y: number; size: number; rotation: number; delay: number; leaving?: boolean }
@@ -39,9 +48,9 @@ const IslandCreator = () => {
   const sceneRef = useRef<HTMLCanvasElement>(null);
   const paintRef = useRef<HTMLCanvasElement>(null);
   const dims = useRef({ w: 0, h: 0, dpr: 1 });
-  const night = useRef(0); // 0 day → 1 night, tweened
-  const [isNight, setIsNight] = useState(false);
-  const [selected, setSelected] = useState("🌴");
+  const night = useRef(1); // 0 day → 1 night, tweened
+  const [isNight, setIsNight] = useState(() => readSaved<Saved | null>(SAVE, null)?.night ?? true);
+  const [selected, setSelected] = useState("c:fox");
   const [items, setItems] = useState<PlacedItem[]>([]);
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   const [color, setColor] = useState(COLORS[0]);
@@ -78,17 +87,25 @@ const IslandCreator = () => {
 
   useEffect(() => {
     sizeCanvases();
+    // Bring back the island from last time. Places are kept as fractions, so it fits any screen.
+    const old = readSaved<Saved | null>(SAVE, null), { w, h } = dims.current;
+    if (old?.items.length && w) setItems(old.items.map(i => ({ id: nextId.current++, emoji: i.e, x: i.x * w, y: i.y * h, size: i.s, rotation: i.r, delay: Math.random() * 2 })));
     const ro = new ResizeObserver(sizeCanvases);
     if (boxRef.current) ro.observe(boxRef.current);
     return () => ro.disconnect();
   }, [sizeCanvases]);
 
+  useEffect(() => {
+    const { w, h } = dims.current;
+    if (w) store(SAVE, { night: isNight, items: items.filter(i => !i.leaving).slice(-60).map(i => ({ e: i.emoji, x: +(i.x / w).toFixed(4), y: +(i.y / h).toFixed(4), s: Math.round(i.size), r: Math.round(i.rotation) })) } satisfies Saved);
+  }, [items, isNight]);
+
   const drawScene = useCallback((ctx: CanvasRenderingContext2D, w: number, h: number, t: number, n: number) => {
     const horizon = h * 0.36;
     // Sky
     const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-    sky.addColorStop(0, mix([125, 211, 252], [8, 12, 35], n));
-    sky.addColorStop(1, mix([254, 215, 170], [30, 27, 75], n));
+    sky.addColorStop(0, mix([64, 190, 240], [9, 6, 34], n));
+    sky.addColorStop(1, mix([255, 176, 190], [104, 22, 98], n));
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, horizon + 1);
 
@@ -115,12 +132,16 @@ const IslandCreator = () => {
     ctx.fillRect(sx - 80, sunY - 80, 160, 160);
     ctx.fillStyle = `rgba(253, 230, 138, ${1 - n})`;
     ctx.beginPath(); ctx.arc(sx, sunY, 22, 0, Math.PI * 2); ctx.fill();
-    const moonY = lerp(horizon + 40, horizon * 0.3, n);
-    const mx = w * 0.18;
-    ctx.fillStyle = `rgba(241, 245, 249, ${n})`;
-    ctx.beginPath(); ctx.arc(mx, moonY, 16, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = mix([254, 215, 170], [22, 22, 60], n);
-    ctx.beginPath(); ctx.arc(mx + 7, moonY - 4, 14, 0, Math.PI * 2); ctx.fill();
+    const moonY = lerp(horizon + 70, horizon * 0.5, n), mr = Math.max(26, w * 0.075);
+    const mx = w * 0.2;
+    const halo = ctx.createRadialGradient(mx, moonY, mr * 0.8, mx, moonY, mr * 3.2);
+    halo.addColorStop(0, `rgba(255, 95, 176, ${n * (0.5 + 0.1 * Math.sin(t))})`); halo.addColorStop(1, "rgba(255, 95, 176, 0)");
+    ctx.fillStyle = halo; ctx.fillRect(mx - mr * 3.3, moonY - mr * 3.3, mr * 6.6, mr * 6.6);
+    ctx.save(); ctx.globalAlpha = n;
+    ctx.fillStyle = "#ffa9d2"; ctx.beginPath(); ctx.arc(mx, moonY, mr, 0, Math.PI * 2); ctx.fill(); ctx.clip();
+    ctx.fillStyle = "#ff5fb0"; ctx.beginPath(); ctx.arc(mx + mr * 0.25, moonY + mr * 0.2, mr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#d9398c"; for (const [a, b, r] of [[-0.3, -0.3, 0.2], [0.3, -0.45, 0.12], [0.35, 0.15, 0.24], [-0.2, 0.4, 0.15]]) { ctx.beginPath(); ctx.arc(mx + a * mr, moonY + b * mr, r * mr, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
 
     // Clouds
     for (let i = 0; i < 4; i++) {
@@ -141,8 +162,8 @@ const IslandCreator = () => {
 
     // Ocean
     const sea = ctx.createLinearGradient(0, horizon, 0, h);
-    sea.addColorStop(0, mix([14, 165, 233], [12, 30, 70], n));
-    sea.addColorStop(1, mix([3, 105, 161], [4, 12, 32], n));
+    sea.addColorStop(0, mix([20, 170, 225], [58, 28, 120], n));
+    sea.addColorStop(1, mix([10, 90, 170], [10, 14, 62], n));
     ctx.fillStyle = sea;
     ctx.fillRect(0, horizon, w, h - horizon);
 
@@ -151,7 +172,7 @@ const IslandCreator = () => {
     for (let row = 0; row < 9; row++) {
       const y = horizon + 10 + row * ((h - horizon) / 9);
       const amp = 2 + row * 0.5;
-      ctx.strokeStyle = `rgba(255,255,255,${0.08 + row * 0.012})`;
+      ctx.strokeStyle = row % 3 === 1 ? `rgba(124, 240, 255, ${0.3 + row * 0.02})` : `rgba(255, 255, 255, ${0.12 + row * 0.014})`;
       ctx.beginPath();
       for (let x = 0; x <= w; x += 8) {
         const yy = y + Math.sin(x * 0.03 + t * (1 + row * 0.15) + row) * amp;
@@ -165,8 +186,8 @@ const IslandCreator = () => {
       const y = horizon + 6 + i * ((h - horizon) / 26);
       const spread = 8 + i * 2.2;
       const x = gx + Math.sin(t * 3 + i * 1.7) * spread;
-      ctx.fillStyle = `rgba(255, 244, 214, ${0.35 * (1 - i / 26)})`;
-      ctx.fillRect(x - 6, y, 12 - i * 0.3, 1.5);
+      ctx.fillStyle = `rgba(255, ${Math.round(lerp(244, 110, n))}, ${Math.round(lerp(214, 185, n))}, ${0.7 * (1 - i / 26)})`;
+      ctx.fillRect(x - 9, y, 18 - i * 0.4, 2.4);
     }
 
     // Island
@@ -185,27 +206,25 @@ const IslandCreator = () => {
     ctx.strokeStyle = `rgba(255,255,255,${0.35 + Math.sin(t * 1.6) * 0.1})`;
     ctx.stroke();
     ctx.restore();
-    // Sand
-    island();
-    ctx.fillStyle = mix([253, 224, 160], [120, 105, 80], n);
-    ctx.fill();
-    // Grass
-    ctx.save();
-    ctx.translate(w * 0.5, h * 0.565);
-    ctx.scale(0.82, 0.74);
-    ctx.translate(-w * 0.5, -h * 0.565);
-    island();
-    const grass = ctx.createRadialGradient(w * 0.5, h * 0.5, 0, w * 0.5, h * 0.55, w * 0.3);
-    grass.addColorStop(0, mix([74, 222, 128], [22, 70, 45], n));
-    grass.addColorStop(1, mix([22, 163, 74], [12, 45, 30], n));
-    ctx.fillStyle = grass;
-    ctx.fill();
-    ctx.restore();
+    // Flat inked layers: rock underside, sand, then two tones of grass
+    const layer = (sx: number, sy: number, dy: number, fill: string, line: number) => {
+      ctx.save(); ctx.translate(w * 0.5, h * 0.565 + dy); ctx.scale(sx, sy); ctx.translate(-w * 0.5, -h * 0.565);
+      island(); ctx.restore();
+      if (line) { ctx.lineJoin = "round"; ctx.lineWidth = line; ctx.strokeStyle = "#05040f"; ctx.stroke(); }
+      ctx.fillStyle = fill; ctx.fill();
+    };
+    layer(1, 1, h * 0.022, mix([190, 120, 80], [70, 38, 96], n), 8);
+    layer(1, 1, 0, mix([255, 222, 150], [196, 120, 168], n), 6);
+    layer(0.84, 0.74, h * 0.004, mix([24, 150, 84], [14, 74, 104], n), 5);
+    ctx.save(); layer(0.84, 0.74, h * 0.004, "transparent", 0); ctx.clip(); layer(0.8, 0.66, -h * 0.028, mix([84, 214, 120], [28, 128, 140], n), 0); ctx.restore();
+    // tufts
+    ctx.strokeStyle = mix([18, 110, 66], [94, 240, 220], n); ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.beginPath();
+    for (const [a, b] of [[0.36, 0.5], [0.44, 0.61], [0.56, 0.49], [0.64, 0.58], [0.5, 0.54], [0.32, 0.6], [0.69, 0.52]]) for (const o of [-1, 0, 1]) { ctx.moveTo(w * a + o * 2, h * b); ctx.lineTo(w * a + o * 5 + Math.sin(t * 1.6 + a * 20) * 1.5, h * b - 7 + Math.abs(o) * 2); }
+    ctx.stroke();
   }, []);
 
   // Scene animation loop
   useEffect(() => {
-    let raf = 0;
     const start = performance.now();
     let prev = start;
     const frame = (now: number) => {
@@ -219,10 +238,8 @@ const IslandCreator = () => {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         drawScene(ctx, w, h, (now - start) / 1000, night.current);
       }
-      raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return onPace(frame);
   }, [drawScene]);
 
   const local = (e: React.PointerEvent) => {
@@ -239,8 +256,9 @@ const IslandCreator = () => {
     const p = local(e);
     if (mode === "place") {
       const id = nextId.current++;
-      if (id >= 10) unlock("architect");
-      setItems(prev => [...prev, { id, emoji: selected, x: p.x, y: p.y, size: 30 + Math.random() * 8, rotation: Math.random() * 14 - 7, delay: Math.random() * 2 }]);
+      if (items.length >= 9) unlock("architect");
+      sfx.pop();
+      setItems(prev => [...prev, { id, emoji: selected, x: p.x, y: p.y, size: 30 + Math.random() * 8, rotation: isCreature(selected) ? 0 : Math.random() * 14 - 7, delay: Math.random() * 2 }]);
       setRipples(prev => [...prev, { id, x: p.x, y: p.y }]);
       window.setTimeout(() => setRipples(prev => prev.filter(r => r.id !== id)), 700);
       return;
@@ -296,7 +314,9 @@ const IslandCreator = () => {
     }
   };
 
-  const save = () => {
+  const save = async () => {
+    const ids = [...new Set(items.filter(i => isCreature(i.emoji)).map(i => i.emoji.slice(2)))];
+    const art = Object.fromEntries(await Promise.all(ids.map(async id => [id, await loadSheet(id)] as const)));
     const { w, h, dpr } = dims.current;
     const out = document.createElement("canvas");
     out.width = w * dpr; out.height = h * dpr;
@@ -307,7 +327,9 @@ const IslandCreator = () => {
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     for (const i of items) {
       ctx.save(); ctx.translate(i.x, i.y); ctx.rotate((i.rotation * Math.PI) / 180);
-      ctx.font = `${i.size}px serif`; ctx.fillText(i.emoji, 0, 0); ctx.restore();
+      if (isCreature(i.emoji)) { const id = i.emoji.slice(2); drawFrame(ctx, art[id], 0, 0, 0, i.size * 2.6 * Math.min(1, creature(id).ratio)); }
+      else { ctx.font = `${i.size}px serif`; ctx.fillText(i.emoji, 0, 0); }
+      ctx.restore();
     }
     const a = document.createElement("a");
     a.download = "my-island.png";
@@ -328,15 +350,12 @@ const IslandCreator = () => {
 
   return (
     <section className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden pt-36 md:pt-24 pb-10 page-transition">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#0c3b52_0%,#04080d_60%)]" />
+      <ArcadeBackdrop />
 
       <div className="relative z-10 flex flex-col items-center gap-3 w-full max-w-2xl px-4">
         <div className="text-center fade-in-up">
-          <h2 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight">
-            <span className="text-white">Island</span>
-            <span className="ml-2 bg-gradient-to-r from-sky-300 to-emerald-300 bg-clip-text text-transparent">Creator</span>
-          </h2>
-          <p className="text-white/40 text-xs mt-1">Place, paint, drag things around. Everything comes alive.</p>
+          <h2 className="arcade-title-sm">Island <b>Creator</b></h2>
+          <p className="mt-1 text-xs text-white/60">Tap to place, paint, drag. Your island is saved on this device.</p>
         </div>
 
         <div
@@ -344,7 +363,7 @@ const IslandCreator = () => {
           className="relative w-[92vw] max-w-[620px] aspect-[4/3] rounded-2xl overflow-hidden touch-none select-none fade-in-up delay-100"
           style={{
             opacity: 0,
-            boxShadow: "0 0 0 1px rgba(255,255,255,0.12), 0 20px 60px rgba(0,0,0,0.5), 0 0 60px rgba(56,189,248,0.15)",
+            border: "4px solid #05040f", boxShadow: "0 0 0 2px #7cf0ff, 7px 7px 0 2px #8f7bff",
             cursor: mode === "place" ? "copy" : mode === "move" ? "grab" : mode === "erase" ? "not-allowed" : "crosshair",
           }}
           onPointerDown={onDown}
@@ -367,12 +386,12 @@ const IslandCreator = () => {
               style={{
                 left: item.x, top: item.y, fontSize: item.size,
                 transform: `translate(-50%, -50%) rotate(${item.rotation}deg)`,
-                filter: isNight ? "drop-shadow(0 3px 4px rgba(0,0,0,0.6)) brightness(0.75)" : "drop-shadow(0 3px 4px rgba(0,0,0,0.35))",
+                filter: isCreature(item.emoji) ? undefined : isNight ? "drop-shadow(0 3px 4px rgba(0,0,0,0.6)) brightness(0.75)" : "drop-shadow(0 3px 4px rgba(0,0,0,0.35))",
                 transition: "filter 1s ease",
               }}
             >
               <div style={{ animation: item.leaving ? "islandPoof 0.38s ease-in both" : "islandPop 0.45s cubic-bezier(0.34,1.56,0.64,1) both" }}>
-                <div className={`island-${MOTION[item.emoji] ?? "none"}`} style={{ animationDelay: `${-item.delay}s` }}>{item.emoji}</div>
+                <div className={`island-${motionOf(item.emoji)}`} style={{ animationDelay: `${-item.delay}s`, width: isCreature(item.emoji) ? item.size * 2.6 : undefined }}>{isCreature(item.emoji) ? <CreatureArt id={item.emoji.slice(2)} ms={95} /> : item.emoji}</div>
               </div>
             </div>
           ))}
@@ -389,13 +408,20 @@ const IslandCreator = () => {
           <button type="button" onClick={() => setIsNight(n => !n)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs bg-white/[0.05] border border-white/10 text-white/70 hover:text-white">
             {isNight ? <Sun size={13} className="text-amber-300" /> : <Moon size={13} className="text-indigo-300" />} {isNight ? "Day" : "Night"}
           </button>
-          <button type="button" onClick={save} title="Save as image" className="px-3 py-2 rounded-lg bg-white/[0.05] border border-white/10 text-white/60 hover:text-white"><Download size={14} /></button>
+          <MuteButton />
+          <button type="button" onClick={() => void save()} title="Save as image" className="px-3 py-2 rounded-lg bg-white/[0.05] border border-white/10 text-white/60 hover:text-white"><Download size={14} /></button>
           <button type="button" onClick={reset} title="Clear" className="px-3 py-2 rounded-lg bg-white/[0.05] border border-white/10 text-white/60 hover:text-white"><RotateCcw size={14} /></button>
         </div>
 
         <div className="min-h-[44px] flex items-center justify-center">
           {mode === "place" && (
-            <div key="place" className="rounded-lg p-1.5 flex flex-wrap justify-center gap-1 bg-white/[0.05] border border-white/10" style={{ animation: "pageFadeIn 0.3s ease-out both" }}>
+            <div key="place" className="rounded-lg p-1.5 flex flex-wrap justify-center gap-1 bg-[#17133f] border-2 border-[#05040f]" style={{ animation: "pageFadeIn 0.3s ease-out both" }}>
+              {CREATURES.map(c => (
+                <button key={c.id} type="button" onClick={() => setSelected(`c:${c.id}`)} title={c.name} aria-label={c.name} aria-pressed={selected === `c:${c.id}`}
+                  className={`flex h-10 w-10 items-center justify-center rounded-md transition-colors ${selected === `c:${c.id}` ? "bg-pink-500/50 ring-2 ring-pink-300" : "hover:bg-white/10"}`}>
+                  <CreatureArt id={c.id} still className="w-8" />
+                </button>
+              ))}
               {ISLAND_ITEMS.map(item => (
                 <button
                   key={item.emoji}
