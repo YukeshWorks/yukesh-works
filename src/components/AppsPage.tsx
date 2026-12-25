@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, ExternalLink, Gamepad2, Smartphone, Monitor } from "lucide-react";
 import { navigate } from "@/lib/siteEvents";
 import qr from "@/assets/pulsedeck/upi-qr.png";
-import jarGif from "@/assets/apps/donate-jar.gif";
-import coinSheet from "@/assets/apps/donate-coin-sheet.png";
+import jarSheet from "@/assets/apps/donate-jar-sheet.webp";
 import hex from "@/assets/apps/hex.webp";
 import hexStill from "@/assets/apps/hex-still.webp";
 import aod from "@/assets/apps/aod.webp";
@@ -77,29 +76,58 @@ const UPI_LINK = `upi://pay?pa=${UPI_ID}&pn=Yukesh%20Kumar&tn=Support%20YukeshWo
 const TIPS = ["Thanks, Sir!", "Ka-ching!", "Coin for the arcade!", "The jar is happy!", "Legend. 🪙"];
 const FRAMES = 12;
 const COLS = 6;
+const ROWS = 4;
+
+/** One jar, one sheet: frames 0-11 are the resting loop, 12-23 the coin drop, all drawn in the same spot. */
+const TipJar = ({ drop }: { drop: number }) => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const show = (f: number) => {
+      el.style.backgroundPosition = `${((f % COLS) * 100) / (COLS - 1)}% ${(Math.floor(f / COLS) * 100) / (ROWS - 1)}%`;
+    };
+    let f = drop > 0 ? FRAMES : 0;
+    show(f);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still) { show(0); return; }
+    let visible = true;
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+    io.observe(el);
+    const t = window.setInterval(() => {
+      if (!visible) return;
+      f = f === FRAMES * 2 - 1 || f === FRAMES - 1 ? 0 : f + 1;
+      show(f);
+    }, 90);
+    return () => { window.clearInterval(t); io.disconnect(); };
+  }, [drop]);
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className="h-full w-full bg-no-repeat"
+      style={{ backgroundImage: `url(${jarSheet})`, backgroundSize: `${COLS * 100}% ${ROWS * 100}%` }}
+    />
+  );
+};
 
 const DonateBox = () => {
-  const [frame, setFrame] = useState(-1);
+  const [drop, setDrop] = useState(0);
+  const busyUntil = useRef(0);
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    if (frame < 0) return;
-    if (frame >= FRAMES) { setFrame(-1); return; }
-    const t = window.setTimeout(() => setFrame((f) => f + 1), 90);
-    return () => window.clearTimeout(t);
-  }, [frame]);
-
   const tip = () => {
-    if (frame >= 0) return;
+    if (Date.now() < busyUntil.current) return;
+    busyUntil.current = Date.now() + FRAMES * 90;
     setMsg(TIPS[Math.floor(Math.random() * TIPS.length)]);
-    setFrame(0);
+    setDrop((d) => d + 1);
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(UPI_ID); setCopied(true); window.setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
   };
-  const col = frame >= 0 ? frame % COLS : 0;
-  const row = frame >= 0 ? Math.floor(frame / COLS) : 0;
 
   return (
     <div className="mt-16 rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
@@ -109,19 +137,7 @@ const DonateBox = () => {
       </p>
       <div className="mt-6 grid grid-cols-2 items-center gap-4 sm:flex sm:justify-center sm:gap-12">
         <button type="button" onClick={tip} aria-label="Tip a coin" className="relative mx-auto block w-32 h-32 sm:w-40 sm:h-40">
-          <img src={jarGif} alt="Tip jar mascot" loading="lazy" className="w-full h-full object-contain" />
-          {frame >= 0 && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-full h-full"
-              style={{
-                backgroundImage: `url(${coinSheet})`,
-                backgroundSize: `${COLS * 100}% 200%`,
-                backgroundPosition: `${(col * 100) / (COLS - 1)}% ${row * 100}%`,
-                backgroundRepeat: "no-repeat",
-              }}
-            />
-          )}
+          <TipJar drop={drop} />
         </button>
         <img src={qr} alt="UPI QR code to donate to Yukesh Kumar" loading="lazy" className="mx-auto w-32 h-32 sm:w-40 sm:h-40 rounded-xl bg-white p-2" style={{ imageRendering: "pixelated" }} />
       </div>
