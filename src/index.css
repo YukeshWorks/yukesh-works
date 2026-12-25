@@ -805,3 +805,9 @@
   100% { opacity: 0; transform: translate(calc(var(--dx) * 1.5 + 14%), -370%) scale(0.8) rotate(-8deg); }
 }
 @media (prefers-reduced-motion: reduce) { .note { animation: none; } }
+
+/* ---------- Vault: the spirit fox runs down the street, then rests a while ---------- */
+.fox-run { position: absolute; left: 0; bottom: 1.5%; width: clamp(150px, 17vw, 330px); pointer-events: none; animation: foxRun 13s linear 2s infinite both; }
+.fox-run::before { content: ""; position: absolute; left: 8%; right: 22%; bottom: -3%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 45, 160, 0.4), transparent); }
+@keyframes foxRun { 0% { transform: translateX(104vw); } 48%, 100% { transform: translateX(-110%); } }
+@media (prefers-reduced-motion: reduce) { .fox-run { display: none; } }

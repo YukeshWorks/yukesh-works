@@ -86,6 +86,7 @@ const VaultLamp = ({ onReady, children }: VaultLampProps) => {
         </div>
       </div>
       <canvas ref={rain} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+      <div className="fox-run"><LiveSprite name="fox" ms={68} /></div>
       <div className="scene-pic pointer-events-none">
         <button type="button" className="lamp-switch" aria-pressed={on} aria-label="Lamp" title={on ? "Switch the lamp off" : "Switch the lamp on"} onClick={() => setOn(v => !v)} />
         <div className="lamp-slot">{children}</div>
