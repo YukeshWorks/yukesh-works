@@ -1,6 +1,6 @@
 /* Shattered Crowns offline cache. build.py fills in VERSION and CORE. */
 const VERSION='1.0.0-7f651b2da1';
-const CORE=["./", "index.html", "release-config.js", "manifest.webmanifest", "fonts/fonts.css", "fonts/cinzel-latin-600-normal.woff2", "fonts/cinzel-latin-800-normal.woff2", "fonts/nunito-latin-500-normal.woff2", "fonts/nunito-latin-700-normal.woff2", "fonts/nunito-latin-800-normal.woff2"];
+const CORE=["./", "index.html", "release-config.js", "manifest.webmanifest", "fonts/fonts.css", "fonts/cinzel-latin-600-normal.woff2", "fonts/cinzel-latin-800-normal.woff2", "fonts/nunito-latin-500-normal.woff2", "fonts/nunito-latin-700-normal.woff2", "fonts/nunito-latin-800-normal.woff2", "sprites/manifest.js", "ui-art.js", "d0.js", "d1.js", "d2.js", "d3.js", "d4.js", "scenes-v2.js", "story-extra.js"];
 const CACHE='sc-'+VERSION;
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(f=>c.add(f).catch(()=>{})))).then(()=>self.skipWaiting()));
