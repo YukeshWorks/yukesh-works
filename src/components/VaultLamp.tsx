@@ -1,12 +1,12 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import bg from "@/assets/art/bg-vault.webp";
 import bgMd from "@/assets/art/bg-vault-md.webp";
 import LiveSprite from "./LiveSprite";
 
 /*
- * The vault's street lamp, painted. It switches on with a flicker, hums, and flickers now and then:
- * a dark copy of the picture lies under the lit one, and only the lit one changes brightness.
- * Live rain falls in front and lights up inside the beam.
+ * The vault's street lamp. The picture is painted with the lamp off; the light is a separate layer
+ * (beam, bulb, lit wall and ground), so it can switch on and off by itself. Click the lamp to switch it.
+ * The rain is drawn live as well, and lights up only inside the beam while the lamp is on.
  */
 
 // Bulb and beam in fractions of the 3:2 picture.
@@ -15,6 +15,9 @@ const BULB = { x: 0.628, y: 0.2 }, GROUND = 0.8, HALF_TOP = 0.05, HALF_BOTTOM = 
 interface VaultLampProps { onReady: () => void; children: ReactNode }
 
 const VaultLamp = ({ onReady, children }: VaultLampProps) => {
+  const [on, setOn] = useState(true);
+  const lampOn = useRef(true);
+  lampOn.current = on;
   const pic = useRef<HTMLDivElement>(null);
   const rain = useRef<HTMLCanvasElement>(null);
 
@@ -52,7 +55,7 @@ const VaultLamp = ({ onReady, children }: VaultLampProps) => {
       for (const d of drops) {
         d.y += d.v * dt;
         if (d.y > H + 30) { d.y = -30; d.x = Math.random() * W; }
-        const c = lit(d.x, d.y);
+        const c = lampOn.current ? lit(d.x, d.y) : 0;
         ctx.strokeStyle = c > 0.02 ? `rgba(255, 236, 205, ${0.14 + c * 0.6})` : "rgba(150, 185, 225, 0.16)";
         ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x, d.y - d.l); ctx.stroke();
       }
@@ -66,15 +69,23 @@ const VaultLamp = ({ onReady, children }: VaultLampProps) => {
 
   const img = <img src={bg} srcSet={`${bgMd} 1920w, ${bg} 3072w`} sizes="max(100vw, 150vh)" alt="" decoding="async" />;
   return (
-    <div className="lamp">
+    <div className={`lamp ${on ? "is-on" : ""}`}>
       <div ref={pic} className="scene-pic">
-        <div className="lamp-dark" aria-hidden="true">{img}</div>
-        <div className="lamp-lit" aria-hidden="true">{img}<div className="lamp-glow" /></div>
-        <LiveSprite name="moth" ms={45} x={65} y={24} w={5.4} move="orbit" trip={6} />
-        <LiveSprite name="moth" ms={52} x={61} y={27} w={3.2} move="orbit" trip={4.4} delay={2.3} />
+        {img}
+        <div className="lamp-light" aria-hidden="true">
+          <div className="lamp-lit">{img}</div>
+          <div className="lamp-beam" />
+          <div className="lamp-pool" />
+          <div className="lamp-bulb" />
+        </div>
+        <div className="lamp-moths">
+          <LiveSprite name="moth" ms={45} x={65} y={25} w={5} move="orbit" trip={6} />
+          <LiveSprite name="moth" ms={52} x={61} y={28} w={3} move="orbit" trip={4.4} delay={2.3} />
+        </div>
       </div>
       <canvas ref={rain} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       <div className="scene-pic pointer-events-none">
+        <button type="button" className="lamp-switch" aria-pressed={on} aria-label="Lamp" title={on ? "Switch the lamp off" : "Switch the lamp on"} onClick={() => setOn(v => !v)} />
         <div className="lamp-slot">{children}</div>
       </div>
     </div>
