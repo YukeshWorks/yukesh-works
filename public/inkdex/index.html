@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080a16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Inkdex</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-lib" viewBox="0 0 24 24"><rect x="4" y="3" width="6" height="18" rx="1.5"/><rect x="12" y="3" width="6" height="18" rx="1.5"/><path d="m20 6 1.5 14"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+<symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+</defs></svg>
+
+<div id="app">
+  <header>
+    <div class="brand">INK<i>DEX</i></div>
+    <button class="pill" id="stats" aria-label="Library status">0 docs</button>
+  </header>
+  <main>
+    <section class="tab on" id="tab-search" aria-label="Search">
+      <div class="sbar">
+        <svg class="i" style="color:var(--lav)"><use href="#i-search"/></svg>
+        <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search by meaning, topic or keyword" aria-label="Search inside your documents">
+        <button class="ib" id="qclear" hidden aria-label="Clear"><svg class="i"><use href="#i-x"/></svg></button>
+        <button class="ib" id="mic" hidden aria-label="Voice search"><svg class="i"><use href="#i-mic"/></svg></button>
+      </div>
+      <div class="row">
+        <select id="scope" aria-label="Search in"><option value="all">All documents</option></select>
+        <button class="chip" id="headonly">Headings only</button>
+      </div>
+      <div id="semline" class="semline"></div>
+      <div id="qcats"></div>
+      <div id="results"></div>
+    </section>
+
+    <section class="tab" id="tab-lib" aria-label="Library">
+      <div id="libcats" class="catwrap"></div>
+      <div class="drop" id="drop">
+        <b>Add your documents</b>
+        <span>PDF, Word, PowerPoint, Excel, OpenDocument and text files. Select as many as you like. Each file is read once on this phone, then every search is instant. Nothing is uploaded.</span>
+        <div class="row" style="justify-content:center;margin:4px 0 0">
+          <button class="btn" id="scanbtn" hidden><svg class="i"><use href="#i-scan"/></svg>Find all files on phone</button>
+          <label class="btn" for="file" id="filebtn"><svg class="i"><use href="#i-plus"/></svg>Choose files</label>
+          <label class="btn ghost" for="folder" id="folderbtn" hidden>Choose a folder</label>
+        </div>
+        <input id="file" type="file" accept="application/pdf,.pdf,.docx,.pptx,.xlsx,.odt,.odp,.ods,.rtf,.csv,.tsv,.txt,.md,.json,.html,.htm,.xml,.doc,.ppt,.xls" multiple hidden>
+        <input id="folder" type="file" webkitdirectory multiple hidden>
+      </div>
+      <div id="prog"></div>
+      <div class="libtools" id="libtools" hidden>
+        <input id="libfilter" class="field" type="search" placeholder="Filter by file name" aria-label="Filter library by file name">
+        <select id="libsort" class="field" aria-label="Sort library"><option value="date">File date</option><option value="added">Recently added</option><option value="name">Name</option><option value="size">Size</option></select>
+      </div>
+      <div id="liblist"></div>
+    </section>
+
+    <section class="tab" id="tab-ask" aria-label="Ask AI">
+      <div class="askbar">
+        <select id="askscope" aria-label="Ask about"><option value="all">All documents</option></select>
+        <button class="chip" data-act="summary" disabled>Summarize</button>
+        <button class="chip" data-act="topics" disabled>Key topics</button>
+        <button class="chip" data-act="quiz" disabled>Quiz me</button>
+        <button class="chip" data-act="cards" disabled>Flashcards</button>
+        <button class="chip" data-act="exam" disabled>Exam answer</button>
+      </div>
+      <div id="askstate"></div>
+      <div id="chat" aria-live="polite"></div>
+      <div class="comp">
+        <textarea id="askin" rows="1" placeholder="Ask anything about your documents" aria-label="Ask a question"></textarea>
+        <button class="btn" id="asksend" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-ai" aria-label="AI models">
+      <div id="aipanel"></div>
+    </section>
+  </main>
+  <nav>
+    <button class="on" data-tab="search"><svg class="i"><use href="#i-search"/></svg>Search</button>
+    <button data-tab="lib"><svg class="i"><use href="#i-lib"/></svg>Library</button>
+    <button data-tab="ask"><svg class="i"><use href="#i-spark"/></svg>Ask</button>
+    <button data-tab="ai"><svg class="i"><use href="#i-chip"/></svg>AI</button>
+  </nav>
+</div>
+
+<div class="sheet" id="viewer" aria-label="Reader">
+  <div class="sbarx">
+    <button class="ib" id="vclose" aria-label="Close reader"><svg class="i"><use href="#i-x"/></svg></button>
+    <div class="vt"><b id="vtitle"></b><span id="vsub"></span></div>
+    <button class="ib" id="vshare" aria-label="Share this PDF"><svg class="i"><use href="#i-share"/></svg></button>
+    <div class="seg" id="vseg"><button data-m="page" class="on">Page</button><button data-m="text">Text</button></div>
+  </div>
+  <div class="vbody" id="vbody"><canvas id="vcanvas"></canvas><div id="vtext" hidden></div></div>
+  <div class="vnav">
+    <button class="ib" id="vprev" aria-label="Previous page"><svg class="i"><use href="#i-left"/></svg></button>
+    <span id="vpg"></span>
+    <button class="ib" id="vnext" aria-label="Next page"><svg class="i"><use href="#i-right"/></svg></button>
+  </div>
+</div>
+
+<div class="sheet" id="docsheet" aria-label="Document details">
+  <div class="sbarx">
+    <button class="ib" id="dclose" aria-label="Close details"><svg class="i"><use href="#i-x"/></svg></button>
+    <div class="vt"><b>Document</b></div>
+  </div>
+  <div class="dbody" id="dbody"></div>
+</div>
+
+<div id="boot" class="boot"><div class="brand big">INK<i>DEX</i></div><div id="bootmsg">Opening your library…</div><div class="bar"><i id="bootbar" style="width:6%"></i></div></div>
+<div id="toast" role="status"></div>
+
+<script src="vendor/pdf.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
