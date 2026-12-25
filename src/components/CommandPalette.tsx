@@ -60,7 +60,7 @@ const CommandPalette = () => {
       { id: "g-nine17", group: "Play", label: "The 9:17", icon: Ghost, keywords: "horror ghost mystery train", run: game("nine17") },
       { id: "g-umbra", group: "Play", label: "Umbra Duel", icon: Swords, keywords: "fight sword kung fu shadow versus multiplayer", run: game("umbra") },
       { id: "g-crowns", group: "Play", label: "Shattered Crowns", icon: Castle, keywords: "war strategy army kingdom tower battle download", run: game("crowns") },
-      { id: "g-dino", group: "Play", label: "Chrome Dino", icon: Footprints, run: game("dino") },
+      { id: "g-dino", group: "Play", label: "Fox Run", icon: Footprints, run: game("dino") },
       { id: "t-blue", group: "Theme", label: "Theme: Ice", icon: Palette, keywords: "blue colour color", run: go(() => setTheme("blue")) },
       { id: "t-red", group: "Theme", label: "Theme: Fire", icon: Palette, keywords: "red colour color", run: go(() => setTheme("red")) },
       { id: "t-dark", group: "Theme", label: "Theme: Void", icon: Palette, keywords: "dark grey colour color", run: go(() => setTheme("dark")) },

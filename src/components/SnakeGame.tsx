@@ -1,12 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { unlock } from "@/lib/siteEvents";
-import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Pause, Play, Trophy, Zap } from "lucide-react";
+import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Infinity as Endless, Pause, Play, Square, Trophy } from "lucide-react";
+import { ArcadeBackdrop, MuteButton } from "./ArcadeParts";
+import { readSaved, save, sfx } from "@/lib/arcade";
+import { lowMemory } from "@/lib/pace";
 
 /*
- * Snake, drawn on a canvas with a fixed-step game loop and per-frame interpolation,
- * so the snake glides between cells instead of jumping. Extras: eat bursts and
- * score pop-ups, golden bonus food on a timer, speed-up as you grow, a death
- * animation with screen shake, buffered turns, pause, a mobile D-pad and a saved best.
+ * Snake Glide: a fixed-step game with smooth in-between drawing. Eating quickly builds a combo
+ * (up to x5). Every 5th cherry brings a power: Ghost passes through everything, Slow buys time,
+ * Double doubles points, Star is a big bonus. Every 8 cherries the garden changes colour and
+ * grows a few stones. Two rules: walls that kill, or an endless board that wraps around.
  */
 
 const GRID = 20;
@@ -16,6 +19,22 @@ const BEST_KEY = "yw-snake-best";
 
 type Dir = "up" | "down" | "left" | "right";
 type P = { x: number; y: number };
+type Power = "ghost" | "slow" | "double" | "star";
+type Mode = "walls" | "endless";
+const POWERS: Record<Power, { label: string; color: string; ms: number }> = {
+  ghost: { label: "Ghost", color: "#b9a4ff", ms: 7000 }, slow: { label: "Slow", color: "#7cf0ff", ms: 7000 },
+  double: { label: "Double", color: "#ff5fb0", ms: 9000 }, star: { label: "+10", color: "#ffd166", ms: 0 },
+};
+const COMBO_MS = 4200;
+const INK = "#05040f";
+/** Two tile colours, the stones, and the snake's body and belly for each stage. */
+const STAGES = [
+  { a: "#15123c", b: "#1a1647", stone: "#4a3f8f", body: "#22d3ee", dark: "#0e7fa6", mark: "#ff5fb0" },
+  { a: "#2a0f35", b: "#33123f", stone: "#8a3f86", body: "#ff5fb0", dark: "#b0246f", mark: "#7cf0ff" },
+  { a: "#0b2833", b: "#0e303c", stone: "#2c7f86", body: "#5ef0b0", dark: "#1d9a78", mark: "#ffd166" },
+  { a: "#2b1220", b: "#351627", stone: "#94404f", body: "#ffb14a", dark: "#c8651d", mark: "#ff4f6d" },
+  { a: "#1a1040", b: "#20144d", stone: "#6a4fd0", body: "#b9a4ff", dark: "#6e54d8", mark: "#7cf0ff" },
+];
 type Status = "ready" | "playing" | "paused" | "dying" | "over";
 
 const VEC: Record<Dir, P> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
@@ -53,8 +72,8 @@ const HIGH_SCORE_ROASTS = [
 ];
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
-const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; } };
-const saveBest = (n: number) => { try { localStorage.setItem(BEST_KEY, String(n)); } catch { /* storage blocked */ } };
+const bestKey = (m: Mode) => (m === "walls" ? BEST_KEY : `${BEST_KEY}-endless`);
+const readBest = (m: Mode) => readSaved(bestKey(m), 0);
 
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: string; r: number };
 type Popup = { x: number; y: number; text: string; life: number; color: string };
@@ -65,7 +84,14 @@ const SnakeGame = () => {
   const [boardPx, setBoardPx] = useState(360);
   const [status, setStatus] = useState<Status>("ready");
   const [score, setScore] = useState(0);
-  const [best, setBest] = useState(readBest);
+  const [mode, setMode] = useState<Mode>("walls");
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const [best, setBest] = useState(() => readBest("walls"));
+  const [combo, setCombo] = useState(0);
+  const [power, setPower] = useState<Power | null>(null);
+  const comboBar = useRef<HTMLDivElement>(null);
+  const powerBar = useRef<HTMLDivElement>(null);
   const [newBest, setNewBest] = useState(false);
   const [savageMsg, setSavageMsg] = useState("");
   const [scoreRoast, setScoreRoast] = useState("");
@@ -77,7 +103,14 @@ const SnakeGame = () => {
     dir: "right" as Dir,
     queue: [] as Dir[],
     food: { x: 14, y: 10 } as P,
-    bonus: null as null | { p: P; until: number; born: number },
+    bonus: null as null | { p: P; until: number; born: number; kind: Power },
+    spirit: false,
+    stones: [] as P[],
+    stage: 0,
+    combo: 0,
+    comboLeft: 0,
+    power: null as Power | null,
+    powerLeft: 0,
     eaten: 0,
     score: 0,
     step: START_STEP,
@@ -93,7 +126,7 @@ const SnakeGame = () => {
 
   // Fit the board to the screen.
   useEffect(() => {
-    const fit = () => setBoardPx(Math.max(240, Math.min(420, window.innerWidth - 48, window.innerHeight - 330)));
+    const fit = () => setBoardPx(Math.max(240, Math.min(520, window.innerWidth - 40, window.innerHeight - (window.innerWidth < 768 ? 400 : 300))));
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
@@ -111,7 +144,9 @@ const SnakeGame = () => {
     s.snake = [{ x: 8, y: 10 }, { x: 7, y: 10 }, { x: 6, y: 10 }, { x: 5, y: 10 }];
     s.prev = s.snake.map(p => ({ ...p }));
     s.dir = "right"; s.queue = [];
+    s.stones = []; s.stage = 0; s.combo = 0; s.comboLeft = 0; s.power = null; s.powerLeft = 0; s.spirit = false;
     s.food = freeCell(s.snake);
+    setCombo(0); setPower(null); sfx.power();
     s.bonus = null; s.eaten = 0; s.score = 0; s.step = START_STEP; s.acc = 0;
     s.particles = []; s.popups = [];
     setScore(0); setNewBest(false);
@@ -191,12 +226,38 @@ const SnakeGame = () => {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, lowMemory ? 1.5 : 2);
     canvas.width = boardPx * dpr;
     canvas.height = boardPx * dpr;
     canvas.style.width = `${boardPx}px`;
     canvas.style.height = `${boardPx}px`;
     const C = boardPx / GRID;
+
+    // The garden floor only changes when a stage starts, so it is drawn once and reused.
+    const floor = document.createElement("canvas");
+    floor.width = canvas.width; floor.height = canvas.height;
+    let floorOf = "";
+    const paintFloor = () => {
+      const s = g.current, id = `${s.stage}:${s.stones.length}:${modeRef.current}`;
+      if (id === floorOf) return;
+      floorOf = id;
+      const f = floor.getContext("2d")!, st = STAGES[s.stage % STAGES.length];
+      f.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+        f.fillStyle = (x + y) % 2 ? st.a : st.b; f.fillRect(x * C, y * C, C + 0.5, C + 0.5);
+        const h = (x * 73 + y * 151 + s.stage * 37) % 97;
+        if (h < 7) { f.strokeStyle = st.stone; f.globalAlpha = 0.55; f.lineWidth = Math.max(1, C * 0.07); f.lineCap = "round"; f.beginPath(); for (const o of [-0.16, 0, 0.16]) { f.moveTo((x + 0.5 + o * 0.5) * C, (y + 0.72) * C); f.lineTo((x + 0.5 + o * 1.6) * C, (y + 0.42 + Math.abs(o)) * C); } f.stroke(); f.globalAlpha = 1; }
+        else if (h > 93) { f.fillStyle = st.mark; f.globalAlpha = 0.6; for (let i = 0; i < 5; i++) { const a = i * 1.257; f.beginPath(); f.arc((x + 0.5) * C + Math.cos(a) * C * 0.13, (y + 0.5) * C + Math.sin(a) * C * 0.13, C * 0.08, 0, 7); f.fill(); } f.globalAlpha = 1; }
+      }
+      for (const q of s.stones) {
+        const x = q.x * C, y = q.y * C;
+        const rock = (d: number) => { f.beginPath(); f.moveTo(x + C * 0.12, y + C * (0.86 + d)); f.lineTo(x + C * 0.08, y + C * (0.42 + d)); f.lineTo(x + C * 0.34, y + C * (0.1 + d)); f.lineTo(x + C * 0.74, y + C * (0.14 + d)); f.lineTo(x + C * 0.94, y + C * (0.5 + d)); f.lineTo(x + C * 0.88, y + C * (0.88 + d)); f.closePath(); };
+        f.lineJoin = "round"; rock(0); f.fillStyle = st.stone; f.fill(); f.lineWidth = Math.max(2, C * 0.13); f.strokeStyle = INK; f.stroke();
+        f.fillStyle = "rgba(255,255,255,.28)"; f.beginPath(); f.moveTo(x + C * 0.22, y + C * 0.44); f.lineTo(x + C * 0.38, y + C * 0.22); f.lineTo(x + C * 0.66, y + C * 0.25); f.lineTo(x + C * 0.44, y + C * 0.42); f.fill();
+        f.fillStyle = "rgba(5,4,15,.35)"; f.beginPath(); f.moveTo(x + C * 0.6, y + C * 0.84); f.lineTo(x + C * 0.72, y + C * 0.4); f.lineTo(x + C * 0.88, y + C * 0.52); f.lineTo(x + C * 0.84, y + C * 0.84); f.fill();
+      }
+      f.lineWidth = C * 0.3; f.strokeStyle = modeRef.current === "walls" ? INK : "transparent"; f.strokeRect(0, 0, boardPx, boardPx);
+    };
 
     const burst = (cx: number, cy: number, color: string, n: number) => {
       for (let i = 0; i < n; i++) {
@@ -209,7 +270,8 @@ const SnakeGame = () => {
     const die = () => {
       const s = g.current;
       s.deathAt = performance.now();
-      setStat("dying");
+      setStat("dying"); sfx.hit();
+      s.combo = 0; setCombo(0); s.power = null; setPower(null);
       const head = s.snake[0];
       burst((head.x + 0.5) * C, (head.y + 0.5) * C, "#f87171", 30);
       const el = shakeRef.current;
@@ -220,10 +282,10 @@ const SnakeGame = () => {
           { duration: 420, easing: "ease-out" },
         );
       }
-      const prevBest = readBest();
-      if (s.score > prevBest) { saveBest(s.score); setBest(s.score); setNewBest(true); }
+      const prevBest = readBest(modeRef.current);
+      if (s.score > prevBest) { save(bestKey(modeRef.current), s.score); setBest(s.score); setNewBest(true); }
       setSavageMsg(pick(SAVAGE_MESSAGES));
-      const roasts = s.score < 5 ? LOW_SCORE_ROASTS : s.score < 20 ? MID_SCORE_ROASTS : HIGH_SCORE_ROASTS;
+      const roasts = s.score < 15 ? LOW_SCORE_ROASTS : s.score < 90 ? MID_SCORE_ROASTS : HIGH_SCORE_ROASTS;
       setScoreRoast(pick(roasts).replace("{score}", String(s.score)));
       window.setTimeout(() => { if (g.current.status === "dying") setStat("over"); }, 900);
     };
@@ -232,33 +294,52 @@ const SnakeGame = () => {
       const s = g.current;
       if (s.queue.length) s.dir = s.queue.shift()!;
       const v = VEC[s.dir];
-      const head = { x: s.snake[0].x + v.x, y: s.snake[0].y + v.y };
+      const head = { x: s.snake[0].x + v.x, y: s.snake[0].y + v.y }, ghost = s.power === "ghost";
+      const outside = head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID;
+      if (outside && (ghost || modeRef.current === "endless")) { head.x = (head.x + GRID) % GRID; head.y = (head.y + GRID) % GRID; }
+      else if (outside) { die(); return; }
       const willEat = head.x === s.food.x && head.y === s.food.y;
       const willBonus = s.bonus && head.x === s.bonus.p.x && head.y === s.bonus.p.y;
       const body = willEat || willBonus ? s.snake : s.snake.slice(0, -1);
-      if (head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID || body.some(p => p.x === head.x && p.y === head.y)) {
-        die();
-        return;
-      }
+      if (!ghost && [...body, ...s.stones].some(p => p.x === head.x && p.y === head.y)) { die(); return; }
       s.prev = s.snake.map(p => ({ ...p }));
       s.snake = [head, ...s.snake];
       if (willEat || willBonus) {
         s.prev.push({ ...s.prev[s.prev.length - 1] });
-        const pts = willBonus ? 5 : 1;
+        const kind = willBonus ? s.bonus!.kind : null, cx = (head.x + 0.5) * C, cy = (head.y + 0.5) * C;
+        if (willEat) { s.combo = s.comboLeft > 0 ? Math.min(5, s.combo + 1) : 1; s.comboLeft = COMBO_MS; setCombo(s.combo); }
+        const pts = kind === "star" ? 10 : kind ? 0 : (s.spirit ? 3 : 1) * s.combo * (s.power === "double" ? 2 : 1);
         s.score += pts;
-        if (s.score >= 10) unlock("snake-10");
         s.eatPulse = 1;
         setScore(s.score);
-        const cx = (head.x + 0.5) * C, cy = (head.y + 0.5) * C;
-        burst(cx, cy, willBonus ? "#fde047" : "#fb7185", willBonus ? 26 : 14);
-        s.popups.push({ x: cx, y: cy, text: `+${pts}`, life: 1, color: willBonus ? "#fde047" : "#fecdd3" });
-        if (willBonus) s.bonus = null;
+        const col = kind ? POWERS[kind].color : s.spirit ? "#7cf0ff" : "#ff5fb0";
+        burst(cx, cy, col, kind ? 24 : 12);
+        s.popups.push({ x: cx, y: cy - C * 0.4, text: kind ? POWERS[kind].label : `+${pts}`, life: 1, color: col });
+        if (kind) {
+          s.bonus = null; sfx.power();
+          if (kind !== "star") { s.power = kind; s.powerLeft = POWERS[kind].ms; setPower(kind); }
+        }
         if (willEat) {
+          sfx.pick(s.combo * 2 - 2);
           s.eaten++;
-          s.food = freeCell(s.snake);
-          s.step = Math.max(MIN_STEP, START_STEP - s.eaten * 3);
+          if (s.eaten >= 10) unlock("snake-10");
+          if (s.eaten % 8 === 0) {
+            s.stage++;
+            // New stones keep clear of the head, so none can appear right in front of it.
+            for (let n = 0; n < 3 && s.stones.length < 24; n++) {
+              for (let tries = 0; tries < 30; tries++) {
+                const q = freeCell([...s.snake, ...s.stones, s.food]);
+                if (Math.abs(q.x - head.x) + Math.abs(q.y - head.y) > 6 && q.x > 0 && q.y > 0 && q.x < GRID - 1 && q.y < GRID - 1) { s.stones.push(q); break; }
+              }
+            }
+            s.popups.push({ x: boardPx / 2, y: boardPx / 2, text: `Garden ${s.stage + 1}`, life: 1.5, color: "#ffffff" });
+          }
+          s.food = freeCell([...s.snake, ...s.stones]);
+          s.spirit = Math.random() < 0.16;
+          s.step = Math.max(MIN_STEP, START_STEP - s.eaten * 2.4);
           if (s.eaten % 5 === 0 && !s.bonus) {
-            s.bonus = { p: freeCell([...s.snake, s.food]), born: now, until: now + 5500 };
+            const kinds: Power[] = ["ghost", "slow", "double", "star"];
+            s.bonus = { p: freeCell([...s.snake, ...s.stones, s.food]), born: now, until: now + 7500, kind: pick(kinds) };
           }
         }
       } else {
@@ -275,111 +356,86 @@ const SnakeGame = () => {
       const s = g.current;
 
       if (s.status === "playing") {
-        s.acc += dt * 1000;
+        s.acc += dt * 1000 * (s.power === "slow" ? 0.6 : 1);
         while (s.acc >= s.step && s.status === "playing") { s.acc -= s.step; tick(now); }
+        if (s.comboLeft > 0) { s.comboLeft -= dt * 1000; if (s.comboLeft <= 0) { s.combo = 0; setCombo(0); } }
+        if (s.power) {
+          s.powerLeft -= dt * 1000;
+          // Ghost never ends while the head is inside a stone or the body.
+          const h0 = s.snake[0], inside = s.power === "ghost" && [...s.snake.slice(1), ...s.stones].some(p => p.x === h0.x && p.y === h0.y);
+          if (s.powerLeft <= 0 && !inside) { s.power = null; setPower(null); }
+        }
+        if (comboBar.current) comboBar.current.style.transform = `scaleX(${Math.max(0, s.comboLeft / COMBO_MS)})`;
+        if (powerBar.current && s.power) powerBar.current.style.transform = `scaleX(${Math.max(0, s.powerLeft / POWERS[s.power].ms)})`;
         if (s.bonus && now > s.bonus.until) s.bonus = null;
       }
       const alpha = s.status === "playing" ? Math.min(1, s.acc / s.step) : 1;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Board
-      const bg = ctx.createLinearGradient(0, 0, boardPx, boardPx);
-      bg.addColorStop(0, "#07090d");
-      bg.addColorStop(1, "#0c0f16");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, boardPx, boardPx);
-      ctx.fillStyle = "rgba(148, 163, 184, 0.09)";
-      for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
-        ctx.fillRect((x + 0.5) * C - 0.75, (y + 0.5) * C - 0.75, 1.5, 1.5);
+      paintFloor();
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(floor, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const t = now / 1000, st = STAGES[s.stage % STAGES.length];
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      const ink = Math.max(2, C * 0.12);
+
+      // Food: a pair of cherries, or now and then a blue spirit flame worth three.
+      const fx = (s.food.x + 0.5) * C, fy = (s.food.y + 0.5) * C + Math.sin(t * 4) * C * 0.05;
+      if (s.spirit) {
+        const w = Math.sin(t * 11) * C * 0.09;
+        for (const [r, c] of [[0.5, INK], [0.4, "#1fb7e6"], [0.25, "#7cf0ff"], [0.12, "#fff"]] as const) { const q = r * C; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(fx + w, fy - q * 1.6); ctx.bezierCurveTo(fx + q * 1.1, fy - q * 0.4, fx + q, fy + q, fx, fy + q); ctx.bezierCurveTo(fx - q, fy + q, fx - q * 1.1, fy - q * 0.4, fx + w, fy - q * 1.6); ctx.fill(); }
+      } else {
+        ctx.lineWidth = Math.max(1.6, C * 0.09); ctx.strokeStyle = "#5ef0b0"; ctx.beginPath(); ctx.moveTo(fx - C * 0.18, fy + C * 0.1); ctx.quadraticCurveTo(fx - C * 0.08, fy - C * 0.3, fx + C * 0.14, fy - C * 0.42); ctx.quadraticCurveTo(fx + C * 0.24, fy - C * 0.14, fx + C * 0.2, fy + C * 0.16); ctx.stroke();
+        for (const [ox, oy] of [[-0.18, 0.16], [0.2, 0.22]]) { const x = fx + ox * C, y = fy + oy * C, r = C * 0.23; ctx.fillStyle = "#ff3f77"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.lineWidth = ink * 0.8; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = "#a3154c"; ctx.beginPath(); ctx.arc(x, y, r * 0.78, 0.2, 2); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.22, 0, 7); ctx.fill(); }
       }
 
-      // Food (pulsing apple with a halo)
-      const t = now / 1000;
-      const fx = (s.food.x + 0.5) * C, fy = (s.food.y + 0.5) * C;
-      const pulse = 1 + Math.sin(t * 5) * 0.08;
-      const halo = ctx.createRadialGradient(fx, fy, 0, fx, fy, C * 1.4);
-      halo.addColorStop(0, "rgba(251, 113, 133, 0.35)");
-      halo.addColorStop(1, "rgba(251, 113, 133, 0)");
-      ctx.fillStyle = halo;
-      ctx.fillRect(fx - C * 1.5, fy - C * 1.5, C * 3, C * 3);
-      const fg = ctx.createRadialGradient(fx - C * 0.12, fy - C * 0.15, 0, fx, fy, C * 0.42 * pulse);
-      fg.addColorStop(0, "#fda4af");
-      fg.addColorStop(1, "#e11d48");
-      ctx.fillStyle = fg;
-      ctx.beginPath(); ctx.arc(fx, fy, C * 0.38 * pulse, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = Math.max(1.5, C * 0.1); ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(fx, fy - C * 0.32); ctx.quadraticCurveTo(fx + C * 0.15, fy - C * 0.55, fx + C * 0.28, fy - C * 0.5); ctx.stroke();
-
-      // Bonus food with a countdown ring
+      // Power: an inked medal with a ring that runs out.
       if (s.bonus) {
-        const bx = (s.bonus.p.x + 0.5) * C, by = (s.bonus.p.y + 0.5) * C;
-        const left = (s.bonus.until - now) / (s.bonus.until - s.bonus.born);
-        const blink = left < 0.3 ? (Math.sin(t * 20) > 0 ? 1 : 0.4) : 1;
-        ctx.globalAlpha = blink;
-        ctx.save(); ctx.translate(bx, by); ctx.rotate(t * 2);
-        ctx.fillStyle = "#facc15";
-        ctx.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const r = i % 2 ? C * 0.18 : C * 0.42;
-          const a = (i / 10) * Math.PI * 2;
-          ctx[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
+        const bx = (s.bonus.p.x + 0.5) * C, by = (s.bonus.p.y + 0.5) * C, left = Math.max(0, (s.bonus.until - now) / (s.bonus.until - s.bonus.born)), col = POWERS[s.bonus.kind].color, r = C * (0.52 + Math.sin(t * 6) * 0.04);
+        if (left > 0.25 || Math.sin(t * 22) > -0.2) {
+          ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(bx, by, r + ink, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill();
+          ctx.fillStyle = INK; ctx.strokeStyle = INK; ctx.lineWidth = C * 0.1;
+          if (s.bonus.kind === "ghost") { ctx.beginPath(); ctx.arc(bx, by - C * 0.05, C * 0.24, Math.PI, 0); ctx.lineTo(bx + C * 0.24, by + C * 0.26); ctx.lineTo(bx + C * 0.08, by + C * 0.16); ctx.lineTo(bx - C * 0.08, by + C * 0.26); ctx.lineTo(bx - C * 0.24, by + C * 0.16); ctx.fill(); ctx.fillStyle = "#fff"; for (const o of [-0.09, 0.09]) { ctx.beginPath(); ctx.arc(bx + o * C, by - C * 0.05, C * 0.055, 0, 7); ctx.fill(); } }
+          else if (s.bonus.kind === "slow") { ctx.beginPath(); ctx.moveTo(bx - C * 0.2, by - C * 0.26); ctx.lineTo(bx + C * 0.2, by - C * 0.26); ctx.lineTo(bx - C * 0.2, by + C * 0.26); ctx.lineTo(bx + C * 0.2, by + C * 0.26); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+          else if (s.bonus.kind === "double") { ctx.font = `900 ${C * 0.6}px Montserrat, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("2", bx, by + C * 0.03); ctx.textBaseline = "alphabetic"; }
+          else { ctx.beginPath(); for (let i = 0; i < 10; i++) { const q = i % 2 ? C * 0.14 : C * 0.33, a = (i / 10) * Math.PI * 2 - Math.PI / 2; ctx[i ? "lineTo" : "moveTo"](bx + Math.cos(a) * q, by + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); }
         }
-        ctx.closePath(); ctx.fill();
-        ctx.restore();
-        ctx.strokeStyle = "rgba(253, 224, 71, 0.7)"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(bx, by, C * 0.62, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke();
-        ctx.globalAlpha = 1;
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(2, C * 0.1); ctx.beginPath(); ctx.arc(bx, by, C * 0.78, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke();
       }
 
-      // Snake: interpolated centres joined into one smooth tube.
+      // Snake: in-between positions joined into one inked, two-tone body.
       if (s.snake.length) {
         const pts = s.snake.map((p, i) => {
-          const q = s.prev[i] ?? p;
+          const q = { ...(s.prev[i] ?? p) };
+          // Stepping over an edge: slide in from just outside, not across the whole board.
+          if (p.x - q.x > 1) q.x += GRID; else if (q.x - p.x > 1) q.x -= GRID;
+          if (p.y - q.y > 1) q.y += GRID; else if (q.y - p.y > 1) q.y -= GRID;
           return { x: (q.x + (p.x - q.x) * alpha + 0.5) * C, y: (q.y + (p.y - q.y) * alpha + 0.5) * C };
         });
-        const dying = s.status === "dying" || s.status === "over";
-        const deathT = dying ? Math.min(1, (now - s.deathAt) / 700) : 0;
-        const n = pts.length;
-        ctx.lineCap = "round"; ctx.lineJoin = "round";
-        for (let i = n - 1; i > 0; i--) {
-          const k = i / Math.max(1, n - 1);
-          const hue = 168 + k * 110;
-          ctx.strokeStyle = dying ? `rgba(248, 113, 113, ${1 - deathT * 0.7})` : `hsl(${hue}, 85%, ${58 - k * 18}%)`;
-          ctx.lineWidth = C * (0.78 - k * 0.32);
-          ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[i - 1].x, pts[i - 1].y); ctx.stroke();
-        }
-        // Head
-        const h = pts[0];
-        const v = VEC[s.dir];
-        const headR = C * (0.46 + s.eatPulse * 0.12);
-        ctx.shadowColor = dying ? "#f87171" : "#2dd4bf";
-        ctx.shadowBlur = 14;
-        ctx.fillStyle = dying ? "#f87171" : "#5eead4";
-        ctx.beginPath(); ctx.arc(h.x, h.y, headR, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0;
-        // Eyes look where it is going; X eyes when dead.
-        const px = -v.y, py = v.x;
+        const dying = s.status === "dying" || s.status === "over", deathT = dying ? Math.min(1, (now - s.deathAt) / 700) : 0, n = pts.length, ghost = s.power === "ghost";
+        const width = (i: number) => C * (0.86 - (i / Math.max(6, n - 1)) * 0.5), next = (i: number) => Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y) < C * 1.9;
+        const tube = (style: (i: number) => string, extra: number, dx = 0, dy = 0, thin = 1) => { for (let i = n - 1; i > 0; i--) { ctx.strokeStyle = style(i); ctx.lineWidth = Math.max(1, width(i) * thin + extra); ctx.beginPath(); ctx.moveTo(pts[i].x + dx, pts[i].y + dy); if (next(i)) ctx.lineTo(pts[i - 1].x + dx, pts[i - 1].y + dy); else ctx.lineTo(pts[i].x + dx + 0.01, pts[i].y + dy); ctx.stroke(); } };
+        ctx.globalAlpha = (ghost ? 0.5 + 0.14 * Math.sin(t * 12) : 1) * (1 - deathT * 0.55);
+        // tail flame
+        if (!dying) { const e = pts[n - 1], a = pts[Math.max(0, n - 2)], ang = Math.atan2(e.y - a.y, e.x - a.x), z = C * (0.75 + 0.18 * Math.sin(t * 17)); ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(ang); for (const [k, c] of [[1.3, INK], [1, st.mark], [0.55, "#fff"]] as const) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-C * 0.1, -C * 0.2 * k); ctx.quadraticCurveTo(z * 0.6 * k, -C * 0.26 * k, z * k, Math.sin(t * 13) * C * 0.13); ctx.quadraticCurveTo(z * 0.6 * k, C * 0.26 * k, -C * 0.1, C * 0.2 * k); ctx.fill(); } ctx.restore(); }
+        const body = dying ? "#ff4f6d" : st.body, dark = dying ? "#8f1735" : st.dark;
+        const h = pts[0], v = VEC[s.dir], R = C * (0.5 + s.eatPulse * 0.12), face = Math.atan2(v.y, v.x);
+        const skull = () => { ctx.beginPath(); ctx.moveTo(-R * 0.9, -R * 0.75); ctx.quadraticCurveTo(R * 0.2, -R * 1.25, R * 1.15, -R * 0.42); ctx.quadraticCurveTo(R * 1.42, 0, R * 1.15, R * 0.42); ctx.quadraticCurveTo(R * 0.2, R * 1.25, -R * 0.9, R * 0.75); ctx.closePath(); };
+        // The head's outline goes under the body, so no line cuts across the neck.
+        ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(face); skull(); ctx.lineWidth = ink * 2; ctx.strokeStyle = INK; ctx.stroke(); ctx.restore();
+        tube(() => INK, ink * 2); tube(() => dark, 0); tube(() => body, 0, -C * 0.05, -C * 0.07, 0.7);
+        ctx.fillStyle = dying ? "#ffd0d8" : st.mark;
+        for (let i = 2; i < n; i += 2) { const r = width(i) * 0.2; ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y - r); ctx.lineTo(pts[i].x + r, pts[i].y); ctx.lineTo(pts[i].x, pts[i].y + r); ctx.lineTo(pts[i].x - r, pts[i].y); ctx.fill(); }
+        // head
+        ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(face);
+        skull(); ctx.fillStyle = body; ctx.fill();
+        ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(-R * 0.8, R * 0.72); ctx.quadraticCurveTo(R * 0.2, R * 1.1, R * 1.1, R * 0.4); ctx.quadraticCurveTo(R * 0.3, R * 0.5, -R * 0.8, R * 0.3); ctx.fill();
         for (const side of [-1, 1]) {
-          const ex = h.x + v.x * C * 0.14 + px * side * C * 0.2;
-          const ey = h.y + v.y * C * 0.14 + py * side * C * 0.2;
-          if (dying) {
-            ctx.strokeStyle = "#111"; ctx.lineWidth = 1.6;
-            const r = C * 0.09;
-            ctx.beginPath(); ctx.moveTo(ex - r, ey - r); ctx.lineTo(ex + r, ey + r); ctx.moveTo(ex + r, ey - r); ctx.lineTo(ex - r, ey + r); ctx.stroke();
-          } else {
-            ctx.fillStyle = "#0b1120";
-            ctx.beginPath(); ctx.arc(ex, ey, C * 0.11, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "#fff";
-            ctx.beginPath(); ctx.arc(ex + v.x * C * 0.03, ey + v.y * C * 0.03, C * 0.04, 0, Math.PI * 2); ctx.fill();
-          }
+          const ex = R * 0.42, ey = side * R * 0.5;
+          if (dying) { ctx.strokeStyle = INK; ctx.lineWidth = C * 0.09; const q = C * 0.1; ctx.beginPath(); ctx.moveTo(ex - q, ey - q); ctx.lineTo(ex + q, ey + q); ctx.moveTo(ex + q, ey - q); ctx.lineTo(ex - q, ey + q); ctx.stroke(); }
+          else { const blink = Math.sin(t * 0.9) > 0.985 ? 0.15 : 1; ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(ex, ey, R * 0.37, R * 0.27 * blink + 1, side * 0.35, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(ex + R * 0.03, ey, R * 0.27, R * 0.17 * blink, side * 0.35, 0, 7); ctx.fill(); ctx.fillStyle = st.mark; ctx.beginPath(); ctx.arc(ex + R * 0.12, ey, R * 0.12 * blink, 0, 7); ctx.fill(); }
         }
-        // Tongue flick
-        if (!dying && Math.sin(t * 3) > 0.85) {
-          ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 1.5;
-          const tx = h.x + v.x * headR, ty = h.y + v.y * headR;
-          ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + v.x * C * 0.3, ty + v.y * C * 0.3); ctx.stroke();
-        }
+        ctx.restore(); ctx.globalAlpha = 1;
       }
       s.eatPulse = Math.max(0, s.eatPulse - dt * 4);
 
@@ -398,12 +454,13 @@ const SnakeGame = () => {
 
       // Score pop-ups
       ctx.textAlign = "center";
-      ctx.font = `800 ${Math.round(C * 0.8)}px Montserrat, sans-serif`;
+      ctx.font = `italic 900 ${Math.round(C * 1.05)}px Montserrat, sans-serif`;
       s.popups = s.popups.filter(p => {
         p.life -= dt * 1.4;
         if (p.life <= 0) return false;
         p.y -= dt * C * 2;
-        ctx.globalAlpha = p.life;
+        ctx.globalAlpha = Math.min(1, p.life * 2);
+        ctx.lineWidth = C * 0.26; ctx.strokeStyle = INK; ctx.strokeText(p.text, p.x, p.y);
         ctx.fillStyle = p.color;
         ctx.fillText(p.text, p.x, p.y);
         return true;
@@ -416,13 +473,13 @@ const SnakeGame = () => {
     return () => cancelAnimationFrame(raf);
   }, [boardPx, freeCell, setStat]);
 
-  const speedLevel = Math.min(10, 1 + Math.floor(score / 4));
+  const changeMode = (m: Mode) => { if (status === "playing" || status === "paused" || status === "dying") return; setMode(m); setBest(readBest(m)); };
   const dpad = (d: Dir, Icon: typeof ChevronUp, cls: string) => (
     <button
       type="button"
       aria-label={d}
       onClick={() => turn(d)}
-      className={`${cls} w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-white/70 active:scale-90 active:bg-teal-400/20 transition-transform`}
+      className={`${cls} h-14 w-14 rounded-xl border-[3px] border-[#05040f] bg-[#231d5a] flex items-center justify-center text-white active:translate-y-0.5 active:bg-pink-500`}
     >
       <Icon size={22} />
     </button>
@@ -430,47 +487,38 @@ const SnakeGame = () => {
 
   return (
     <section className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden pt-36 md:pt-24 pb-10 page-transition">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#0f2a2a_0%,#05070a_55%)]" />
-      <div className="absolute -top-20 left-1/4 w-96 h-96 rounded-full bg-teal-500/10 blur-3xl animate-float-slow" />
-      <div className="absolute bottom-0 right-1/4 w-80 h-80 rounded-full bg-violet-500/10 blur-3xl animate-float-slow" style={{ animationDelay: "3s" }} />
+      <ArcadeBackdrop />
 
-      <div className="relative z-10 flex flex-col items-center gap-4">
-        <div className="text-center fade-in-up">
-          <h2 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight">
-            <span className="text-white">Snake</span>
-            <span className="ml-2 bg-gradient-to-r from-teal-300 to-violet-400 bg-clip-text text-transparent">Glide</span>
-          </h2>
-          <p className="text-white/40 text-xs mt-1">Arrows / WASD / swipe · Space to start or pause · ★ = +5</p>
+      <div className="relative z-10 flex flex-col items-center gap-3">
+        <h2 className="arcade-title-sm">Snake <b>Glide</b></h2>
+        <div className="flex flex-wrap justify-center gap-2 text-xs">
+          <div className="arcade-chip tabular-nums"><span className="text-white/45">Score</span> <b key={score} className="inline-block text-pink-300" style={{ animation: "snakeBump 0.3s ease-out" }}>{score}</b></div>
+          <div className="arcade-chip tabular-nums"><Trophy size={12} className="text-amber-300" /> <b className="text-amber-300">{best}</b></div>
+          {status === "playing" || status === "paused"
+            ? <button type="button" onClick={togglePause} aria-label="Pause" className="arcade-chip">{status === "paused" ? <Play size={14} /> : <Pause size={14} />}</button>
+            : <>
+                <button type="button" className="arcade-chip" aria-pressed={mode === "walls"} onClick={() => changeMode("walls")}><Square size={12} /> Walls</button>
+                <button type="button" className="arcade-chip" aria-pressed={mode === "endless"} onClick={() => changeMode("endless")}><Endless size={14} /> Endless</button>
+              </>}
+          <MuteButton />
         </div>
-
-        <div className="flex gap-2 text-xs fade-in-up delay-100" style={{ opacity: 0 }}>
-          <div className="px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10">
-            <span className="text-white/40">Score </span>
-            <span key={score} className="inline-block text-teal-300 font-bold tabular-nums" style={{ animation: "snakeBump 0.3s ease-out" }}>{score}</span>
+        <div className="flex h-7 items-center gap-3 text-xs font-extrabold" style={{ width: boardPx }}>
+          <div className="flex-1" style={{ opacity: combo > 1 ? 1 : 0.25 }}>
+            <span className="italic text-cyan-300">Combo x{Math.max(1, combo)}</span>
+            <div className="mt-0.5 h-1.5 overflow-hidden rounded-sm bg-black/60"><div ref={comboBar} className="h-full origin-left bg-cyan-300" style={{ transform: "scaleX(0)" }} /></div>
           </div>
-          <div className="px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 flex items-center gap-1">
-            <Trophy size={12} className="text-amber-300" />
-            <span className="text-white/40">Best </span>
-            <span className="text-amber-300 font-bold tabular-nums">{best}</span>
+          <div className="flex-1 text-right" style={{ opacity: power ? 1 : 0.25, color: power ? POWERS[power].color : "#fff" }}>
+            <span className="italic">{power ? POWERS[power].label : "No power"}</span>
+            <div className="mt-0.5 h-1.5 overflow-hidden rounded-sm bg-black/60">{power && <div ref={powerBar} className="h-full origin-right" style={{ background: POWERS[power].color }} />}</div>
           </div>
-          <div className="px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/10 flex items-center gap-1">
-            <Zap size={12} className="text-violet-300" />
-            <span className="text-violet-300 font-bold tabular-nums">Lv {speedLevel}</span>
-          </div>
-          {(status === "playing" || status === "paused") && (
-            <button type="button" onClick={togglePause} aria-label="Pause" className="px-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-white/60 hover:text-white">
-              {status === "paused" ? <Play size={13} /> : <Pause size={13} />}
-            </button>
-          )}
         </div>
 
         <div ref={shakeRef} className="fade-in-up delay-200" style={{ opacity: 0 }}>
           <div
-            className="relative rounded-2xl p-[3px]"
-            style={{ background: "linear-gradient(135deg, rgba(45,212,191,0.6), rgba(139,92,246,0.5))", boxShadow: "0 0 40px rgba(45,212,191,0.15)" }}
+            className="arcade-frame"
           >
             <div
-              className="relative rounded-[14px] overflow-hidden touch-none cursor-pointer"
+              className="relative overflow-hidden touch-none cursor-pointer"
               style={{ width: boardPx, height: boardPx }}
               onTouchStart={onTouchStart}
               onTouchEnd={onTouchEnd}
@@ -479,25 +527,22 @@ const SnakeGame = () => {
               <canvas ref={canvasRef} className="block" />
 
               {status !== "playing" && status !== "dying" && (
-                <div className="absolute inset-0 bg-black/65 backdrop-blur-[3px] flex flex-col items-center justify-center gap-3 p-6 text-center" style={{ animation: "pageFadeIn 0.35s ease-out both" }}>
+                <div className="arcade-panel">
                   {status === "over" ? (
                     <>
-                      <p className="font-display text-2xl font-extrabold text-rose-400" style={{ animation: "snakeSlam 0.5s cubic-bezier(0.34,1.56,0.64,1) both" }}>💀 WASTED 💀</p>
-                      {newBest && <p className="text-amber-300 text-xs font-bold tracking-widest uppercase" style={{ animation: "snakeBump 0.6s ease-out 0.3s both" }}>New best!</p>}
-                      <p className="text-white text-xs font-medium max-w-[260px]">{savageMsg}</p>
-                      <p className="text-white/50 text-[11px] italic max-w-[250px]">{scoreRoast}</p>
-                      <p className="text-teal-300 text-xs mt-1 animate-pulse">Tap or Space to embarrass yourself again 🔄</p>
+                      <p className="arcade-slam">{newBest ? "New best!" : "Wasted"}</p>
+                      <p className="text-4xl font-black italic tabular-nums text-white">{score}</p>
+                      <p className="max-w-[260px] text-xs font-medium text-white">{savageMsg}</p>
+                      <p className="max-w-[250px] text-[11px] italic text-white/60">{scoreRoast}</p>
+                      <p className="arcade-go">Tap or Space to try again</p>
                     </>
                   ) : status === "paused" ? (
-                    <>
-                      <p className="font-display text-2xl font-extrabold text-white">Paused</p>
-                      <p className="text-white/50 text-xs">Space / P / tap ▶ to continue</p>
-                    </>
+                    <><p className="arcade-slam">Paused</p><p className="text-xs text-white/70">Space, P or tap to go on</p></>
                   ) : (
                     <>
-                      <div className="text-5xl" style={{ animation: "snakeWiggle 1.6s ease-in-out infinite" }}>🐍</div>
-                      <p className="font-display text-xl font-bold text-teal-300">Tap to start</p>
-                      <p className="text-white/40 text-xs">Eat 🍎 to grow · every 5th apple drops a ★</p>
+                      <p className="arcade-slam">Hungry?</p>
+                      <p className="max-w-[270px] text-xs text-white/80">Eat fast to build a combo. Every 5th cherry brings a power, every 8th a new garden.</p>
+                      <p className="arcade-go">Tap or Space to start</p>
                     </>
                   )}
                 </div>
@@ -518,8 +563,6 @@ const SnakeGame = () => {
 
       <style>{`
         @keyframes snakeBump { 0% { transform: scale(1.5); color: #fff; } 100% { transform: scale(1); } }
-        @keyframes snakeSlam { 0% { transform: scale(2.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-        @keyframes snakeWiggle { 0%,100% { transform: rotate(-8deg) translateY(0); } 50% { transform: rotate(8deg) translateY(-6px); } }
       `}</style>
     </section>
   );

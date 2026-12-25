@@ -814,3 +814,41 @@
 
 /* Set by lib/pace.ts only on devices that cannot keep up: frosted glass becomes plain tinted glass. */
 [data-lite] nav *, [data-lite] [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ---------- Small arcade games ---------- */
+.arcade-title-sm { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1; letter-spacing: -0.04em; color: #fff; }
+.arcade-title-sm b { color: #ff5fb0; font-weight: 900; }
+.arcade-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 2px solid #05040f; border-radius: 8px; background: #17133f; color: rgba(255, 255, 255, 0.85); font-size: 12px; }
+button.arcade-chip:hover { background: #231d5a; color: #fff; }
+button.arcade-chip:focus-visible { outline: 2px solid #7cf0ff; outline-offset: 2px; }
+button.arcade-chip[aria-pressed="true"] { background: #ff3f9f; color: #fff; font-weight: 700; }
+.arcade-frame { --a: 124, 240, 255; border: 4px solid #05040f; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 2px rgb(var(--a)), 7px 7px 0 2px rgba(143, 123, 255, 0.85); background: #0a0920; }
+.arcade-panel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; text-align: center; background: rgba(6, 4, 22, 0.62); animation: pageFadeIn 0.25s ease-out both; }
+.arcade-slam { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; font-size: clamp(1.7rem, 6vw, 2.7rem); line-height: 1; letter-spacing: -0.03em; color: #fff; text-shadow: 3px 3px 0 #8f7bff; animation: arcadeSlam 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes arcadeSlam { from { opacity: 0; transform: scale(1.9) rotate(-6deg); } to { opacity: 1; transform: rotate(-2deg); } }
+.arcade-go { margin-top: 4px; padding: 9px 16px; border: 3px solid #05040f; border-radius: 8px; background: #ff3f9f; color: #fff; font-size: 13px; font-weight: 800; box-shadow: 4px 4px 0 #8f7bff; }
+button.arcade-go { cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
+button.arcade-go:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #8f7bff; }
+button.arcade-go:active { transform: translate(4px, 4px); box-shadow: 0 0 0 #8f7bff; }
+.fox-canvas { height: min(62svh, 480px); }
+@media (max-width: 767px) { .fox-canvas { height: min(58svh, 520px); } }
+.fox-dash { position: absolute; right: 14px; bottom: 14px; width: 76px; height: 76px; border: 4px solid #05040f; border-radius: 50%; background: #2a2360; color: rgba(255, 255, 255, 0.45); font-weight: 900; font-style: italic; font-size: 14px; touch-action: none; user-select: none; }
+.fox-dash[data-ready="true"] { background: #ff3f9f; color: #fff; box-shadow: 0 0 0 2px #ffb3d9, 0 0 22px rgba(255, 63, 159, 0.7); }
+.fox-dash:active { transform: scale(0.92); }
+@media (hover: hover) and (pointer: fine) { .fox-dash { display: none; } }
+@media (prefers-reduced-motion: reduce) { .arcade-slam, .arcade-panel { animation: none; } }
+
+.mem-card { position: relative; aspect-ratio: 1; animation: memDeal 0.45s cubic-bezier(0.3, 1.4, 0.6, 1) both; transition: transform 0.15s; }
+.mem-card:not(:disabled):hover { transform: translateY(-3px); }
+.mem-card:focus-visible { outline: 3px solid #7cf0ff; outline-offset: 2px; border-radius: 12px; }
+.mem-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.42s cubic-bezier(0.4, 0.2, 0.2, 1); }
+.mem-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 3px solid #05040f; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 3px 3px 0 #8f7bff; }
+.mem-front { transform: rotateY(180deg); background: radial-gradient(circle, #7d70ec 0, #3a2f8c 48%, #1d184f 82%); box-shadow: -3px 3px 0 #ff5fb0; }
+.mem-front.is-done { background: radial-gradient(circle, #4fd3e6 0, #14798f 48%, #0c2a46 84%); box-shadow: -3px 3px 0 #7cf0ff; }
+.mem-shake { animation: memShake 0.42s ease-in-out; }
+.mem-pop { animation: memPop 0.6s ease-out; }
+@keyframes memDeal { from { opacity: 0; transform: translateY(-50px) rotate(-12deg) scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes memShake { 0%, 100% { transform: rotateY(180deg); } 20%, 60% { transform: rotateY(180deg) translateX(-7px) rotate(-3deg); } 40%, 80% { transform: rotateY(180deg) translateX(6px) rotate(3deg); } }
+@keyframes memPop { 0%, 100% { transform: rotateY(180deg); } 40% { transform: rotateY(180deg) scale(1.16) rotate(4deg); } }
+@keyframes memNote { 0% { opacity: 0; transform: translateY(8px) scale(0.9); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mem-card, .mem-shake, .mem-pop { animation: none; } }
