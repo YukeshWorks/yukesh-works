@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BellRing, Castle, Download, ExternalLink, FileSearch, FlaskConical, Gamepad2, ImageUpscale, Smartphone, Monitor } from "lucide-react";
+import { BellRing, Castle, Download, ExternalLink, FileSearch, FileText, FlaskConical, Gamepad2, ImageUpscale, Smartphone, Monitor } from "lucide-react";
 import { navigate } from "@/lib/siteEvents";
 import { BIOPULSE_URL } from "@/lib/biopulse";
 import { SHATTERED_CROWNS_URL } from "@/lib/shatteredCrowns";
@@ -14,10 +14,13 @@ import hex from "@/assets/apps/hex.webp";
 import hexStill from "@/assets/apps/hex-still.webp";
 import aod from "@/assets/apps/aod.webp";
 import aodStill from "@/assets/apps/aod-still.webp";
+import docuHome from "@/assets/apps/docuflow-home.webp";
+import docuTools from "@/assets/apps/docuflow-tools.webp";
 const BASE = import.meta.env.BASE_URL;
 
-// Heavy files, so only the GitHub Pages build serves these two (see deploy-pages.yml).
+// Heavy files, so only the GitHub Pages build serves these (see deploy-pages.yml).
 const WEB_TOOLS_URL = "https://yukeshworks.github.io/yukesh-works/";
+const DOCUFLOW_APK = `${WEB_TOOLS_URL}docuflow/DocuFlow-1.1.0.apk`;
 
 type Category = "Phone and PC apps" | "Tools and science" | "Games";
 const CATEGORIES: Category[] = ["Phone and PC apps", "Tools and science", "Games"];
@@ -60,6 +63,15 @@ const apps: AppEntry[] = [
       { label: "Browser extension", file: "downloads/pulsedeck/PulseDeck-Extension.zip" },
       { label: "Source code", file: "downloads/pulsedeck/PulseDeck-Source.zip" },
     ],
+  },
+  {
+    name: "DocuFlow",
+    art: "docuflow",
+    category: "Phone and PC apps",
+    kind: "Android · Documents",
+    text: "Read, edit, convert and scan PDF, Word, Excel and PowerPoint files. 48 tools that work on your phone.",
+    icon: FileText,
+    downloads: [{ label: "Download APK", file: DOCUFLOW_APK }],
   },
   {
     name: "RingShift",
@@ -328,6 +340,27 @@ const AppsPage = () => (
             </div>
           </article>
         ))}
+        <article className="grid min-w-0 items-center gap-8 panel p-6 md:grid-cols-2 lg:col-span-2">
+          <div className="grid min-w-0 grid-cols-2 gap-4 sm:gap-6">
+            <Phone><img src={docuHome} alt="DocuFlow home screen with documents and popular tools" loading="lazy" className="h-full w-full object-cover" /></Phone>
+            <Phone><img src={docuTools} alt="DocuFlow tools screen with AI summary, Translate and Workflows" loading="lazy" className="h-full w-full object-cover" /></Phone>
+          </div>
+          <div className="min-w-0">
+            <h2 className="font-display text-2xl font-bold text-foreground">DocuFlow</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Version 1.1.0 · Android 8 and up · 64 MB</p>
+            <p className="mt-3 text-foreground/80">PDF, Word, Excel and PowerPoint in one app. Your documents stay on your phone.</p>
+            <ul className="mt-4 grid list-disc gap-1.5 pl-5 text-sm text-foreground/70 marker:text-primary">
+              <li>Edit PDFs and add pages anywhere, without turning them into pictures</li>
+              <li>Merge, split, compress, sign, lock and convert files</li>
+              <li>Scan paper with the camera and search the words inside</li>
+              <li>AI summary, PDF/A and one-tap workflows</li>
+              <li>Translate into 50+ languages, powered by Google Translate (each language downloads once)</li>
+            </ul>
+            <a href={DOCUFLOW_APK} className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground transition-opacity duration-150 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <Download className="h-5 w-5" aria-hidden /> Download APK
+            </a>
+          </div>
+        </article>
       </div>
 
       <h2 className="section-title mt-16">How to install</h2>
@@ -364,7 +397,7 @@ const AppsPage = () => (
               {app.downloads.map((d) => (
                 <a
                   key={d.file}
-                  href={BASE + d.file}
+                  href={d.file.startsWith("https://") ? d.file : BASE + d.file}
                   download
                   className={`${btn} border border-white/15 text-foreground hover:border-primary`}
                 >

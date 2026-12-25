@@ -22,6 +22,7 @@ A personal portfolio and interactive playground for Yukesh Kumar.
 | Phone and PC apps | BL1NK | `mindful-life-hub-62` (private) |
 | Phone and PC apps | PulseDeck, PulseDeck AOD | `android-pulsedeck-widget/`, `android-aod/`, `public/aod/`, `public/extension/` |
 | Phone and PC apps | RingShift | `shuffle-`, branch `ringshift` |
+| Phone and PC apps | DocuFlow | APK in `web-tools/docuflow/`, served by GitHub Pages only |
 | Phone and PC apps | Needle Pocket | `oombu`, folder `needle-pocket/` |
 | Tools | Inkdex | `web-tools/inkdex/`; Android project in `oombu` |
 | Tools | Pixelforge | `web-tools/pixelforge/` |
