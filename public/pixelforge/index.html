@@ -251,7 +251,7 @@ void main(){
   async function render(file,scale,sharp,fmt){
     let bmp=await createImageBitmap(file,{premultiplyAlpha:'none'});
     const w=bmp.width,h=bmp.height;
-    if(fmt==='auto')fmt=file.type==='image/png'?'png':'jpg';
+    if(fmt==='auto')fmt=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
     const[ow,oh]=plan(w,h,scale);
     if(ok&&Math.max(w,h)>max){
       const k=max/Math.max(w,h);bmp.close();
@@ -314,7 +314,7 @@ async function aiRender(file,size,scale,fmt,onProg){
     const d=sc.getImageData(0,0,w,h).data;
     for(let i=3;i<d.length;i+=4)if(d[i]<255)return null;
   }
-  if(fmt==='auto')fmt=file.type==='image/png'?'png':'jpg';
+  if(fmt==='auto')fmt=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
   const tf=await aiInit(),model=await aiModel(size,scale);
   const full=tf.browser.fromPixels(src);
   const out=document.createElement('canvas');out.width=w*scale;out.height=h*scale;
@@ -827,7 +827,7 @@ $('#edu').onclick=()=>{closeInp();E.anns.pop();redraw()};
 async function saveFile(name,data){
   try{
     const C=window.Capacitor;
-    if(!C||!C.isNativePlatform||!C.isNativePlatform()){toast('Saving works inside the Android app');return false}
+    if(!C||!C.isNativePlatform||!C.isNativePlatform()){const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),l=document.createElement('a');l.href=u;l.download=name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true}
     const fs=(C.Plugins&&C.Plugins.Filesystem)||C.registerPlugin('Filesystem');
     const sh=(C.Plugins&&C.Plugins.Share)||C.registerPlugin('Share');
     const blob=data instanceof Blob?data:new Blob([data]);
