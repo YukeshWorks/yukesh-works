@@ -7,7 +7,11 @@ import {
   type Color, type Level, type Move, type Outcome, type Piece, type PieceType, type SearchResult, type State,
 } from "@/lib/chess";
 import { ChessDefs, PieceSvg } from "./chessPieces";
-import { PIECE_SETS, PieceSetContext, type PieceSet } from "./chessPieceSet";
+import { PIECE_SETS, PieceSetContext, type Mood, type PieceSet } from "./chessPieceSet";
+import MateFilm, { type FilmCast } from "./MateFilm";
+import { ArcadeBackdrop, CreatureArt } from "./ArcadeParts";
+import { readSaved, save } from "@/lib/arcade";
+import { BOARDS, FINISH, FINISHES, KILL_WORD, RIVALS, type BoardId, type Rival } from "@/lib/chessExtras";
 import { useChessNet } from "./useChessNet";
 import { ALLOWED_EMOTES, isRoomId } from "@/lib/chessNet";
 import { unlock } from "@/lib/siteEvents";
@@ -16,9 +20,10 @@ import { unlock } from "@/lib/siteEvents";
  * Chess Arena. Animation map:
  *  - entrance: board swoops in, squares ripple in a diagonal wave, pieces drop with dust
  *  - moves: pieces arc through the air (knights hop and twist) and squash on landing
- *  - captures: the victim shatters into shards with sparks and a shockwave; big ones shake the board
- *  - check: slam banner + pulsing king square; checkmate: spotlight, king topples and shatters,
- *    winners do a wave, fireworks if you won
+ *  - living pieces: their eyes follow the play, blink, glare when they attack and panic when they hang
+ *  - captures: every piece kills in its own way (slice, crush, burn, kick, trip) with a manga shout
+ *  - check: slam banner + pulsing king square; checkmate: the board freezes, MateFilm.tsx plays the
+ *    full-screen finisher for that piece, then the losing army falls and the winners salute
  *  - promotion: a beam of light and a morph; flip: the board spins while pieces stay upright
  *  - new game: survivors glide home; undo: captured pieces rematerialise
  *  - computer: a scan line while thinking, and the chosen piece glows before it moves
@@ -27,37 +32,18 @@ import { unlock } from "@/lib/siteEvents";
 type Snapshot = { state: State; move: Move | null; san: string; key: string };
 type Mode = "ai" | "local" | "online";
 const EMOTES = ALLOWED_EMOTES;
-type Ghost = { key: string; piece: Piece; v: number; delay: number; fade?: boolean };
+type Ghost = { key: string; piece: Piece; v: number; delay: number; fade?: boolean; kill?: PieceType };
 type Spark = { x: number; y: number; vx: number; vy: number; life: number; decay: number; size: number; rot: number; vr: number; color: string; kind: "shard" | "spark" | "ring" | "dust"; g: number };
-type SoundKind = "move" | "capture" | "castle" | "check" | "promote" | "win" | "lose" | "draw" | "select" | "whoosh" | "thud"
+type SoundKind = "wind" | "ting" | "slash" | "move" | "capture" | "castle" | "check" | "promote" | "win" | "lose" | "draw" | "select" | "whoosh" | "thud"
   | "boom" | "heartbeat" | "charge" | "zap" | "impact" | "crack" | "crown" | "choir" | "soul";
 type Pt = { x: number; y: number };
 type Soul = { key: string; x0: number; y0: number; x1: number; y1: number; color: string };
-/** The checkmate cutscene. phase: 1 freeze · 2 title · 3 charge · 4 strike · 5 impact · 6 aftermath · 7 done */
+/** Around the checkmate film. phase: 1 the board freezes · 6 the losing army falls · 7 done */
 type Cine = {
-  phase: number;
-  winner: Color;
-  atkId: number; atkT: PieceType; atkC: Color;
-  kingId: number;
-  aV: number; kV: number;
-  path: Pt[];
-  cam: { s: number; tx: number; ty: number };
-  crown: boolean;
-  kingGone: boolean;
-  fallen: Record<number, { dir: number; delay: number }> | null;
-  san: string;
-  bolts: string[];
+  phase: number; winner: Color; atkId: number; atkT: PieceType; kingId: number; aV: number; kV: number;
+  kingGone: boolean; fallen: Record<number, { dir: number; delay: number }> | null;
 };
 
-const FINISHERS: Record<PieceType, { name: string; tagline: string; glow: string }> = {
-  q: { name: "Royal Judgement", tagline: "The queen passes sentence.", glow: "250, 204, 21" },
-  r: { name: "Siege Breaker", tagline: "The tower comes down on the throne.", glow: "248, 113, 113" },
-  b: { name: "Holy Lance", tagline: "Pierced by a single ray of light.", glow: "125, 211, 252" },
-  n: { name: "Cavalry Charge", tagline: "Out of nowhere, hooves of thunder.", glow: "163, 230, 53" },
-  p: { name: "Pawn's Revenge", tagline: "The smallest soldier topples the crown.", glow: "232, 121, 249" },
-  k: { name: "Regicide", tagline: "", glow: "255, 255, 255" },
-};
-const PIECE_NAME: Record<PieceType, string> = { p: "Pawn", n: "Knight", b: "Bishop", r: "Rook", q: "Queen", k: "King" };
 
 /** Points (in board units, visual orientation) from one square to another; knights take their L. */
 const pathPoints = (a: number, b: number, t: PieceType): Pt[] => {
@@ -69,36 +55,6 @@ const pathPoints = (a: number, b: number, t: PieceType): Pt[] => {
 };
 const ptsAttr = (pts: Pt[]) => pts.map(p => `${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(" ");
 const pathLen = (pts: Pt[]) => pts.slice(1).reduce((n, p, i) => n + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
-/** A jagged lightning polyline along a path. */
-const boltAlong = (pts: Pt[], jag: number) => {
-  const out: Pt[] = [];
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    const n = Math.max(4, Math.round(Math.hypot(b.x - a.x, b.y - a.y) * 4));
-    const nx = -(b.y - a.y), ny = b.x - a.x, nl = Math.hypot(nx, ny) || 1;
-    for (let k = 0; k <= n; k++) {
-      const t = k / n, off = k === 0 || k === n ? 0 : (Math.random() * 2 - 1) * jag;
-      out.push({ x: a.x + (b.x - a.x) * t + (nx / nl) * off, y: a.y + (b.y - a.y) * t + (ny / nl) * off });
-    }
-  }
-  return ptsAttr(out);
-};
-const CRACKS = ["M50 18 L46 34 L55 44 L44 58 L52 72 L47 84", "M46 34 L33 41 L28 52", "M55 44 L67 50 L71 62", "M44 58 L35 66", "M52 72 L62 78"];
-
-const CrownSvg = () => (
-  <svg viewBox="0 0 100 100" className="w-full h-full" aria-hidden="true">
-    <defs>
-      <linearGradient id="chess-crown-g" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#fff3b0" /><stop offset="0.5" stopColor="#f5c542" /><stop offset="1" stopColor="#b7791f" />
-      </linearGradient>
-    </defs>
-    <path d="M14 72 L19 30 L37 52 L50 20 L63 52 L81 30 L86 72 Z" fill="url(#chess-crown-g)" stroke="#6b4206" strokeWidth="3" strokeLinejoin="round" />
-    <rect x="13" y="70" width="74" height="13" rx="3" fill="url(#chess-crown-g)" stroke="#6b4206" strokeWidth="3" />
-    {[[19, 28], [50, 17], [81, 28]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" fill="#fff8d6" stroke="#6b4206" strokeWidth="2.5" />)}
-    <circle cx="50" cy="77" r="4" fill="#e11d48" /><circle cx="32" cy="77" r="3" fill="#2563eb" /><circle cx="68" cy="77" r="3" fill="#16a34a" />
-  </svg>
-);
-
 const LEVEL_LABEL: Record<Level, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const TAU = Math.PI * 2;
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -157,6 +113,9 @@ const useSound = () => {
       case "impact": noise(0.7, 1, 0, 1600); tone(48, 0.9, "sine", 0.5, 0, 30); noise(0.1, 0.6, 0.02, 9000); break;
       case "crack": noise(0.07, 0.6, 0, 9000); noise(0.06, 0.5, 0.08, 7000); noise(0.05, 0.4, 0.15, 8000); break;
       case "crown": tone(2637, 0.35, "sine", 0.07); tone(3951, 0.25, "sine", 0.035); tone(1975, 0.4, "triangle", 0.03); break;
+      case "wind": noise(1.5, 0.16, 0, 420); noise(1.2, 0.08, 0.5, 900); break;
+      case "ting": tone(3136, 0.9, "sine", 0.08); tone(4699, 0.6, "sine", 0.04, 0.02); break;
+      case "slash": noise(0.13, 0.7, 0, 7500); tone(2600, 0.12, "sawtooth", 0.035, 0, 500); break;
       case "soul": tone(1200, 0.25, "sine", 0.04, 0, 2400); break;
       case "choir": [220, 277.2, 329.6, 440, 554.4].forEach((f, i) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
@@ -244,7 +203,7 @@ const Seg = <T extends string>({ value, options, onChange }: { value: T; options
         key={o.v}
         type="button"
         onClick={() => onChange(o.v)}
-        className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-semibold transition-all duration-300 ${value === o.v ? "bg-amber-300/15 text-amber-200 shadow-[inset_0_0_0_1px_rgba(245,200,107,0.35)]" : "text-white/50 hover:text-white"}`}
+        className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-semibold transition-all duration-300 ${value === o.v ? "bg-pink-300/15 text-pink-200 shadow-[inset_0_0_0_1px_rgba(255,95,176,0.35)]" : "text-white/50 hover:text-white"}`}
       >
         {o.icon && <o.icon size={13} />}{o.label}
       </button>
@@ -278,8 +237,16 @@ const ChessGame = () => {
   const [boardPx, setBoardPx] = useState(480);
   const [dragSq, setDragSq] = useState<number | null>(null);
   const [cine, setCine] = useState<Cine | null>(null);
+  const [film, setFilm] = useState<{ cast: FilmCast; again: boolean } | null>(null);
+  const lastCast = useRef<FilmCast | null>(null);
+  const [puzzle, setPuzzle] = useState<number | null>(null);
+  const puzzleRef = useRef(puzzle);
+  puzzleRef.current = puzzle;
+  const [solved, setSolved] = useState<number[]>(() => readSaved("yw-chess-finishes", []));
+  const [boardId, setBoardId] = useState<BoardId>(() => { const v = readSaved<BoardId>("yw-chess-board", "neon"); return v in BOARDS ? v : "neon"; });
+  const [speech, setSpeech] = useState<{ key: number; text: string } | null>(null);
   const [pieceSet, setPieceSet] = useState<PieceSet>(() => {
-    try { const v = localStorage.getItem("yw-chess-pieces"); return v === "classic" || v === "neon" ? v : "royal"; } catch { return "royal"; }
+    try { const v = localStorage.getItem("yw-chess-pieces"); return v === "classic" || v === "neon" || v === "royal" ? v : "ink"; } catch { return "ink"; }
   });
   const [resigned, setResigned] = useState<Color | null>(null);
   const [emotes, setEmotes] = useState<{ key: number; e: string; mine: boolean }[]>([]);
@@ -289,7 +256,6 @@ const ChessGame = () => {
   const [copied, setCopied] = useState(false);
   const [resignArmed, setResignArmed] = useState(false);
   const [souls, setSouls] = useState<Soul[]>([]);
-  const cameraRef = useRef<HTMLDivElement>(null);
   const trayRefs = useRef<Record<Color, HTMLDivElement | null>>({ w: null, b: null });
 
   const snap = hist[hist.length - 1];
@@ -318,6 +284,23 @@ const ChessGame = () => {
   const clearTimers = () => { timers.current.forEach(t => window.clearTimeout(t)); timers.current = []; };
   useEffect(() => () => timers.current.forEach(t => window.clearTimeout(t)), []);
   useEffect(() => { const t = window.setTimeout(() => setIntro(false), 2200); return () => window.clearTimeout(t); }, []);
+
+  // Always open on the board, wherever the games list was scrolled to.
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+
+  /* ---------- the computer opponent talks ---------- */
+  const rival = RIVALS[level];
+  const speak = (kind: keyof Rival["lines"], chance = 1, wait = 0) => {
+    if (modeRef.current !== "ai" || Math.random() > chance) return;
+    const lines = rival.lines[kind], text = lines[Math.floor(Math.random() * lines.length)], key = Date.now() + Math.random();
+    later(() => { setSpeech({ key, text }); later(() => setSpeech(v => (v?.key === key ? null : v)), 3400); }, wait);
+  };
+  useEffect(() => {
+    if (mode !== "ai" || puzzle !== null) return;
+    const t = window.setTimeout(() => { if (histRef.current.length === 1) speak("start"); }, 1900);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [level, mode, puzzle]);
 
   /* ---------- board size ---------- */
   useEffect(() => {
@@ -534,7 +517,8 @@ const ChessGame = () => {
     if (m.captured) {
       const cap = m.captured;
       const key = `cap-${cap.id}-${hist.length}`;
-      setGhosts(g => [...g, { key, piece: cap, v: vOf(m.capSq), delay: fly }]);
+      setGhosts(g => [...g, { key, piece: cap, v: vOf(m.capSq), delay: fly, kill: m.piece.t }]);
+      if (m.piece.t === "q" || m.piece.t === "k") play("slash", fly);
       later(() => {
         shatter(vOf(m.capSq), cap.c, VALUE[cap.t] >= 500);
         shake(VALUE[cap.t] >= 500 ? 7 : 3);
@@ -553,7 +537,7 @@ const ChessGame = () => {
           play("soul", 650);
         }
       }, fly);
-      later(() => setGhosts(g => g.filter(x => x.key !== key)), fly + 700);
+      later(() => setGhosts(g => g.filter(x => x.key !== key)), fly + 1000);
     } else {
       later(() => { dust(vTo); ringAt(vTo, "rgba(255,214,140,0.75)", q * 0.85, 2.8); }, fly);
     }
@@ -573,6 +557,16 @@ const ChessGame = () => {
       later(() => setBeam(null), fly + 1100);
     }
     const res = outcome(last.state, hist.map(h => h.key));
+    if (mode === "ai" && !res) {
+      const his = m.piece.c !== playerColor, gives = inCheck(last.state);
+      if (his) { if (gives) speak("check", 0.8, fly + 300); else if (m.captured) speak("take", 0.5, fly + 300); }
+      else if (gives) speak("checked", 0.8, fly + 300); else if (m.captured && VALUE[m.captured.t] >= 300) speak("hurt", 0.7, fly + 300);
+    }
+    // "Finish him": anything but mate is taken back.
+    if (puzzleRef.current !== null && res?.kind !== "checkmate") {
+      if (last.state.turn === "b") later(() => { flash("He got away. Try again", "warn"); setHist(h => h.slice(0, 1)); play("whoosh"); }, fly + 1100);
+      return;
+    }
     if (res) later(() => setOver(res), fly + 350);
     else if (inCheck(last.state)) {
       later(() => { setBanner(Date.now()); play("check"); shake(4); }, fly + 60);
@@ -595,14 +589,10 @@ const ChessGame = () => {
     });
     return out;
   };
-  const camTo = (from: string, to: string, ms: number) => {
-    const el = cameraRef.current;
-    if (!el) return;
-    const prev = el.getAnimations();
-    el.animate([{ transform: from }, { transform: to }], { duration: ms, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
-    prev.forEach(a => a.cancel());
-  };
-
+  const winnerLine = (w: Color) =>
+    mode === "ai" ? (w === playerColor ? "You win!" : `${rival.name} wins`)
+      : mode === "online" && net.myColor ? (w === net.myColor ? "You win!" : "Your opponent wins")
+      : `${w === "w" ? "White" : "Black"} wins`;
   useEffect(() => {
     if (!over) return;
     const st = stateRef.current;
@@ -613,6 +603,7 @@ const ChessGame = () => {
     }
     const winner = over.winner, loser = other(winner);
     const playerWon = mine(winner);
+    if (puzzle !== null) setSolved(list => { const next = list.includes(puzzle) ? list : [...list, puzzle]; save("yw-chess-finishes", next); return next; });
     if (mode === "ai" && winner === playerColor) {
       unlock("chess-win");
       if (level === "hard") unlock("grandmaster");
@@ -627,124 +618,37 @@ const ChessGame = () => {
     if (reduceMotion() || !king || !atk) { setShowResult(true); return; }
 
     const aV = vOf(atkSq), kV = vOf(k);
-    const path = pathPoints(aV, kV, atk.t);
-    const B = boardPx, C = B / 2, Q = B / 8;
-    const ax = ((aV & 7) + 0.5) * Q, ay = ((aV >> 3) + 0.5) * Q, kx = ((kV & 7) + 0.5) * Q, ky = ((kV >> 3) + 0.5) * Q;
-    const dist = Math.hypot((aV & 7) - (kV & 7), (aV >> 3) - (kV >> 3));
-    // Zoom in, but never so far that attacker and king can't both fit between the cinema bars.
-    const sc = Math.max(1.15, Math.min(2, 5.4 / (dist + 1.7), (B * 0.82) / (Math.abs(ax - kx) + Q * 1.2), (B * 0.6) / (Math.abs(ay - ky) + Q * 1.2)));
-    let tx = -sc * ((ax + kx) / 2 - C), ty = -sc * ((ay + ky) / 2 - C);
-    // Nudge the frame so both actors sit inside the safe area (bars cover the top and bottom 10%).
-    for (let pass = 0; pass < 2; pass++) {
-      for (const [px, py] of [[ax, ay], [kx, ky]]) {
-        const sx = C + sc * (px - C) + tx, sy = C + sc * (py - C) + ty;
-        if (sx < B * 0.1) tx += B * 0.1 - sx; else if (sx > B * 0.9) tx -= sx - B * 0.9;
-        if (sy < B * 0.2) ty += B * 0.2 - sy; else if (sy > B * 0.82) ty -= sy - B * 0.82;
-      }
-    }
-    // A sliver past the board edge is fine: it disappears under the bars.
-    const lim = C * (sc - 1) + B * 0.12;
-    const clamp = (v: number) => Math.max(-lim, Math.min(lim, v));
-    tx = clamp(tx); ty = clamp(ty);
-    const tilt = (aV & 7) <= (kV & 7) ? -2.5 : 2.5;
-    const zoomed = `translate(${tx}px, ${ty}px) scale(${sc}) rotate(${tilt}deg)`;
-    const home = "translate(0px, 0px) scale(1) rotate(0deg)";
-    const fin = FINISHERS[atk.t];
-    const ph = (n: number, extra?: Partial<Cine>) => setCine(c => (c ? { ...c, phase: n, ...extra } : c));
-    const inner = (id: number) => pieceEls.current.get(id)?.firstElementChild as HTMLElement | undefined;
-
-    setCine({
-      phase: 1, winner, atkId: atk.id, atkT: atk.t, atkC: atk.c, kingId: king.id, aV, kV, path,
-      cam: { s: sc, tx, ty }, crown: false, kingGone: false, fallen: null, san: hist[hist.length - 1].san,
-      bolts: atk.t === "q" ? [boltAlong(path, 0.22), boltAlong(path, 0.3)] : [],
-    });
-    // 1. Freeze: colour drains, bars slide in, heartbeat.
-    play("boom"); play("heartbeat", 500); play("heartbeat", 1350);
-    // 2. Camera pushes in; the finisher's name card.
-    later(() => camTo(home, zoomed, 1500), 250);
-    later(() => { ph(2); play("whoosh"); }, 950);
-    // 3. Charge: the attacker powers up along the line of attack.
-    later(() => {
-      ph(3); play("charge");
-      sparksAt(aV, `rgb(${fin.glow})`, 26, 2.5, 1.5);
-      ringAt(aV, `rgba(${fin.glow},0.9)`, Q * 1.4, 1.6);
-      if (atk.t === "r") {
-        // Shockwaves pound down the file/rank towards the king.
-        const n = Math.round(dist);
-        for (let i = 1; i <= n; i++) {
-          const v = Math.round(((aV >> 3) + (((kV >> 3) - (aV >> 3)) * i) / n)) * 8 + Math.round((aV & 7) + (((kV & 7) - (aV & 7)) * i) / n);
-          later(() => { ringAt(v, `rgba(${fin.glow},0.85)`, Q * 1.2, 2.4); dust(v, 0.8); play("move"); }, i * 90);
-        }
-      }
-      if (atk.t === "b") for (let i = 1; i <= Math.round(dist); i++) {
-        const v = Math.round(((aV >> 3) + (((kV >> 3) - (aV >> 3)) * i) / Math.round(dist))) * 8 + Math.round((aV & 7) + (((kV & 7) - (aV & 7)) * i) / Math.round(dist));
-        later(() => sparksAt(v, "#e0f2fe", 10, 1.5, 2), i * 70);
-      }
-      if (atk.t === "n") { dust(aV, 2); later(() => dust(aV, 2), 200); }
-    }, 2050);
-    // 4. Strike: a phantom of the attacker dashes into the king.
-    later(() => { ph(4); play(atk.t === "q" || atk.t === "b" ? "zap" : "whoosh"); }, 2850);
-    // 5. Impact: flash, cracks, slow motion.
-    later(() => {
-      ph(5);
-      play("impact"); play("crack", 140);
-      shake(14);
-      timeScale.current = 0.35;
-      ringAt(kV, "rgba(255,255,255,0.95)", Q * 1.8, 2);
-      ringAt(kV, `rgba(${fin.glow},0.9)`, Q * 3.2, 1.3);
-      sparksAt(kV, `rgb(${fin.glow})`, 40, 6, 1);
-      sparksAt(kV, "#ffffff", 20, 4, 1);
-      inner(king.id)?.animate(
-        [{ transform: "translate(0,0)" }, { transform: "translate(-6%,0) rotate(-4deg)" }, { transform: "translate(6%,0) rotate(4deg)" }, { transform: "translate(-4%,0)" }, { transform: "translate(0,0)" }],
-        { duration: 360, iterations: 2 },
-      );
-    }, 3200);
-    // 6. The crown flies off; the king topples, then shatters.
-    later(() => { ph(5, { crown: true }); play("crown", 1150); play("crown", 1450); play("crown", 1620); }, 3550);
-    later(() => {
-      const dir = (kV & 7) >= (aV & 7) ? 1 : -1;
-      inner(king.id)?.animate(
-        [{ transform: "rotate(0deg)" }, { offset: 0.3, transform: `rotate(${-dir * 12}deg)` }, { offset: 0.8, transform: `rotate(${dir * 98}deg) translateY(10%)` }, { transform: `rotate(${dir * 90}deg) translateY(8%)` }],
-        { duration: 1000, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" },
-      );
-    }, 3700);
-    later(() => {
-      ph(5, { crown: true, kingGone: true });
-      timeScale.current = 0.55;
-      shatter(kV, loser, true); shatter(kV, loser, true);
-      play("thud"); shake(10);
-    }, 4750);
-    // 7. Aftermath: camera pulls back, the losing army falls like dominoes, winners salute.
-    later(() => {
-      timeScale.current = 1;
-      camTo(zoomed, home, 1200);
-      ph(6, { crown: true, kingGone: true, fallen: fallenFor(stateRef.current, loser, kV, false) });
-      play("choir"); play(playerWon ? "win" : "lose", 300);
-      stateRef.current.board.forEach((p, sq) => {
-        if (!p || p.c !== winner) return;
-        const v = vOf(sq);
-        inner(p.id)?.animate(
-          [{ transform: "translateY(0)", filter: "none" }, { offset: 0.4, transform: "translateY(-30%) scale(1.12)", filter: `drop-shadow(0 0 10px rgba(${fin.glow},0.9))` }, { offset: 0.72, transform: "translateY(0) scale(1.06,0.94)" }, { transform: "translateY(0)", filter: "none" }],
-          { duration: 700, delay: 500 + ((v >> 3) + (v & 7)) * 55, easing: "ease-out" },
-        );
-      });
-    }, 5150);
-    later(() => { if (playerWon) setFireworks(f => f + 1); }, 5600);
-    later(() => { ph(7); setShowResult(true); }, 7600);
+    // Freeze: colour drains from the board, only the killer and the king stay lit. Then the film.
+    const cast: FilmCast = { atk: atk.t, atkC: atk.c, kingC: loser, san: hist[hist.length - 1].san, winnerLine: puzzle !== null ? "Finished" : winnerLine(winner), playerWon };
+    lastCast.current = cast;
+    setCine({ phase: 1, winner, atkId: atk.id, atkT: atk.t, kingId: king.id, aV, kV, kingGone: false, fallen: null });
+    play("boom"); play("heartbeat", 420);
+    ringAt(kV, `rgba(${FINISH[atk.t].glow.join(",")},0.9)`, boardPx * 0.4, 1.2);
+    later(() => setFilm({ cast, again: false }), 900);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);
 
-  const skipCine = () => {
-    if (!cine || cine.phase >= 6) return;
-    clearTimers();
-    cameraRef.current?.getAnimations().forEach(a => a.cancel());
-    timeScale.current = 1;
-    parts.current = [];
-    const playerWon = mine(cine.winner);
-    setCine(c => (c ? { ...c, phase: 7, crown: false, kingGone: true, fallen: fallenFor(stateRef.current, other(c.winner), c.kV, true) } : c));
-    setShowResult(true);
-    if (playerWon) setFireworks(f => f + 1);
+  /** Back on the board: the king is gone, his army falls like dominoes and the winners salute. */
+  const filmDone = () => {
+    if (!film) return;
+    setFilm(null);
+    if (film.again || !cine) { setShowResult(true); return; }
+    const loser = other(cine.winner), won = film.cast.playerWon, glow = FINISH[cine.atkT].glow.join(",");
+    setCine({ ...cine, phase: 6, kingGone: true, fallen: fallenFor(stateRef.current, loser, cine.kV, false) });
+    shatter(cine.kV, loser, true); play("thud"); play(won ? "win" : "lose", 350);
+    speak(won ? "lose" : "win", 1, 500);
+    stateRef.current.board.forEach((p, sq) => {
+      if (!p || p.c === loser) return;
+      const v = vOf(sq);
+      (pieceEls.current.get(p.id)?.firstElementChild as HTMLElement | undefined)?.animate(
+        [{ transform: "translateY(0)", filter: "none" }, { offset: 0.4, transform: "translateY(-32%) scale(1.12)", filter: `drop-shadow(0 0 10px rgba(${glow},0.9))` }, { offset: 0.72, transform: "translateY(0) scale(1.06,0.92)" }, { transform: "none", filter: "none" }],
+        { duration: 700, delay: 350 + ((v >> 3) + (v & 7)) * 55, easing: "ease-out" },
+      );
+    });
+    if (won) later(() => setFireworks(f => f + 1), 400);
+    later(() => { setCine(c => (c ? { ...c, phase: 7 } : c)); setShowResult(true); }, 2100);
   };
+  const watchAgain = () => { if (lastCast.current) { ensure(); setShowResult(false); setFilm({ cast: lastCast.current, again: true }); } };
 
   /* ---------- computer opponent ---------- */
   const reqId = useRef(0);
@@ -857,9 +761,8 @@ const ChessGame = () => {
     reqId.current++; hintReq.current++;
     setSelected(null); setPromo(null); setHint(null); setHintBusy(false); setOver(null); setShowResult(false);
     setBanner(null); setBeam(null); setSpot(null); setThinking(false); setAiIntent(null); setGhosts([]);
-    setCine(null); setSouls([]); setResigned(null); setResignArmed(false);
+    setCine(null); setFilm(null); setSpeech(null); setSouls([]); setResigned(null); setResignArmed(false);
     timeScale.current = 1;
-    cameraRef.current?.getAnimations().forEach(a => a.cancel());
   };
 
   /** Starting position that reuses the current pieces' ids, so survivors glide home. */
@@ -885,6 +788,17 @@ const ChessGame = () => {
     return fresh;
   };
 
+  /** "Finish him": white to move, one move kills. */
+  const startPuzzle = (i: number) => {
+    if (mode === "online") net.leave();
+    resetUi(); cancelPieceFx(); setMode("local"); setPuzzle(i); setOrientation("w");
+    const st = parseFEN(FINISHES[i].fen), nh = [{ state: st, move: null, san: "", key: positionKey(st) }];
+    prevLen.current = 1; histRef.current = nh; setHist(nh); setEvalScore(evaluate(st.board)); setAiInfo(null);
+    play("whoosh");
+    if (window.innerWidth < 1024) stageRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+  const nextPuzzle = () => { const from = (puzzle ?? -1) + 1, order = FINISHES.map((_, k) => (from + k) % FINISHES.length); startPuzzle(order.find(k => !solved.includes(k)) ?? order[0]); };
+
   const newGame = (opts?: { player?: Color; mode?: Mode }) => {
     const player = opts?.player ?? playerColor;
     const md = opts?.mode ?? mode;
@@ -892,6 +806,7 @@ const ChessGame = () => {
     cancelPieceFx();
     const fresh = homeBoard();
     if (md === "ai") setOrientation(player);
+    setPuzzle(null);
     prevLen.current = 1;
     const nh = [{ state: fresh, move: null, san: "", key: positionKey(fresh) }];
     histRef.current = nh;
@@ -904,6 +819,7 @@ const ChessGame = () => {
   /** Replace the game with a move list from the network (join, reconnect or rematch). */
   const rebuild = (ucis: string[], fresh: boolean) => {
     resetUi();
+    setPuzzle(null);
     cancelPieceFx();
     const base = fresh ? homeBoard() : histRef.current[0].state;
     const snaps: Snapshot[] = [{ state: base, move: null, san: "", key: positionKey(base) }];
@@ -960,7 +876,7 @@ const ChessGame = () => {
   const onlineSeat = mode === "online" ? net.myColor : null;
   const onlineReady = mode !== "online" || (!!onlineSeat && !!net.seats?.w && !!net.seats?.b);
   const myTurn = mode === "local" || (mode === "ai" ? s.turn === playerColor : s.turn === onlineSeat);
-  const canMove = !outcomeNow && !resigned && !promo && !thinking && aiIntent === null && onlineReady && myTurn;
+  const canMove = !outcomeNow && !resigned && !promo && !thinking && aiIntent === null && onlineReady && myTurn && (puzzle === null || s.turn === "w");
   const shareUrl = net.room ? `${window.location.origin}${import.meta.env.BASE_URL}?chess=${net.room}` : "";
 
   // Seated players see the board from their side.
@@ -1029,14 +945,14 @@ const ChessGame = () => {
     setResigned(net.myColor);
   };
   const changeMode = (m: Mode) => {
-    if (m === mode) return;
+    if (m === mode && puzzle === null) return;
     if (mode === "online") net.leave();
     setMode(m);
     newGame({ mode: m });
   };
 
   const undo = () => {
-    if (hist.length <= 1 || mode === "online") return;
+    if (hist.length <= 1 || mode === "online" || puzzle !== null) return;
     let n = 1;
     const lastMove = hist[hist.length - 1].move;
     if (mode === "ai" && lastMove && lastMove.piece.c !== playerColor && hist.length > 2) n = 2;
@@ -1128,8 +1044,8 @@ const ChessGame = () => {
     }
     if (d.wasSelected) setSelected(null);
   };
-  const skipRef = useRef(skipCine);
-  skipRef.current = skipCine;
+  const skipRef = useRef(filmDone);
+  skipRef.current = filmDone;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (document.body.dataset.palette === "open") return;
@@ -1159,6 +1075,37 @@ const ChessGame = () => {
     return () => { window.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
   }, []);
 
+  /* ---------- living pieces: how each one feels and where it looks ---------- */
+  const moods = useMemo(() => {
+    const out = new Map<number, Mood>();
+    if (pieceSet !== "ink") return out;
+    const b = s.board, checkers = checkSq === null ? [] : attackersOf(b, checkSq, other(s.turn));
+    b.forEach((p, sq) => {
+      if (!p) return;
+      if (checkers.includes(sq) || sq === selected || sq === aiIntent) { out.set(p.id, "angry"); return; }
+      if (p.t === "k") { if (sq === checkSq) out.set(p.id, "scared"); return; }
+      const foes = attackersOf(b, sq, other(p.c));
+      if (foes.length && (!attackersOf(b, sq, p.c).length || Math.min(...foes.map(f => VALUE[b[f]!.t] || 999)) < VALUE[p.t] - 50)) out.set(p.id, "scared");
+    });
+    return out;
+  }, [s, pieceSet, checkSq, selected, aiIntent]);
+  const lookFrom = (sq: number) => {
+    const focus = cine ? null : selected ?? snap.move?.to ?? null, at = focus === sq || focus === null ? findKing(s.board, other(s.board[sq]?.c ?? "w")) : focus;
+    const a = vOf(sq), b = vOf(at), dx = (b & 7) - (a & 7), dy = (b >> 3) - (a >> 3), d = Math.hypot(dx, dy) || 1;
+    return { lx: dx / d, ly: dy / d };
+  };
+  useEffect(() => {
+    if (pieceSet !== "ink" || reduceMotion()) return;
+    // A few short blinks and shivers now and then; nothing runs in between, so phones stay cool.
+    const t = window.setInterval(() => {
+      if (document.hidden || !spinRef.current) return;
+      const all = [...spinRef.current.querySelectorAll<SVGGElement>(".chess-eyes")];
+      for (let i = 0; i < 3 && all.length; i++) all[Math.floor(Math.random() * all.length)].animate([{ transform: "scaleY(1)" }, { transform: "scaleY(0.06)" }, { transform: "scaleY(1)" }], { duration: 170 });
+      spinRef.current.querySelectorAll<HTMLElement>('[data-mood="scared"]').forEach(el => { if (Math.random() < 0.6) el.animate([0, -2.5, 2.5, -2, 2, 0].map(x => ({ transform: `translateX(${x}%)` })), { duration: 380 }); });
+    }, 1500);
+    return () => window.clearInterval(t);
+  }, [pieceSet]);
+
   /* ---------- derived display data ---------- */
   const lastMove = snap.move;
   const capturedBy = useMemo(() => {
@@ -1172,6 +1119,15 @@ const ChessGame = () => {
     return m;
   }, [s]);
   const sans = hist.slice(1).map(h => h.san);
+  // Who was ahead after each move, and the move that changed the most.
+  const story = useMemo(() => {
+    if (hist.length < 5 || puzzle !== null) return null;
+    const ev = hist.map((h, i) => (i === hist.length - 1 && over?.kind === "checkmate" ? (over.winner === "w" ? 3000 : -3000) : evaluate(h.state.board)));
+    const X = (i: number) => (i / (ev.length - 1)) * 196 + 2, Y = (v: number) => 24 - Math.tanh(v / 700) * 21;
+    let at = 1;
+    for (let i = 2; i < ev.length; i++) if (!(hist[i].san.includes("#")) && Math.abs(ev[i] - ev[i - 1]) > Math.abs(ev[at] - ev[at - 1])) at = i;
+    return { line: ev.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" "), x: X(at), y: Y(ev[at]), text: `${Math.ceil(at / 2)}${at % 2 ? "." : "..."} ${hist[at].san}` };
+  }, [hist, over, puzzle]);
   const movesRef = useRef<HTMLDivElement>(null);
   useEffect(() => { movesRef.current?.scrollTo({ top: movesRef.current.scrollHeight, behavior: "smooth" }); }, [sans.length]);
 
@@ -1179,10 +1135,6 @@ const ChessGame = () => {
   const bottom = orientation;
   const top = other(orientation);
 
-  const winnerLine = (w: Color) =>
-    mode === "ai" ? (w === playerColor ? "You win! 👑" : "The computer wins")
-      : mode === "online" && net.myColor ? (w === net.myColor ? "You win! 👑" : "Your opponent wins")
-      : `${w === "w" ? "White" : "Black"} wins`;
   const resultText = (() => {
     if (resigned) return { title: "RESIGNED", sub: `${resigned === "w" ? "White" : "Black"} resigned · ${winnerLine(other(resigned))}` };
     const o = over;
@@ -1193,6 +1145,7 @@ const ChessGame = () => {
   })();
 
   const status = (() => {
+    if (puzzle !== null && !outcomeNow) return s.turn === "w" ? `White to move. Mate in one with the ${{ p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" }[FINISHES[puzzle].t]}` : "Hm...";
     if (resigned) return resultText?.sub ?? "Game over";
     if (outcomeNow) return resultText?.sub ?? "Game over";
     if (mode === "online") {
@@ -1205,8 +1158,8 @@ const ChessGame = () => {
       const who = s.turn === net.myColor ? "Your move" : "Opponent's move";
       return checkSq !== null ? `Check! ${who}` : who;
     }
-    if (thinking) return "Computer is thinking…";
-    const who = mode === "ai" ? (s.turn === playerColor ? "Your move" : "Computer's move") : `${s.turn === "w" ? "White" : "Black"} to move`;
+    if (thinking) return `${rival.name} is thinking…`;
+    const who = mode === "ai" ? (s.turn === playerColor ? "Your move" : `${rival.name} to move`) : `${s.turn === "w" ? "White" : "Black"} to move`;
     return checkSq !== null ? `Check! ${who}` : who;
   })();
 
@@ -1215,7 +1168,7 @@ const ChessGame = () => {
     const online = mode === "online" && !!net.room;
     const seatTaken = online && !!net.seats?.[side];
     const isMe = online && net.myColor === side;
-    const name = mode === "ai" ? (isAi ? "Computer" : "You")
+    const name = mode === "ai" ? (isAi ? rival.name : "You")
       : online ? (isMe ? "You" : net.myColor ? (seatTaken ? "Opponent" : "Waiting for friend…") : side === "w" ? "White" : "Black")
       : side === "w" ? "White" : "Black";
     const tag = mode === "ai" ? (isAi ? LEVEL_LABEL[level] : side === "w" ? "White" : "Black") : online ? (side === "w" ? "White" : "Black") : "";
@@ -1223,10 +1176,10 @@ const ChessGame = () => {
     const active = !outcomeNow && !resigned && s.turn === side;
     const diff = Math.round((material[side] - material[other(side)]) / 100);
     return (
-      <div className={`flex items-center gap-3 px-3 py-2 rounded-xl border transition-all duration-500 ${active ? "border-amber-300/50 bg-amber-300/[0.07] shadow-[0_0_24px_rgba(245,200,107,0.15)]" : "border-white/10 bg-white/[0.03]"}`}>
+      <div className={`relative flex items-center gap-3 px-3 py-2 rounded-xl border transition-all duration-500 ${active ? "border-pink-300/50 bg-pink-300/[0.07] shadow-[0_0_24px_rgba(255,95,176,0.15)]" : "border-white/10 bg-white/[0.03]"}`}>
         <div className="relative w-9 h-9 shrink-0 rounded-lg flex items-center justify-center" style={{ background: side === "w" ? "linear-gradient(135deg,#fff,#cbbd9f)" : "linear-gradient(135deg,#4a4550,#0d0c10)" }}>
-          {isAi ? <Bot size={18} className={side === "w" ? "text-stone-800" : "text-amber-200"} /> : <PieceSvg t="k" c={side} className="w-7 h-7" />}
-          {active && <span className="absolute -inset-1 rounded-xl border border-amber-300/60" style={{ animation: "chessTurnRing 1.6s ease-out infinite" }} />}
+          {isAi ? <CreatureArt id={rival.id} still={!active} ms={80} className="absolute -inset-2" /> : <PieceSvg t="k" c={side} className="w-7 h-7" />}
+          {active && <span className="absolute -inset-1 rounded-xl border border-pink-300/60" style={{ animation: "chessTurnRing 1.6s ease-out infinite" }} />}
         </div>
         <div className="min-w-0">
           <p className="text-sm font-bold leading-tight">
@@ -1245,10 +1198,13 @@ const ChessGame = () => {
             {diff > 0 && <span className="pl-2.5 text-[10px] font-bold text-emerald-300">+{diff}</span>}
           </div>
         </div>
+        {isAi && speech && (
+          <p key={speech.key} className="absolute right-2 top-1/2 z-[70] max-w-[62%] rounded-lg border-2 border-[#05040f] bg-white px-2.5 py-1.5 text-xs font-bold leading-snug text-[#17133f]" style={{ boxShadow: "3px 3px 0 #8f7bff", animation: "chessTalk 3.4s ease-out both" }} aria-live="polite">{speech.text}</p>
+        )}
         <div className="ml-auto text-[11px]">
           {active && isAi && thinking ? (
             <span className="flex items-center gap-1 text-cyan-300">thinking<span className="chess-dots"><i /><i /><i /></span></span>
-          ) : active ? <span className="text-amber-200/80">to move</span> : null}
+          ) : active ? <span className="text-pink-200/80">to move</span> : null}
         </div>
       </div>
     );
@@ -1260,21 +1216,12 @@ const ChessGame = () => {
     <PieceSetContext.Provider value={pieceSet}>
     <section className="relative min-h-screen pt-36 md:pt-24 pb-14 overflow-hidden text-white page-transition">
       <ChessDefs />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#2a1d0c_0%,#0b0907_55%,#050404_100%)]" />
-      {/* Ambient giant pieces drifting in the background (tablet and up; phones skip the extra work) */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none hidden md:block" aria-hidden="true">
-        {([["k", "8%", "18%", 0], ["q", "80%", "12%", 3], ["n", "86%", "62%", 6], ["r", "4%", "70%", 9]] as [PieceType, string, string, number][]).map(([t, l, tp, d]) => (
-          <PieceSvg key={t} t={t} c="w" className="absolute w-48 h-48 opacity-[0.045]" style={{ left: l, top: tp, animation: `chessFloat 14s ease-in-out ${-d}s infinite` }} />
-        ))}
-      </div>
+      <ArcadeBackdrop />
 
       <div className="relative z-10 mx-auto max-w-6xl px-3 md:px-6">
         <header className="text-center mb-5 fade-in-up">
-          <h2 className="font-display text-3xl md:text-4xl font-extrabold tracking-tight">
-            <span className="text-white">Chess</span>
-            <span className="ml-2 bg-gradient-to-r from-amber-200 via-amber-400 to-orange-400 bg-clip-text text-transparent">Arena</span>
-          </h2>
-          <p className="text-white/40 text-xs mt-1">Click or drag to move · Esc to deselect · every capture shatters</p>
+          <h2 className="arcade-title-sm">Chess <b>Arena</b></h2>
+          <p className="mt-1 text-xs text-white/60">Click or drag to move. The pieces are watching.</p>
         </header>
 
         <div className="flex flex-col lg:flex-row gap-6 items-center lg:items-start justify-center">
@@ -1293,7 +1240,7 @@ const ChessGame = () => {
                       transition: "height 0.8s cubic-bezier(.16,1,.3,1)",
                     }}
                   />
-                  <div className="absolute left-0 right-0 top-1/2 h-px bg-amber-400/50" />
+                  <div className="absolute left-0 right-0 top-1/2 h-px bg-pink-400/50" />
                 </div>
               )}
 
@@ -1306,7 +1253,7 @@ const ChessGame = () => {
                       style={{
                         width: boardPx,
                         height: boardPx,
-                        boxShadow: "0 0 0 3px #2a1f17, 0 0 0 5px rgba(245,200,107,0.55), 0 0 0 11px #17110c, 0 30px 80px rgba(0,0,0,0.65)",
+                        boxShadow: BOARDS[boardId].frame,
                       }}
                       onPointerDown={onPointerDown}
                       onPointerMove={onPointerMove}
@@ -1315,8 +1262,7 @@ const ChessGame = () => {
                       role="grid"
                       aria-label="Chess board"
                     >
-                      {/* Camera: everything on the board plane; zooms in for the checkmate scene */}
-                      <div ref={cameraRef} className="absolute inset-0" style={{ transformOrigin: "50% 50%" }}>
+                      <div className="absolute inset-0">
                       {/* Squares */}
                       <div className="absolute inset-0 grid grid-cols-8 grid-rows-8 rounded-md overflow-hidden" style={{ filter: cine && cine.phase < 6 ? "grayscale(0.75) brightness(0.6)" : "none", transition: "filter .8s ease" }}>
                         {Array.from({ length: 64 }, (_, d) => {
@@ -1333,13 +1279,13 @@ const ChessGame = () => {
                               data-sq={sq}
                               className={`chess-sq relative ${tgt ? "chess-target cursor-pointer" : ""}`}
                               style={{
-                                background: light ? "#e3d3b5" : "#8a6a4e",
+                                background: light ? BOARDS[boardId].light : BOARDS[boardId].dark,
                                 animation: intro ? `chessSqIn .55s cubic-bezier(.2,.8,.3,1) ${((d >> 3) + (d & 7)) * 32}ms both` : undefined,
                               }}
                               role="gridcell"
                               aria-label={`${"abcdefgh"[c]}${8 - r}`}
                             >
-                              {isLast && <div className="absolute inset-0 bg-amber-300/30 pointer-events-none" style={{ animation: "chessFadeIn .4s ease-out both" }} />}
+                              {isLast && <div className="absolute inset-0 bg-pink-300/30 pointer-events-none" style={{ animation: "chessFadeIn .4s ease-out both" }} />}
                               {isHint && <div className="absolute inset-0 bg-emerald-400/30 pointer-events-none" />}
                               {selected === sq && <div className="absolute inset-0 pointer-events-none" style={{ background: "rgba(255,214,102,0.5)", boxShadow: "inset 0 0 0 3px rgba(255,240,190,0.8)" }} />}
                               {selected === sq && <div className="absolute inset-[6%] rounded-full pointer-events-none chess-sel-ring" />}
@@ -1351,8 +1297,8 @@ const ChessGame = () => {
                               {tgt && tgt.captured && (
                                 <div className="absolute inset-0 pointer-events-none chess-capture-ring" style={{ animation: `chessDotIn .3s cubic-bezier(.34,1.56,.64,1) ${dist * 30}ms both, chessRingPulse 1.4s ease-in-out infinite` }} />
                               )}
-                              {(d & 7) === 0 && <span className="absolute top-0.5 left-1 text-[10px] font-bold pointer-events-none" style={{ color: light ? "#8a6a4e" : "#e3d3b5" }}>{8 - r}</span>}
-                              {d >> 3 === 7 && <span className="absolute bottom-0 right-1 text-[10px] font-bold pointer-events-none" style={{ color: light ? "#8a6a4e" : "#e3d3b5" }}>{"abcdefgh"[c]}</span>}
+                              {(d & 7) === 0 && <span className="absolute top-0.5 left-1 text-[10px] font-bold pointer-events-none" style={{ color: light ? BOARDS[boardId].dark : BOARDS[boardId].light }}>{8 - r}</span>}
+                              {d >> 3 === 7 && <span className="absolute bottom-0 right-1 text-[10px] font-bold pointer-events-none" style={{ color: light ? BOARDS[boardId].dark : BOARDS[boardId].light }}>{"abcdefgh"[c]}</span>}
                             </div>
                           );
                         })}
@@ -1363,9 +1309,15 @@ const ChessGame = () => {
                       {/* Captured pieces waiting to shatter */}
                       {ghosts.map(g => (
                         <div key={g.key} className="absolute left-0 top-0 w-[12.5%] h-[12.5%] pointer-events-none z-[5]" style={{ transform: `translate(${(g.v & 7) * 100}%, ${(g.v >> 3) * 100}%)` }}>
-                          <div className="w-full h-full" style={{ animation: g.fade ? "chessFadeOut .6s ease-in both" : `chessShatter .45s ease-in ${g.delay}ms both` }}>
-                            <PieceSvg t={g.piece.t} c={g.piece.c} className="w-full h-full chess-piece-svg" />
-                          </div>
+                          {g.kill === "q" || g.kill === "k" ? ["A", "B"].map(half => (
+                            <div key={half} className="absolute inset-0" style={{ clipPath: half === "A" ? "polygon(0 0, 100% 0, 100% 30%, 0 72%)" : "polygon(0 72%, 100% 30%, 100% 100%, 0 100%)", animation: `chessSlice${half} .75s cubic-bezier(.3,0,.8,.6) ${g.delay}ms both` }}>
+                              <PieceSvg t={g.piece.t} c={g.piece.c} mood="scared" className="w-full h-full" />
+                            </div>
+                          )) : (
+                            <div className="w-full h-full" style={{ transformOrigin: g.kill === "n" ? "50% 50%" : "50% 90%", ["--dir" as string]: (g.v & 7) < 4 ? 1 : -1, animation: g.fade ? "chessFadeOut .6s ease-in both" : `${{ p: "chessTrip", n: "chessKick", b: "chessBurn", r: "chessCrush" }[(g.kill ?? "p") as "p"]} .75s ease-in ${g.delay}ms both` }}>
+                              <PieceSvg t={g.piece.t} c={g.piece.c} mood="scared" className="w-full h-full chess-piece-svg" />
+                            </div>
+                          )}
                         </div>
                       ))}
 
@@ -1400,17 +1352,10 @@ const ChessGame = () => {
                                   }}
                                 >
                                   <div
-                                    className={`relative w-full h-full ${lifted && dragSq !== sq ? "chess-lift" : ""} ${aiIntent === sq ? "chess-intent-piece" : ""} ${cine && p.id === cine.atkId && cine.phase >= 3 && cine.phase <= 5 ? "chess-aura" : ""}`}
-                                    style={cine && p.id === cine.atkId ? ({ ["--g" as string]: FINISHERS[cine.atkT].glow } as React.CSSProperties) : undefined}
+                                    data-mood={moods.get(p.id)}
+                                    className={`relative w-full h-full ${lifted && dragSq !== sq ? "chess-lift" : ""} ${aiIntent === sq ? "chess-intent-piece" : ""}`}
                                   >
-                                    <PieceSvg t={p.t} c={p.c} className="w-full h-full chess-piece-svg" />
-                                    {cine && p.id === cine.kingId && cine.phase === 5 && !cine.kingGone && (
-                                      <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full" style={{ filter: "drop-shadow(0 0 3px rgba(255,255,255,0.95)) drop-shadow(0 0 6px rgba(255,80,80,0.8))" }} aria-hidden="true">
-                                        {CRACKS.map((d, i) => (
-                                          <path key={i} d={d} fill="none" stroke="#fff" strokeWidth={i ? 2.2 : 3.2} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1" strokeDashoffset="1" style={{ animation: `chessCrack .28s ease-out ${0.05 + i * 0.09}s forwards` }} />
-                                        ))}
-                                      </svg>
-                                    )}
+                                    <PieceSvg t={p.t} c={p.c} className="w-full h-full chess-piece-svg" mood={cine && p.c !== cine.winner ? "scared" : moods.get(p.id)} {...(pieceSet === "ink" ? lookFrom(sq) : {})} />
                                   </div>
                                 </div>
                               );
@@ -1437,6 +1382,14 @@ const ChessGame = () => {
                           </svg>
                         );
                       })()}
+
+                      {/* Capture shouts */}
+                      {ghosts.filter(g => g.kill).map(g => (
+                        <span key={`w-${g.key}`} className="absolute z-[32] pointer-events-none whitespace-nowrap font-black italic" lang="ja" style={{
+                          left: `${Math.max(12, Math.min(88, ((g.v & 7) + 0.5) * 12.5))}%`, top: `${Math.max(5, (g.v >> 3) * 12.5 - 2)}%`, fontSize: q * 0.62, color: "#fff", WebkitTextStroke: `${Math.max(4, q * 0.13)}px #05040f`, paintOrder: "stroke fill",
+                          textShadow: `${q * 0.05}px ${q * 0.05}px 0 rgb(${FINISH[g.kill!].glow.join(",")})`, animation: `chessShout .85s ease-out ${g.delay}ms both`,
+                        }}>{KILL_WORD[g.kill!]}</span>
+                      ))}
 
                       {/* Particles */}
                       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none z-30" style={{ width: boardPx, height: boardPx }} />
@@ -1498,109 +1451,8 @@ const ChessGame = () => {
                         return <div className="absolute inset-0 pointer-events-none z-[24]" style={{ background: "rgba(0,0,0,0.5)", maskImage: m, WebkitMaskImage: m, maskComposite: "intersect", WebkitMaskComposite: "source-in", animation: "chessFadeIn .8s both" }} />;
                       })()}
 
-                      {/* Checkmate scene: the line of attack charges up (lightning for the queen, a lance for the bishop) */}
-                      {cine && cine.phase >= 3 && cine.phase <= 5 && (() => {
-                        const fin = FINISHERS[cine.atkT];
-                        const len = pathLen(cine.path);
-                        return (
-                          <svg viewBox="0 0 8 8" className="absolute inset-0 w-full h-full pointer-events-none z-[28]" aria-hidden="true"
-                            style={{ filter: `drop-shadow(0 0 6px rgba(${fin.glow},0.95))`, animation: cine.phase === 5 ? "chessFadeOutQuick .7s ease-out .25s both" : undefined }}>
-                            {cine.atkT === "b" && <polyline points={ptsAttr(cine.path)} fill="none" stroke={`rgba(${fin.glow},0.35)`} strokeWidth="0.6" strokeLinecap="round" style={{ animation: "chessBeamPulse .22s ease-in-out infinite alternate" }} />}
-                            <polyline points={ptsAttr(cine.path)} fill="none" stroke={`rgba(${fin.glow},0.95)`} strokeWidth={cine.atkT === "b" ? 0.16 : 0.08} strokeLinecap="round" strokeLinejoin="round"
-                              strokeDasharray={len} style={{ ["--len" as string]: len, animation: "chessDrawLen .55s ease-out both" } as React.CSSProperties} />
-                            {cine.bolts.map((b, i) => (
-                              <polyline key={i} points={b} fill="none" stroke={i ? "#ffffff" : "#fef08a"} strokeWidth={i ? 0.035 : 0.065} strokeLinejoin="bevel" style={{ animation: `chessBolt .14s steps(2) ${i * 0.07}s infinite` }} />
-                            ))}
-                          </svg>
-                        );
-                      })()}
-
-                      {/* Checkmate scene: a phantom of the attacker strikes the king, with afterimages */}
-                      {cine && cine.phase === 4 && (() => {
-                        const fin = FINISHERS[cine.atkT];
-                        const pts = cine.path, p0 = pts[0], pl = pts[pts.length - 1];
-                        const pm = pts.length === 3 ? pts[1] : { x: (p0.x + pl.x) / 2, y: (p0.y + pl.y) / 2 };
-                        const prev = pts.length === 3 ? pts[1] : p0;
-                        const dl = Math.hypot(pl.x - prev.x, pl.y - prev.y) || 1;
-                        const end = { x: pl.x - ((pl.x - prev.x) / dl) * 0.3, y: pl.y - ((pl.y - prev.y) / dl) * 0.3 };
-                        const pc = (v: number) => `${(v - 0.5) * 100}%`;
-                        const vars = { "--x0": pc(p0.x), "--y0": pc(p0.y), "--xm": pc(pm.x), "--ym": pc(pm.y), "--x1": pc(end.x), "--y1": pc(end.y), "--lift": cine.atkT === "n" ? "-70%" : "-14%" };
-                        return [3, 2, 1, 0].map(i => (
-                          <div key={i} className="absolute left-0 top-0 w-[12.5%] h-[12.5%] pointer-events-none z-[34]"
-                            style={{ ...vars, ["--o" as string]: 1 - i * 0.24, animation: `chessPhantom .36s cubic-bezier(.55,0,.85,.4) ${i * 40}ms both`, filter: `brightness(${1.7 - i * 0.15}) drop-shadow(0 0 ${9 - i * 2}px rgba(${fin.glow},0.95))` } as React.CSSProperties}>
-                            <PieceSvg t={cine.atkT} c={cine.atkC} className="w-full h-full" />
-                          </div>
-                        ));
-                      })()}
-
-                      {/* Checkmate scene: the crown flies off and clatters across the board */}
-                      {cine?.crown && (() => {
-                        const kc = cine.kV & 7;
-                        const dir = kc >= 6 ? -1 : kc <= 1 ? 1 : kc >= (cine.aV & 7) ? 1 : -1;
-                        return (
-                          <div className="absolute left-0 top-0 w-[12.5%] h-[12.5%] pointer-events-none z-[31]" style={{ transform: `translate(${(cine.kV & 7) * 100}%, ${(cine.kV >> 3) * 100}%)` }}>
-                            <div className="absolute" style={{ left: "22%", top: "2%", width: "56%", height: "56%", ["--dir" as string]: dir, animation: "chessCrownFly 1.7s cubic-bezier(.3,.1,.3,1) forwards", filter: "drop-shadow(0 4px 4px rgba(0,0,0,0.6))" } as React.CSSProperties}>
-                              <CrownSvg />
-                            </div>
-                          </div>
-                        );
-                      })()}
                       </div>
-                      {/* end camera */}
-
-                      {/* Checkmate scene overlays (not zoomed): cinema bars, speed lines, title card, flash */}
-                      {cine && (() => {
-                        const fin = FINISHERS[cine.atkT];
-                        const Q = boardPx / 8, C = boardPx / 2;
-                        const ksx = C + cine.cam.s * (((cine.kV & 7) + 0.5) * Q - C) + cine.cam.tx;
-                        const ksy = C + cine.cam.s * (((cine.kV >> 3) + 0.5) * Q - C) + cine.cam.ty;
-                        const barAnim = cine.phase < 6 ? "chessBarIn .7s cubic-bezier(.7,0,.3,1) both" : "chessBarOut .7s cubic-bezier(.7,0,.3,1) both";
-                        const winnerName = mode === "ai" ? (cine.winner === playerColor ? "You win" : "The computer wins") : `${cine.winner === "w" ? "White" : "Black"} wins`;
-                        return (
-                          <>
-                            {(cine.phase === 3 || cine.phase === 4) && (
-                              <div className="absolute pointer-events-none z-[43]" style={{
-                                left: ksx, top: ksy, width: boardPx * 2.4, height: boardPx * 2.4,
-                                background: `repeating-conic-gradient(from 0deg, rgba(${fin.glow},0.16) 0deg 1.1deg, transparent 1.1deg 6.5deg)`,
-                                maskImage: "radial-gradient(circle, transparent 0 10%, #000 34%)", WebkitMaskImage: "radial-gradient(circle, transparent 0 10%, #000 34%)",
-                                animation: "chessSpeed .24s steps(3) infinite",
-                              }} />
-                            )}
-                            <div className="absolute left-0 right-0 top-0 z-[44] bg-black pointer-events-none" style={{ height: "10%", transformOrigin: "top", animation: barAnim }} />
-                            <div className="absolute left-0 right-0 bottom-0 z-[44] bg-black pointer-events-none flex items-center justify-center" style={{ height: "10%", transformOrigin: "bottom", animation: barAnim }}>
-                              <span className="text-white/70 tracking-[0.25em] uppercase font-semibold" style={{ fontSize: Math.max(9, boardPx * 0.022), animation: "chessFadeIn .6s ease-out .8s both" }}>
-                                {cine.atkC === "w" ? "White" : "Black"} {PIECE_NAME[cine.atkT]} · {cine.san}
-                              </span>
-                            </div>
-                            {cine.phase >= 2 && cine.phase <= 5 && (
-                              <div className="absolute left-0 right-0 z-[46] pointer-events-none flex flex-col items-start" style={{ top: "13%", padding: "0 6%", animation: cine.phase >= 4 ? "chessCardOut .45s cubic-bezier(.7,0,.8,.4) both" : "chessCardIn .6s cubic-bezier(.16,1,.3,1) both" }}>
-                                <span className="font-bold uppercase" style={{ fontSize: Math.max(9, boardPx * 0.02), letterSpacing: "0.5em", color: `rgb(${fin.glow})` }}>Finisher</span>
-                                <span className="font-display font-black italic leading-none" style={{ fontSize: boardPx * 0.085, color: "#fff", textShadow: `0 0 18px rgba(${fin.glow},0.9), 3px 3px 0 rgba(0,0,0,0.6)` }}>{fin.name}</span>
-                                <span className="mt-1 text-white/80" style={{ fontSize: Math.max(11, boardPx * 0.026), textShadow: "0 2px 6px rgba(0,0,0,0.8)" }}>{fin.tagline}</span>
-                                <span className="mt-2 h-[2px] w-3/5" style={{ background: `linear-gradient(90deg, rgb(${fin.glow}), transparent)`, transformOrigin: "left", animation: "chessUnderline .7s ease-out .2s both" }} />
-                              </div>
-                            )}
-                            {cine.phase === 5 && <div className="absolute inset-0 z-[47] pointer-events-none bg-white" style={{ animation: "chessFlash .6s ease-out both" }} />}
-                            {cine.phase === 6 && (
-                              <div className="absolute inset-0 z-[46] flex flex-col items-center justify-center pointer-events-none">
-                                <p className="font-display font-black" style={{ fontSize: boardPx * 0.105, letterSpacing: "0.1em" }}>
-                                  {"CHECKMATE".split("").map((ch, i) => (
-                                    <span key={i} className="inline-block bg-gradient-to-b from-amber-100 to-amber-400 bg-clip-text text-transparent" style={{ animation: `chessLetterSlam .5s cubic-bezier(.2,1.5,.4,1) ${i * 0.06}s both`, filter: "drop-shadow(0 4px 0 rgba(0,0,0,0.6))" }}>{ch}</span>
-                                  ))}
-                                </p>
-                                <p className="text-white font-semibold" style={{ fontSize: Math.max(12, boardPx * 0.032), textShadow: "0 2px 8px rgba(0,0,0,0.9)", animation: "chessFadeIn .6s ease-out .7s both" }}>{winnerName} · {fin.name}</p>
-                              </div>
-                            )}
-                            {cine.phase < 6 && (
-                              <button type="button" onPointerDown={e => e.stopPropagation()} onClick={skipCine}
-                                className="absolute top-1.5 right-2 z-[48] px-2.5 py-1 rounded-md text-[11px] font-semibold text-white/70 hover:text-white bg-white/10 hover:bg-white/20 transition-colors"
-                                style={{ animation: "chessFadeIn .4s ease-out 1s both" }}>
-                                Skip ›
-                              </button>
-                            )}
-                          </>
-                        );
-                      })()}
+                      {/* end board plane */}
 
                       {/* CHECK banner */}
                       {banner !== null && (
@@ -1629,7 +1481,7 @@ const ChessGame = () => {
                                 style={{
                                   left: `${(v & 7) * 12.5}%`, top: `${row * 12.5}%`, width: "12.5%", height: "12.5%",
                                   background: "radial-gradient(circle, rgba(255,226,140,0.45), rgba(40,30,20,0.9) 70%)",
-                                  boxShadow: "0 0 0 2px rgba(245,200,107,0.7), 0 0 24px rgba(245,200,107,0.5)",
+                                  boxShadow: "0 0 0 2px rgba(255,95,176,0.7), 0 0 24px rgba(255,95,176,0.5)",
                                   animation: `chessPromoIn .4s cubic-bezier(.34,1.56,.64,1) ${i * 70}ms both`,
                                 }}
                               >
@@ -1644,16 +1496,16 @@ const ChessGame = () => {
                       {mode === "online" && net.room && (!net.seats || !net.seats.w || !net.seats.b) && (
                         <div className="absolute inset-0 z-[55] flex flex-col items-center justify-center rounded-md bg-black/55 backdrop-blur-[2px] text-center px-6" onPointerDown={e => e.stopPropagation()} style={{ animation: "chessFadeIn .5s both" }}>
                           <div className="relative mb-4" style={{ width: boardPx * 0.34, height: boardPx * 0.34 }}>
-                            {[0, 1, 2].map(i => <span key={i} className="absolute inset-0 rounded-full border border-amber-300/60" style={{ animation: `chessRadar 2.4s ease-out ${i * 0.8}s infinite` }} />)}
-                            <span className="absolute inset-0 rounded-full" style={{ background: "conic-gradient(from 0deg, rgba(245,200,107,0.45), transparent 25%)", animation: "chessSweep 2s linear infinite", maskImage: "radial-gradient(circle, #000 68%, transparent 70%)", WebkitMaskImage: "radial-gradient(circle, #000 68%, transparent 70%)" }} />
-                            <span className="absolute inset-[34%] rounded-full bg-amber-300/15 flex items-center justify-center"><Globe size={boardPx * 0.06} className="text-amber-200" /></span>
+                            {[0, 1, 2].map(i => <span key={i} className="absolute inset-0 rounded-full border border-pink-300/60" style={{ animation: `chessRadar 2.4s ease-out ${i * 0.8}s infinite` }} />)}
+                            <span className="absolute inset-0 rounded-full" style={{ background: "conic-gradient(from 0deg, rgba(255,95,176,0.45), transparent 25%)", animation: "chessSweep 2s linear infinite", maskImage: "radial-gradient(circle, #000 68%, transparent 70%)", WebkitMaskImage: "radial-gradient(circle, #000 68%, transparent 70%)" }} />
+                            <span className="absolute inset-[34%] rounded-full bg-pink-300/15 flex items-center justify-center"><Globe size={boardPx * 0.06} className="text-pink-200" /></span>
                           </div>
                           <p className="font-display font-bold text-lg">{!net.seats ? "Joining the game…" : net.myColor ? "Waiting for your friend…" : "Waiting for players…"}</p>
                           {net.seats && net.myColor && (
                             <>
                               <p className="text-white/55 text-xs mt-1 mb-3">Send them the link. They'll drop straight into this board.</p>
                               <div className="flex gap-2">
-                                <button type="button" onClick={copyLink} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-stone-900 bg-gradient-to-r from-amber-200 to-amber-400 hover:scale-105 active:scale-95 transition-transform">
+                                <button type="button" onClick={copyLink} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-pink-500 to-pink-500 hover:scale-105 active:scale-95 transition-transform">
                                   {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? "Copied!" : "Copy link"}
                                 </button>
                                 <button type="button" onClick={shareLink} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs text-white/80 border border-white/20 hover:text-white"><Share2 size={13} /> Share</button>
@@ -1682,17 +1534,20 @@ const ChessGame = () => {
                       {/* Result */}
                       {showResult && resultText && (
                         <div className="absolute inset-0 z-[60] flex items-center justify-center rounded-md bg-black/45 backdrop-blur-[2px]" onPointerDown={e => e.stopPropagation()} style={{ animation: "chessFadeIn .5s both" }}>
-                          <div className="text-center px-6 py-6 rounded-2xl border border-amber-300/30 bg-[rgba(18,14,10,0.85)] shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_40px_rgba(245,200,107,0.15)]" style={{ animation: "chessCard .6s cubic-bezier(.34,1.56,.64,1) both" }}>
+                          <div className="text-center px-6 py-6 rounded-2xl border border-pink-300/30 bg-[rgba(13,10,44,0.95)] shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_40px_rgba(255,95,176,0.15)]" style={{ animation: "chessCard .6s cubic-bezier(.34,1.56,.64,1) both" }}>
                             <Crown className="mx-auto text-amber-300 mb-2" size={34} style={{ animation: "chessCrown 1s cubic-bezier(.34,1.56,.64,1) .2s both" }} />
                             <p className="font-display font-black tracking-[0.14em] text-2xl md:text-3xl">
                               {resultText.title.split("").map((ch, i) => (
-                                <span key={i} className="inline-block bg-gradient-to-b from-amber-100 to-amber-400 bg-clip-text text-transparent" style={{ animation: `chessLetter .5s cubic-bezier(.34,1.56,.64,1) ${0.25 + i * 0.05}s both` }}>{ch}</span>
+                                <span key={i} className="inline-block bg-gradient-to-b from-white to-pink-300 bg-clip-text text-transparent" style={{ animation: `chessLetter .5s cubic-bezier(.34,1.56,.64,1) ${0.25 + i * 0.05}s both` }}>{ch}</span>
                               ))}
                             </p>
                             <p className="text-white/80 text-sm mt-2">{resultText.sub}</p>
-                            <p className="text-white/35 text-[11px] mt-1">{Math.ceil(sans.length / 2)} moves</p>
+                            <p className="text-white/35 text-[11px] mt-1">{Math.ceil(sans.length / 2)} {sans.length > 2 ? "moves" : "move"}</p>
+                            {over?.kind === "checkmate" && lastCast.current && (
+                              <button type="button" onClick={watchAgain} className="arcade-go mt-4">Watch the finisher again</button>
+                            )}
                             <div className="flex gap-2 justify-center mt-4">
-                              <button type="button" onClick={() => newGame()} className="px-4 py-2 rounded-lg text-sm font-semibold text-stone-900 bg-gradient-to-r from-amber-200 to-amber-400 hover:scale-105 active:scale-95 transition-transform">Play again</button>
+                              <button type="button" onClick={() => (puzzle !== null ? nextPuzzle() : newGame())} className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-pink-500 to-pink-500 hover:scale-105 active:scale-95 transition-transform">{puzzle !== null ? "Next one" : "Play again"}</button>
                               <button type="button" onClick={() => setShowResult(false)} className="px-4 py-2 rounded-lg text-sm text-white/70 border border-white/15 hover:text-white">View board</button>
                             </div>
                           </div>
@@ -1710,19 +1565,36 @@ const ChessGame = () => {
           <aside className="w-full max-w-[420px] lg:w-72 flex flex-col gap-3 fade-in-up delay-200" style={{ opacity: 0 }}>
             <div className="rounded-xl px-4 py-3 border border-white/10 bg-white/[0.03]" aria-live="polite">
               <p key={status} className="text-sm font-semibold" style={{ animation: "chessFadeIn .3s both", color: checkSq !== null && !outcomeNow ? "#fb7185" : undefined }}>{status}</p>
-              {aiInfo && mode === "ai" && <p className="text-[10px] text-white/35 mt-0.5">Computer looked {aiInfo.depth} moves ahead · {aiInfo.nodes.toLocaleString()} positions</p>}
+              {aiInfo && mode === "ai" && <p className="text-[10px] text-white/35 mt-0.5">{rival.name} looked {aiInfo.depth} moves ahead · {aiInfo.nodes.toLocaleString()} positions</p>}
             </div>
 
-            <Seg<Mode> value={mode} onChange={changeMode} options={[{ v: "ai", label: "Computer", icon: Bot }, { v: "local", label: "2 Players", icon: Users }, { v: "online", label: "Online", icon: Globe }]} />
+            <Seg<Mode> value={mode} onChange={changeMode} options={[{ v: "ai", label: "Computer", icon: Bot }, { v: "local", label: "Friend", icon: Users }, { v: "online", label: "Online", icon: Globe }]} />
+            <div className="rounded-xl border-2 border-[#05040f] bg-[#17133f] p-3">
+              <p className="flex items-baseline justify-between text-sm font-extrabold italic">Finish him <span className="text-[11px] font-semibold not-italic tabular-nums text-white/55">{solved.length} of {FINISHES.length}</span></p>
+              <p className="mb-2 mt-0.5 text-[11px] text-white/60">One move ends it. Every piece kills in its own way.</p>
+              <div className="grid grid-cols-5 gap-1.5">
+                {(["q", "r", "b", "n", "p"] as PieceType[]).map(t => {
+                  const list = FINISHES.map((f, i) => (f.t === t ? i : -1)).filter(i => i >= 0), n = list.filter(i => solved.includes(i)).length, on = puzzle !== null && FINISHES[puzzle].t === t;
+                  return (
+                    <button key={t} type="button" title={FINISH[t].name} aria-label={`${FINISH[t].name}, ${n} of ${list.length} done`} aria-pressed={on}
+                      onClick={() => { ensure(); startPuzzle(list.find(i => !solved.includes(i) && i !== puzzle) ?? list[(list.indexOf(puzzle ?? -1) + 1) % list.length]); }}
+                      className="flex flex-col items-center rounded-lg border-2 border-[#05040f] pb-1 pt-1.5 transition-transform hover:-translate-y-0.5" style={{ background: on ? `rgb(${FINISH[t].glow.join(",")})` : `rgba(${FINISH[t].glow.join(",")},0.2)` }}>
+                      <PieceSvg set="ink" t={t} c="w" mood="angry" className="h-9 w-9" />
+                      <span className="mt-1 flex gap-0.5">{list.map(i => <i key={i} className="h-1.5 w-1.5 rounded-full border border-[#05040f]" style={{ background: solved.includes(i) ? "#7cf0ff" : "rgba(255,255,255,.2)" }} />)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             {mode === "online" && !net.room && (
-              <div className="rounded-xl border border-amber-300/25 bg-amber-300/[0.05] p-3 flex flex-col gap-2.5" style={{ animation: "chessFadeIn .4s both" }}>
-                <p className="text-sm font-semibold flex items-center gap-2"><Swords size={15} className="text-amber-300" /> Play a friend online</p>
+              <div className="rounded-xl border border-pink-300/25 bg-pink-300/[0.05] p-3 flex flex-col gap-2.5" style={{ animation: "chessFadeIn .4s both" }}>
+                <p className="text-sm font-semibold flex items-center gap-2"><Swords size={15} className="text-pink-300" /> Play a friend online</p>
                 <Seg<Color | "random"> value={lobbyColor} onChange={setLobbyColor} options={[{ v: "w", label: "White" }, { v: "b", label: "Black" }, { v: "random", label: "Random" }]} />
-                <button type="button" onClick={() => { ensure(); createRoom(); }} className="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold text-stone-900 bg-gradient-to-r from-amber-200 to-amber-400 hover:scale-[1.02] active:scale-95 transition-transform">
+                <button type="button" onClick={() => { ensure(); createRoom(); }} className="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold text-white bg-gradient-to-r from-pink-500 to-pink-500 hover:scale-[1.02] active:scale-95 transition-transform">
                   <Link2 size={15} /> Create game link
                 </button>
                 <form className="flex gap-1.5" onSubmit={e => { e.preventDefault(); ensure(); joinRoom(joinCode); }}>
-                  <input value={joinCode} onChange={e => setJoinCode(e.target.value)} placeholder="Have a code or link? Paste it" className="flex-1 min-w-0 px-2.5 py-2 rounded-lg bg-black/30 border border-white/10 text-xs outline-none focus:border-amber-300/50" aria-label="Game code or link" />
+                  <input value={joinCode} onChange={e => setJoinCode(e.target.value)} placeholder="Have a code or link? Paste it" className="flex-1 min-w-0 px-2.5 py-2 rounded-lg bg-black/30 border border-white/10 text-xs outline-none focus:border-pink-300/50" aria-label="Game code or link" />
                   <button type="submit" className="px-3 rounded-lg text-xs font-semibold border border-white/15 text-white/80 hover:text-white">Join</button>
                 </form>
               </div>
@@ -1738,8 +1610,8 @@ const ChessGame = () => {
                 </div>
                 <div className="flex gap-1.5">
                   <input readOnly value={shareUrl} onFocus={e => e.currentTarget.select()} className="flex-1 min-w-0 px-2.5 py-2 rounded-lg bg-black/30 border border-white/10 text-[11px] text-white/70 outline-none" aria-label="Game link" />
-                  <button type="button" onClick={copyLink} title="Copy link" className="px-2.5 rounded-lg border border-white/15 text-white/80 hover:text-amber-200">{copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}</button>
-                  <button type="button" onClick={shareLink} title="Share" className="px-2.5 rounded-lg border border-white/15 text-white/80 hover:text-amber-200"><Share2 size={14} /></button>
+                  <button type="button" onClick={copyLink} title="Copy link" className="px-2.5 rounded-lg border border-white/15 text-white/80 hover:text-pink-200">{copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}</button>
+                  <button type="button" onClick={shareLink} title="Share" className="px-2.5 rounded-lg border border-white/15 text-white/80 hover:text-pink-200"><Share2 size={14} /></button>
                 </div>
                 {net.myColor && (
                   <div className="flex justify-between gap-1">
@@ -1749,7 +1621,7 @@ const ChessGame = () => {
                   </div>
                 )}
                 {net.rematch === "received" && (
-                  <button type="button" onClick={() => net.offerRematch()} className="py-2 rounded-lg text-sm font-bold text-stone-900 bg-gradient-to-r from-emerald-300 to-emerald-400" style={{ animation: "chessCheck 1.2s ease-in-out infinite" }}>
+                  <button type="button" onClick={() => net.offerRematch()} className="py-2 rounded-lg text-sm font-bold text-white bg-gradient-to-r from-emerald-300 to-emerald-400" style={{ animation: "chessCheck 1.2s ease-in-out infinite" }}>
                     Opponent wants a rematch — Accept ⚔️
                   </button>
                 )}
@@ -1759,7 +1631,7 @@ const ChessGame = () => {
                     <Flag size={12} /> {resignArmed ? "Sure?" : "Resign"}
                   </button>
                   <button type="button" onClick={() => net.offerRematch()} disabled={!net.myColor || !(outcomeNow || resigned) || net.rematch === "sent"}
-                    className="flex items-center justify-center gap-1 py-2 rounded-lg text-[11px] font-semibold border border-white/10 text-white/70 hover:text-amber-200 disabled:opacity-35">
+                    className="flex items-center justify-center gap-1 py-2 rounded-lg text-[11px] font-semibold border border-white/10 text-white/70 hover:text-pink-200 disabled:opacity-35">
                     <RotateCcw size={12} /> {net.rematch === "sent" ? "Offered" : "Rematch"}
                   </button>
                   <button type="button" onClick={leaveRoom} className="flex items-center justify-center gap-1 py-2 rounded-lg text-[11px] font-semibold border border-white/10 text-white/70 hover:text-white">
@@ -1770,7 +1642,7 @@ const ChessGame = () => {
             )}
             {mode === "ai" && (
               <>
-                <Seg<Level> value={level} onChange={setLevel} options={[{ v: "easy", label: "Easy" }, { v: "medium", label: "Medium" }, { v: "hard", label: "Hard" }]} />
+                <Seg<Level> value={level} onChange={setLevel} options={[{ v: "easy", label: "Bat, easy" }, { v: "medium", label: "Raven" }, { v: "hard", label: "Fox, hard" }]} />
                 <Seg<Color> value={playerColor} onChange={c => { setPlayerColor(c); newGame({ player: c }); }} options={[{ v: "w", label: "Play White" }, { v: "b", label: "Play Black" }]} />
               </>
             )}
@@ -1788,7 +1660,7 @@ const ChessGame = () => {
                   type="button"
                   onClick={() => { ensure(); b.run(); }}
                   disabled={b.disabled}
-                  className="flex flex-col items-center gap-1 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-white/70 hover:text-amber-200 hover:border-amber-300/40 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                  className="flex flex-col items-center gap-1 py-2 rounded-lg border border-white/10 bg-white/[0.04] text-white/70 hover:text-pink-200 hover:border-pink-300/40 disabled:opacity-35 disabled:pointer-events-none transition-colors"
                 >
                   <b.icon size={15} />
                   <span className="text-[10px]">{b.label}</span>
@@ -1796,7 +1668,7 @@ const ChessGame = () => {
               ))}
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-1 grid grid-cols-3 gap-1" role="radiogroup" aria-label="Piece style">
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-1 grid grid-cols-4 gap-1" role="radiogroup" aria-label="Piece style">
               {PIECE_SETS.map(ps => (
                 <button
                   key={ps.id}
@@ -1804,16 +1676,37 @@ const ChessGame = () => {
                   role="radio"
                   aria-checked={pieceSet === ps.id}
                   onClick={() => { setPieceSet(ps.id); try { localStorage.setItem("yw-chess-pieces", ps.id); } catch { /* storage blocked */ } }}
-                  className={`flex flex-col items-center gap-0.5 py-1.5 rounded-lg transition-all duration-300 ${pieceSet === ps.id ? "bg-amber-300/15 shadow-[inset_0_0_0_1px_rgba(245,200,107,0.4)]" : "hover:bg-white/5"}`}
+                  className={`flex flex-col items-center gap-0.5 py-1.5 rounded-lg transition-all duration-300 ${pieceSet === ps.id ? "bg-pink-300/15 shadow-[inset_0_0_0_1px_rgba(255,95,176,0.4)]" : "hover:bg-white/5"}`}
                 >
                   <span className="flex -space-x-1.5">
                     <PieceSvg set={ps.id} t="n" c="w" className="w-7 h-7" />
                     <PieceSvg set={ps.id} t="q" c="b" className="w-7 h-7" />
                   </span>
-                  <span className={`text-[10px] font-semibold ${pieceSet === ps.id ? "text-amber-200" : "text-white/50"}`}>{ps.label}</span>
+                  <span className={`text-[10px] font-semibold ${pieceSet === ps.id ? "text-pink-200" : "text-white/50"}`}>{ps.label}</span>
                 </button>
               ))}
             </div>
+
+            <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Board colour">
+              {(Object.keys(BOARDS) as BoardId[]).map(id => (
+                <button key={id} type="button" role="radio" aria-checked={boardId === id} onClick={() => { setBoardId(id); save("yw-chess-board", id); }}
+                  className={`flex items-center justify-center gap-2 rounded-lg border-2 py-1.5 text-[11px] font-semibold ${boardId === id ? "border-pink-300 text-white" : "border-white/10 text-white/55 hover:text-white"}`}>
+                  <span className="grid h-4 w-4 grid-cols-2 overflow-hidden rounded-sm">{[0, 1, 2, 3].map(k => <i key={k} style={{ background: k === 0 || k === 3 ? BOARDS[id].light : BOARDS[id].dark }} />)}</span>{BOARDS[id].label}
+                </button>
+              ))}
+            </div>
+
+            {story && (
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 pb-2.5 pt-2">
+                <p className="text-xs font-semibold text-white/75">Story of the game</p>
+                <svg viewBox="0 0 200 48" className="mt-1 block w-full" role="img" aria-label="Who was ahead after every move">
+                  <rect width="200" height="24" fill="rgba(255,255,255,.07)" /><rect y="24" width="200" height="24" fill="rgba(5,4,15,.55)" />
+                  <polyline points={story.line} fill="none" stroke="#ff5fb0" strokeWidth="2" strokeLinejoin="round" />
+                  <circle cx={story.x} cy={story.y} r="3.6" fill="#ffd166" stroke="#05040f" strokeWidth="1.5" />
+                </svg>
+                <p className="text-[11px] text-white/60">Biggest swing: <b className="text-[#ffd166]">{story.text}</b></p>
+              </div>
+            )}
 
             <div className="rounded-xl border border-white/10 bg-white/[0.03] overflow-hidden">
               <p className="px-4 pt-3 pb-1 text-[9px] font-bold uppercase tracking-[0.25em] text-white/35">Moves</p>
@@ -1823,7 +1716,7 @@ const ChessGame = () => {
                   <div key={i} className="grid grid-cols-[2.2rem_1fr_1fr] items-center rounded-md px-2 py-0.5 odd:bg-white/[0.02]">
                     <span className="text-white/30">{i + 1}.</span>
                     {[sans[2 * i], sans[2 * i + 1]].map((m, j) => m && (
-                      <span key={j} className={2 * i + j === sans.length - 1 ? "text-amber-200 font-bold" : "text-white/75"} style={2 * i + j === sans.length - 1 ? { animation: "chessPop .35s cubic-bezier(.34,1.56,.64,1) both" } : undefined}>{m}</span>
+                      <span key={j} className={2 * i + j === sans.length - 1 ? "text-pink-200 font-bold" : "text-white/75"} style={2 * i + j === sans.length - 1 ? { animation: "chessPop .35s cubic-bezier(.34,1.56,.64,1) both" } : undefined}>{m}</span>
                     ))}
                   </div>
                 ))}
@@ -1841,6 +1734,7 @@ const ChessGame = () => {
         document.body,
       )}
 
+      {film && <MateFilm cast={film.cast} play={play} onEnd={filmDone} />}
       {createPortal(<Fireworks run={fireworks} />, document.body)}
       {souls.length > 0 && createPortal(
         <>
@@ -1867,7 +1761,7 @@ const ChessGame = () => {
         @keyframes chessRingPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(0.92); } }
         .chess-target:hover .chess-dot { inset: 30% !important; background: rgba(25,18,10,0.5) !important; }
         .chess-target:hover { box-shadow: inset 0 0 0 3px rgba(255,214,102,0.6); }
-        .chess-board-live::after { content: ""; position: absolute; inset: -6px; border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 2px rgba(245,200,107,0.6), 0 0 50px rgba(245,200,107,0.3); animation: chessLive 2.6s ease-in-out infinite; }
+        .chess-board-live::after { content: ""; position: absolute; inset: -6px; border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 2px rgba(255,95,176,0.6), 0 0 50px rgba(255,95,176,0.3); animation: chessLive 2.6s ease-in-out infinite; }
         @keyframes chessLive { 0%,100% { opacity: 0.25; } 50% { opacity: 1; } }
         .chess-scan { position: absolute; left: 0; right: 0; height: 30%; background: linear-gradient(180deg, rgba(103,232,249,0), rgba(103,232,249,0.22) 85%, rgba(165,243,252,0.6)); animation: chessScan 1.3s cubic-bezier(.45,0,.55,1) infinite; }
         @keyframes chessScan { from { transform: translateY(-100%); } to { transform: translateY(340%); } }
@@ -1878,7 +1772,14 @@ const ChessGame = () => {
         @keyframes chessBoardIn { from { opacity: 0; transform: rotateX(62deg) translateY(60px) scale(0.78); } to { opacity: 1; transform: none; } }
         @keyframes chessSqIn { from { opacity: 0; transform: rotateX(-90deg) scale(0.6); } to { opacity: 1; transform: none; } }
         @keyframes chessDotIn { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
-        @keyframes chessShatter { 0% { opacity: 1; transform: scale(1); filter: none; } 30% { opacity: 1; transform: scale(1.25) rotate(-8deg); filter: brightness(2.2); } 100% { opacity: 0; transform: scale(1.6) rotate(18deg); filter: brightness(3) blur(6px); } }
+        @keyframes chessSliceA { 0% { transform: none; opacity: 1; } 25% { transform: translate(-6%, -5%); opacity: 1; } 100% { transform: translate(-48%, 46%) rotate(-70deg); opacity: 0; } }
+        @keyframes chessSliceB { 0%, 30% { transform: none; opacity: 1; } 100% { transform: translate(24%, 10%) rotate(28deg); opacity: 0; } }
+        @keyframes chessCrush { 0% { transform: none; opacity: 1; } 22% { transform: scale(1.5, 0.16); opacity: 1; } 65% { transform: scale(1.6, 0.12); opacity: 1; } 100% { transform: scale(1.8, 0.05); opacity: 0; } }
+        @keyframes chessBurn { 0% { transform: none; opacity: 1; filter: none; } 35% { transform: scale(1.06); opacity: 1; filter: brightness(3); } 100% { transform: translateY(-90%) scale(0.5, 1.5); opacity: 0; filter: brightness(4); } }
+        @keyframes chessKick { 0% { transform: none; opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(calc(var(--dir) * 190%), -170%) rotate(calc(var(--dir) * 620deg)) scale(0.5); opacity: 0; } }
+        @keyframes chessTrip { 0% { transform: none; opacity: 1; } 45% { transform: rotate(calc(var(--dir) * 98deg)); opacity: 1; } 58% { transform: rotate(calc(var(--dir) * 86deg)); } 72% { transform: rotate(calc(var(--dir) * 91deg)); opacity: 1; } 100% { transform: rotate(calc(var(--dir) * 91deg)) translateY(20%); opacity: 0; } }
+        @keyframes chessShout { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2) rotate(-14deg); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(0.94) rotate(-8deg); } 70% { opacity: 1; transform: translate(-50%, -62%) scale(1) rotate(-8deg); } 100% { opacity: 0; transform: translate(-50%, -90%) scale(1) rotate(-8deg); } }
+        @keyframes chessTalk { 0% { opacity: 0; transform: translateY(-50%) scale(0.6) rotate(3deg); } 7% { opacity: 1; transform: translateY(-50%) scale(1.05); } 12%, 90% { opacity: 1; transform: translateY(-50%); } 100% { opacity: 0; transform: translateY(-50%); } }
         @keyframes chessFadeOut { to { opacity: 0; transform: scale(0.6); filter: blur(4px); } }
         @keyframes chessFadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes chessSlam { 0% { opacity: 0; transform: scale(2.6); } 18% { opacity: 1; transform: scale(0.94); } 28% { transform: scale(1); } 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.1); } }
@@ -1892,39 +1793,8 @@ const ChessGame = () => {
         @keyframes chessTurnRing { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
         .chess-sel-ring { border: 2px solid rgba(255,236,170,0.9); animation: chessSelRing 1.2s ease-out infinite; }
         @keyframes chessSelRing { 0% { opacity: 0.9; transform: scale(0.7); } 100% { opacity: 0; transform: scale(1.25); } }
-        .chess-aura { animation: chessAura .45s ease-in-out infinite alternate; }
-        @keyframes chessAura { from { filter: drop-shadow(0 0 4px rgba(var(--g),0.8)) brightness(1.1); transform: translateY(-4%) scale(1.06); } to { filter: drop-shadow(0 0 16px rgba(var(--g),1)) brightness(1.4); transform: translateY(-10%) scale(1.14); } }
         @keyframes chessTrail { 0% { stroke-dashoffset: var(--len); opacity: 0.9; } 35% { stroke-dashoffset: 0; opacity: 0.75; } 100% { stroke-dashoffset: 0; opacity: 0; } }
         @keyframes chessLaserFlow { to { stroke-dashoffset: -0.34; } }
-        @keyframes chessDrawLen { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
-        @keyframes chessBolt { 0% { opacity: 1; } 50% { opacity: 0.15; } 100% { opacity: 1; } }
-        @keyframes chessBeamPulse { from { opacity: 0.5; } to { opacity: 1; } }
-        @keyframes chessFadeOutQuick { to { opacity: 0; } }
-        @keyframes chessPhantom {
-          0% { transform: translate(var(--x0), var(--y0)) translateY(0%) scale(1.05); opacity: var(--o); }
-          55% { transform: translate(var(--xm), var(--ym)) translateY(var(--lift)) scale(1.22); opacity: var(--o); }
-          92% { transform: translate(var(--x1), var(--y1)) translateY(0%) scale(1.32); opacity: var(--o); }
-          100% { transform: translate(var(--x1), var(--y1)) translateY(0%) scale(1.4); opacity: 0; }
-        }
-        @keyframes chessCrack { to { stroke-dashoffset: 0; } }
-        @keyframes chessCrownFly {
-          0% { transform: translate(0, 10%) rotate(0deg) scale(0.7); opacity: 0; }
-          6% { transform: translate(0, -25%) rotate(0deg) scale(1); opacity: 1; }
-          38% { transform: translate(calc(var(--dir) * 90%), -330%) rotate(calc(var(--dir) * 380deg)) scale(1.15); }
-          68% { transform: translate(calc(var(--dir) * 170%), 70%) rotate(calc(var(--dir) * 600deg)) scale(1); }
-          80% { transform: translate(calc(var(--dir) * 200%), 15%) rotate(calc(var(--dir) * 650deg)); }
-          90% { transform: translate(calc(var(--dir) * 222%), 70%) rotate(calc(var(--dir) * 700deg)); }
-          95% { transform: translate(calc(var(--dir) * 229%), 58%) rotate(calc(var(--dir) * 712deg)); }
-          100% { transform: translate(calc(var(--dir) * 233%), 70%) rotate(calc(var(--dir) * 736deg)); opacity: 1; }
-        }
-        @keyframes chessBarIn { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-        @keyframes chessBarOut { from { transform: scaleY(1); } to { transform: scaleY(0); } }
-        @keyframes chessSpeed { 0% { transform: translate(-50%, -50%) rotate(0deg) scale(1); } 33% { transform: translate(-50%, -50%) rotate(2deg) scale(1.04); } 66% { transform: translate(-50%, -50%) rotate(-1.5deg) scale(0.98); } 100% { transform: translate(-50%, -50%) rotate(0deg) scale(1); } }
-        @keyframes chessCardIn { from { opacity: 0; transform: translateX(-60px) skewX(-12deg); } to { opacity: 1; transform: none; } }
-        @keyframes chessCardOut { to { opacity: 0; transform: translateX(80px) skewX(12deg); } }
-        @keyframes chessUnderline { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-        @keyframes chessFlash { 0% { opacity: 0.9; } 100% { opacity: 0; } }
-        @keyframes chessLetterSlam { 0% { opacity: 0; transform: translateY(-40px) scale(2.2); } 100% { opacity: 1; transform: none; } }
         @keyframes chessSoul {
           0% { transform: translate(var(--x0), var(--y0)) scale(0.3); opacity: 0; }
           15% { transform: translate(var(--x0), calc(var(--y0) - 10px)) scale(1.3); opacity: 1; }
@@ -1936,7 +1806,6 @@ const ChessGame = () => {
         @keyframes chessEmoteUp { 0% { opacity: 0; transform: translateY(20px) scale(0.4) rotate(-10deg); } 15% { opacity: 1; transform: translateY(0) scale(1.25) rotate(6deg); } 30% { transform: translateY(-10px) scale(1) rotate(-4deg); } 100% { opacity: 0; transform: translateY(-160px) scale(1.1) rotate(8deg); } }
         @keyframes chessEmoteDown { 0% { opacity: 0; transform: translateY(-20px) scale(0.4) rotate(10deg); } 15% { opacity: 1; transform: translateY(0) scale(1.25) rotate(-6deg); } 30% { transform: translateY(10px) scale(1) rotate(4deg); } 100% { opacity: 0; transform: translateY(160px) scale(1.1) rotate(-8deg); } }
         @keyframes chessNotice { 0% { opacity: 0; transform: translate(-50%, -12px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -8px); } }
-        @keyframes chessFloat { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-30px) rotate(6deg); } }
       `}</style>
     </section>
     </PieceSetContext.Provider>
