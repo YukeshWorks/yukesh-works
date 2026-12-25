@@ -601,7 +601,7 @@
 @media (min-width: 768px) and (max-height: 720px) {
   .hero-pad { padding-top: 5rem; padding-bottom: 1.25rem; padding-left: max(1.5rem, calc(5rem - (100vw - min(100vw, 1400px)) / 2)); }
   .hero-name { font-size: min(8.1vw, 13.5vh); }
-  .about-stage .about-word { font-size: min(27vw, 54vh); }
+  .about-stage .about-word { font-size: min(24.5vw, 52vh); }
 }
 
 /* Links drawn as the same kind of window the artwork is full of. */
@@ -626,7 +626,12 @@
 
 /* ---------- About ---------- */
 .about-stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.about-word { position: absolute; left: clamp(1.25rem, 6vw, 7rem); top: 13vh; font-family: 'Montserrat', sans-serif; font-weight: 800; text-transform: uppercase; font-size: min(27vw, 60vh); line-height: 0.8; letter-spacing: -0.015em; white-space: nowrap; color: hsl(var(--primary)); }
+.about-word { position: absolute; left: clamp(1.25rem, 6vw, 7rem); top: 13vh; font-family: 'Montserrat', sans-serif; font-weight: 800; text-transform: uppercase; font-size: min(24.5vw, 55vh); line-height: 0.8; letter-spacing: -0.015em; white-space: nowrap; color: hsl(var(--primary)); }
+.about-word span { display: inline-block; opacity: 0; }
+.about-in .about-word span { animation: aboutSlam 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) calc(0.25s + var(--i) * 90ms) both; }
+@keyframes aboutSlam { 0% { opacity: 0; transform: translateY(-40%) scaleY(1.6); } 60% { opacity: 1; transform: translateY(3%) scaleY(0.94); } 100% { opacity: 1; transform: none; } }
+.about-sun { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s ease 0.35s; }
+.about-in .about-sun { opacity: 1; }
 .about-man { position: absolute; bottom: 0; right: 0; height: 100%; aspect-ratio: 2 / 3; isolation: isolate; opacity: 0; transform: translateY(5%); transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 100%); mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 100%); }
 .about-in .about-man { opacity: 1; transform: none; }
 .about-man > * { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -649,7 +654,7 @@
   .about-shade { background: linear-gradient(0deg, hsl(var(--background)) 6%, transparent 46%); -webkit-mask-image: none; mask-image: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-name.is-in, .about-in .about-rise, .err-pop { animation: none; opacity: 1; }
+  .hero-name.is-in, .about-in .about-word span, .about-in .about-rise, .err-pop { animation: none; opacity: 1; }
   .hero-name.is-in .hero-line::before, .hero-name.is-in .hero-line::after, .about-rim-glow { animation: none; }
 }
 
@@ -752,11 +757,6 @@
   [class*="live-"], .live-inner, .lamp-light, .moon-crack i, .lost-train, .lost-train *, .lost-lantern, .paper-plane, .paper-plane img { animation: none !important; }
 }
 
-/* ---------- About: the word vibrates in slices, like a speaker ---------- */
-.vibe { position: relative; display: block; opacity: 0; transition: opacity 0.35s ease 0.2s; }
-.vibe.is-in { opacity: 1; }
-.vibe > span { display: block; will-change: transform; }
-.vibe > span + span { position: absolute; inset: 0; }
 
 /* ---------- 404: moon, carriage, lantern ---------- */
 .moon-crack { position: absolute; left: 73.893%; top: 4.883%; width: 9.44%; height: 23.4375%; filter: drop-shadow(0 0 5px #ff3fb4) drop-shadow(0 0 16px #ff3fb4); }
