@@ -102,44 +102,40 @@ const DonateBox = () => {
   const row = frame >= 0 ? Math.floor(frame / COLS) : 0;
 
   return (
-    <div className="mt-16 rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8 grid gap-8 md:grid-cols-[1fr_auto] items-center">
-      <div className="min-w-0">
-        <h2 className="font-display text-2xl font-bold text-foreground">Donate</h2>
-        <p className="mt-2 text-foreground/70 max-w-md">
-          Everything here is free. If you like something, drop a coin in the jar. Scan the QR with any UPI app, or tap the jar for a tip-jar moment.
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <div className="relative">
-            <img src={jarGif} alt="Tip jar mascot" loading="lazy" className="w-28 h-28 object-contain" />
-            {frame >= 0 && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-28 h-28"
-                style={{
-                  backgroundImage: `url(${coinSheet})`,
-                  backgroundSize: `${COLS * 100}% 200%`,
-                  backgroundPosition: `${(col * 100) / (COLS - 1)}% ${row * 100}%`,
-                  backgroundRepeat: "no-repeat",
-                }}
-              />
-            )}
-          </div>
-          <div className="flex flex-col gap-3">
-            <button type="button" onClick={tip} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
-              Tip a coin
-            </button>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-foreground hover:border-primary">
-                {copied ? "Copied" : "Copy UPI ID"}
-              </button>
-              <a href={UPI_LINK} className="inline-flex items-center rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-foreground hover:border-primary sm:hidden">Pay with UPI app</a>
-            </div>
-          </div>
-        </div>
-        <p className="mt-4 h-5 text-sm text-primary" aria-live="polite">{msg}</p>
-        <p className="mt-1 text-xs text-foreground/50 break-all">{UPI_ID}</p>
+    <div className="mt-16 rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+      <h2 className="font-display text-2xl font-bold text-foreground">Donate</h2>
+      <p className="mt-2 text-foreground/70 max-w-xl">
+        Everything here is free. If you like something, scan the QR with any UPI app, or tap the jar to drop a coin.
+      </p>
+      <div className="mt-6 grid grid-cols-2 items-center gap-4 sm:flex sm:justify-center sm:gap-12">
+        <button type="button" onClick={tip} aria-label="Tip a coin" className="relative mx-auto block w-32 h-32 sm:w-40 sm:h-40">
+          <img src={jarGif} alt="Tip jar mascot" loading="lazy" className="w-full h-full object-contain" />
+          {frame >= 0 && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-full h-full"
+              style={{
+                backgroundImage: `url(${coinSheet})`,
+                backgroundSize: `${COLS * 100}% 200%`,
+                backgroundPosition: `${(col * 100) / (COLS - 1)}% ${row * 100}%`,
+                backgroundRepeat: "no-repeat",
+              }}
+            />
+          )}
+        </button>
+        <img src={qr} alt="UPI QR code to donate to Yukesh Kumar" loading="lazy" className="mx-auto w-32 h-32 sm:w-40 sm:h-40 rounded-xl bg-white p-2" style={{ imageRendering: "pixelated" }} />
       </div>
-      <img src={qr} alt="UPI QR code to donate to Yukesh Kumar" loading="lazy" className="mx-auto w-40 h-40 rounded-xl bg-white p-2" style={{ imageRendering: "pixelated" }} />
+      <p className="mt-3 h-5 text-center text-sm text-primary" aria-live="polite">{msg}</p>
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:mx-auto sm:max-w-md">
+        <button type="button" onClick={tip} className="col-span-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90">
+          Tip a coin
+        </button>
+        <button type="button" onClick={copy} className="rounded-full border border-white/15 px-3 py-2.5 text-sm font-semibold text-foreground hover:border-primary sm:col-span-2">
+          {copied ? "Copied" : "Copy UPI ID"}
+        </button>
+        <a href={UPI_LINK} className="rounded-full border border-white/15 px-3 py-2.5 text-center text-sm font-semibold text-foreground hover:border-primary sm:hidden">Pay with UPI</a>
+      </div>
+      <p className="mt-4 text-center text-xs text-foreground/50 break-all">{UPI_ID}</p>
     </div>
   );
 };
