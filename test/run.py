@@ -21,36 +21,47 @@ def tap(t,scroll=0):
         if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(2);log('tap',t,p);return True
         if i<scroll: sh('input swipe 540 1900 540 1300 400');time.sleep(1)
     log('MISSING',t);return False
+
+import json
 log(sh('getprop ro.build.version.release'),sh('wm size'),sh('wm density'))
-log('1.9',sh('!adb install test/pd1.apk'));log('2.0 over 1.9',sh('!adb install -r test/pd2.apk'));log('aod',sh('!adb install test/aod.apk'))
-log(sh('dumpsys package app.pulsedeck | grep versionName'))
-sh('!adb push test/mygreen.gif /sdcard/Download/mygreen.gif');sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/mygreen.gif')
-sh('settings put global hide_error_dialogs 1');time.sleep(45);sh('input keyevent HOME');time.sleep(5)
+log('2.0',sh('!adb install test/pd20.apk'));log('2.1 over 2.0',sh('!adb install -r test/pd2.apk'));log(sh('dumpsys package app.pulsedeck | grep -E "versionName|INTERNET"'))
+log(sh('!adb root'));time.sleep(5);sh('!adb wait-for-device');sh('settings put global hide_error_dialogs 1');time.sleep(35);sh('input keyevent HOME');time.sleep(4)
 def T(x,y,w=2): sh(f'input tap {x} {y}');time.sleep(w)
-def up(): sh('input swipe 1060 2200 1060 1200 1600');time.sleep(1.2)
-def top():
-    for i in range(3): sh('input swipe 1060 1300 1060 2250 200');time.sleep(.6)
-    time.sleep(1)
+P='/data/data/app.pulsedeck/shared_prefs/'
+def prefs(name,fn):
+    sh('am force-stop app.pulsedeck');time.sleep(1);x=sh('cat '+P+name+'.xml')
+    if '<map' not in x: x="<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>\n"
+    x=re.sub(r'<map ?/>','<map>\n</map>',x);open('/tmp/p.xml','w').write(fn(x));sh('!adb push /tmp/p.xml /data/local/tmp/p.xml')
+    sh(f'"U=\$(stat -c %u /data/data/app.pulsedeck); mkdir -p {P}; cp /data/local/tmp/p.xml {P}{name}.xml; chown -R \$U:\$U {P}; chmod 771 {P}; chmod 660 {P}{name}.xml; restorecon -R {P}"')
+def put(x,k,v,t='string'):
+    x=re.sub(r'\s*<(string|int|long|boolean) name="%s"[^>]*(/>|>[^<]*</string>)'%k,'',x);n=f'<string name="{k}">{v}</string>' if t=='string' else f'<{t} name="{k}" value="{v}" />';return x.replace('</map>','    '+n+'\n</map>')
+def draft(src): prefs('anim_widgets',lambda x:put(x,'draft',json.dumps(dict(src=src,pos=4,size=100,speed=100,op=100,rot=0,mo='none',gl='none',key='none',sh='none',cut=40,flip=False,stats=False,front=True)).replace('"','&quot;')))
 def pin(n):
-    T(888,218,5);shot(n+'_pin')
+    T(888,218,5)
     for t in('Add to home screen','Add*automatically','Add'):
         p=find(t)
-        if p: T(*p,6);log('pinned via',t,p);return
-    log('pin fallback');T(800,2200,6)
-sh('logcat -c');sh('am start -n app.pulsedeck/.Dashboard');time.sleep(8);T(540,656,8);shot('02_studio')
-T(694,1340,3);up();T(940,1646);T(664,1903,4);shot('03_style');top();shot('03_top')
-pin('04');sh('input keyevent HOME');time.sleep(8);shot('05_home');time.sleep(.4);shot('05_home_b')
-log('widgets',sh('dumpsys appwidget | grep -B1 -A14 "provider=ProviderId{user:0, app:[0-9]*, cmp:ComponentInfo{app.pulsedeck" | grep -iE "id=|bounds|appWidget|views" | head -20'))
-sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(8);T(540,1012,7);shot('06_picker')
-T(177,815,3);shot('06b');q=find('Add*');log('picker add',q);T(*(q or (900,2250)),9)
-shot('07_custom');up();up();shot('07b');T(667,1695,5);shot('07c');top();shot('08_keyed')
-pin('09');sh('input keyevent HOME');time.sleep(8);shot('09_home2')
-T(815,530,8);shot('09b_edit');up();T(99*2+40,1646-257,3);shot('09c');T(930,218,6);sh('input keyevent HOME');time.sleep(5);shot('09d_done')
-sh('!adb reboot');sh('!adb wait-for-device');
-for i in range(60):
-    if sh('getprop sys.boot_completed').strip()=='1':break
-    time.sleep(3)
-time.sleep(60);sh('input keyevent 82');sh('input keyevent HOME');time.sleep(4);sh('input swipe 900 1200 150 1200 250');time.sleep(5);shot('12_after_reboot')
+        if p: T(*p,5);log('pinned',n,t);return
+    log('pin fallback',n);shot('pinfail_'+n);T(800,2200,6)
+sh('logcat -c')
+for s in ('px_fire','px_tank','px_sand','px_mine','px_run','px_tree','px_rocket','px_home','kick_a','ramen','rift','jelly'):
+    draft(s);sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(7);shot('st_'+s)
+    if s=='px_fire':
+        for nm,x in(('People',420),('Creatures',620),('PulseDeck',830)):
+            p=find(nm);log('tab',nm,p)
+            if p: T(*p,4);shot('tab_'+nm)
+        draft(s);sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(6)
+    pin(s)
+def pages(n):
+    sh('input keyevent HOME');time.sleep(2);sh('input keyevent HOME');time.sleep(4);shot(n+'_0')
+    for i in(1,2,3): sh('input swipe 950 1100 120 1100 250');time.sleep(3);shot(f'{n}_{i}')
+pages('home_a');log('bounds',re.findall(r'content-desc="([^"]*)"[^>]*bounds="([^"]*)"',dump())[:20])
+B='am broadcast -n app.pulsedeck/.AnimWidget -a app.pulsedeck.'
+for i in range(3): sh(B+'PX_TAP --es src px_tank');time.sleep(2)
+sh(B+'PX_TAP --es src px_mine');time.sleep(2);sh(B+'PX_TAP --es src px_tree');time.sleep(2)
+sh('dumpsys battery unplug');sh('dumpsys battery set level 34');sh(B+'PX_TICK');time.sleep(5);pages('home_b')
+D=time.strftime
+def day(n): return D('%Y-%m-%d',time.gmtime(time.time()+n*86400))
+prefs('pixel',lambda x:put(put(put(put(put(put(put(x,'exam',day(12)),'from',day(-28)),'last',day(-1)),'streak',9,'int'),'lat','11.0'),'lon','76.96'),'end',int(time.time()*1000)-5000,'long'))
+sh('dumpsys battery set ac 1');sh('dumpsys battery set level 80');sh('dumpsys battery set status 2');sh(B+'PX_TICK');time.sleep(9);sh(B+'PX_TAP --es src px_tree');time.sleep(3);pages('home_c');log(sh('cat '+P+'pixel.xml'))
+log('alarms',sh('dumpsys alarm | grep -A3 "app.pulsedeck" | head -20'))
 log('crash',sh('logcat -d -b crash')[-3000:]);log('pd',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap" | tail'))
-sh('settings put secure immersive_mode_confirmations confirmed');sh('logcat -c');sh('am start -n com.yukeshworks.pulsedeckaod/.MainActivity');time.sleep(25);shot('10_aod');T(540,2294,12);shot('11_aod_run')
-log('aod crash',sh('logcat -d -b crash')[-2000:]);log(sh('logcat -d | grep "chromium.*CONSOLE" | cut -c1-200 | tail -4'))
