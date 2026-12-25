@@ -663,12 +663,15 @@
 
 
 /* ---------- Painted scenes, shared by every page ---------- */
-.scene { position: absolute; inset: 0 0 auto 0; height: max(100svh, 640px); overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); }
-.scene-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--focus); transform: scale(1.05); }
+.scene { --h: max(100svh, 640px); --fx: var(--wx); --fy: var(--wy); position: absolute; inset: 0 0 auto 0; height: var(--h); overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); }
+/* The picture covers its box like object-fit: cover, but as a real box, so things can be placed on it. */
+.scene-pic { position: absolute; left: var(--fx); top: var(--fy); width: max(100%, calc(var(--h) * 1.5)); aspect-ratio: 3 / 2; transform: translate(calc(var(--fx) * -1), calc(var(--fy) * -1)); }
+.scene-pic img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.scene-move { position: absolute; inset: 0; transform: scale(1.05); }
 .scene-shade { position: absolute; inset: 0; background: linear-gradient(90deg, hsl(var(--background) / 0.82) 0%, hsl(var(--background) / 0.45) 38%, transparent 62%); }
 .scene-shade-center { background: hsl(var(--background) / 0.5); }
 @media (max-width: 767px) {
-  .scene-img { object-position: var(--phone-focus); }
+  .scene { --fx: var(--px); --fy: var(--py); }
   .scene-shade { background: linear-gradient(to bottom, hsl(var(--background) / 0.28), hsl(var(--background) / 0.7) 38%, hsl(var(--background) / 0.8)); }
 }
 .page-hero { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: min(78svh, 680px); padding: 7rem 0 3rem; }
@@ -712,3 +715,42 @@
 @keyframes pdFloat { 0%, 100% { transform: translate(0, 0) rotate(-2deg); } 50% { transform: translate(6px, -16px) rotate(3deg); } }
 @media (max-width: 767px) { .pd-swarm { position: relative; inset: auto; width: 100%; height: 190px; margin-top: 1.5rem; } .pd-bug { width: 27% !important; top: 20% !important; } .pd-bug-1 { left: 0; } .pd-bug-2 { left: 25%; } .pd-bug-3 { left: 50%; } .pd-bug-4 { left: 74%; } }
 @media (prefers-reduced-motion: reduce) { .pd-bug { animation: none; } }
+
+/* ---------- Living 12-frame sprites ---------- */
+.live-at { position: absolute; transform: translate(-50%, -50%); }
+.live-float { animation: liveFloat var(--trip) ease-in-out var(--delay) infinite alternate; }
+@keyframes liveFloat { from { transform: translateY(-5%); } to { transform: translateY(5%); } }
+/* Two easy swings of different length add up to a wandering path. */
+.live-drift { animation: liveX var(--trip) ease-in-out var(--delay) infinite alternate; }
+.live-drift > .live-inner { animation: liveY calc(var(--trip) * 0.62) ease-in-out var(--delay) infinite alternate; }
+@keyframes liveX { from { transform: translateX(-55%) rotate(-5deg); } to { transform: translateX(65%) rotate(6deg); } }
+@keyframes liveY { from { transform: translateY(45%); } to { transform: translateY(-40%); } }
+.live-orbit { animation: liveOrbitX var(--trip) ease-in-out var(--delay) infinite alternate; }
+.live-orbit > .live-inner { animation: liveOrbitY calc(var(--trip) * 0.58) ease-in-out var(--delay) infinite alternate; }
+@keyframes liveOrbitX { from { transform: translateX(-150%) rotate(-24deg); } to { transform: translateX(130%) rotate(22deg); } }
+@keyframes liveOrbitY { from { transform: translateY(70%); } to { transform: translateY(-75%); } }
+/* Flies in from the right edge and away over the dark side. */
+.live-cross { animation: liveCross var(--trip) linear var(--delay) infinite; }
+.live-cross > .live-inner { animation: liveY 2.6s ease-in-out infinite alternate; }
+@keyframes liveCross { 0% { transform: translate(60%, 20%); opacity: 1; } 62% { opacity: 1; } 78%, 100% { transform: translate(-720%, -120%); opacity: 0; } }
+
+.home-pal { position: absolute; left: 47%; bottom: 10px; width: 118px; z-index: 1; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.home-pal:hover { transform: scale(1.12); }
+.home-pal:active { transform: scale(0.92); }
+@media (max-width: 767px) { .home-pal { left: auto; right: 12px; bottom: 168px; width: 82px; } }
+.arcade-title { max-width: none; font-size: clamp(2rem, 6vw, 5rem); }
+
+/* ---------- Vault lamp ---------- */
+.lamp { --h: 100svh; --fx: 50%; --fy: 10%; position: absolute; inset: 0; overflow: hidden; }
+@media (max-aspect-ratio: 1/1) { .lamp { --fx: 71%; --fy: 0%; } }
+.lamp-dark, .lamp-lit, .lamp-lit > .lamp-glow { position: absolute; inset: 0; }
+.lamp-dark { filter: brightness(0.3); }
+.lamp-lit { animation: lampOn 1.5s linear both, lampHum 11s linear 1.5s infinite; }
+.lamp-glow { background: radial-gradient(circle at 62.4% 20%, rgba(255, 236, 205, 0.34), rgba(255, 236, 205, 0.08) 9%, transparent 24%); mix-blend-mode: screen; }
+.lamp-slot { position: absolute; left: 63.6%; top: 52%; transform: translate(-50%, -50%); pointer-events: auto; }
+@media (max-aspect-ratio: 1/1) { .lamp-slot { top: 58%; } }
+@keyframes lampOn { 0%, 16% { opacity: 0; } 17%, 21% { opacity: 0.75; } 22%, 30% { opacity: 0.08; } 31%, 35% { opacity: 0.9; } 36%, 46% { opacity: 0.2; } 47% { opacity: 0.55; } 100% { opacity: 1; } }
+@keyframes lampHum { 0%, 58%, 61%, 63%, 67%, 100% { opacity: 1; } 30% { opacity: 0.95; } 59%, 60% { opacity: 0.4; } 62% { opacity: 0.55; } 65% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+  [class*="live-"], .live-inner, .lamp-lit { animation: none !important; }
+}

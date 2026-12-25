@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, FileText, Image as ImageIcon, Mail, MessageCircle, QrCode, Smartphone, Sparkles } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
 import Scene from "@/components/Scene";
+import LiveSprite from "@/components/LiveSprite";
 import bg from "@/assets/art/bg-services.webp";
 import bgMd from "@/assets/art/bg-services-md.webp";
 
@@ -15,7 +16,10 @@ const sampleAssets = {
 
 const Services = () => (
   <main className="relative min-h-screen overflow-hidden bg-background text-slate-100 selection:bg-primary selection:text-slate-950">
-    <Scene src={bg} srcMd={bgMd} phoneFocus="78% 40%" />
+    <Scene src={bg} srcMd={bgMd} phoneFocus="78% 40%">
+      <LiveSprite name="crane" ms={75} x={100} y={44} w={9} move="cross" trip={17} />
+      <LiveSprite name="crane" ms={68} x={103} y={30} w={5.5} move="cross" trip={21} delay={11} />
+    </Scene>
     <div className="relative z-10 mx-auto max-w-6xl px-5 pb-20 pt-7 sm:px-8">
       <header className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
         <RouterLink to="/" className="font-heading text-sm font-extrabold tracking-[0.24em] text-white">YUKES<span className="text-primary">H</span>WORKS</RouterLink>

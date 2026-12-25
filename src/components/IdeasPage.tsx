@@ -4,6 +4,7 @@ import BioPulseLive from "./BioPulseLive";
 import { BIOPULSE_URL } from "@/lib/biopulse";
 import { cover } from "@/lib/covers";
 import Scene from "./Scene";
+import LiveSprite from "./LiveSprite";
 import bg from "@/assets/art/bg-ideas.webp";
 import bgMd from "@/assets/art/bg-ideas-md.webp";
 
@@ -182,7 +183,9 @@ const IdeaCard = ({ idea, index }: { idea: Idea; index: number }) => {
 
 const IdeasPage = () => (
   <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-24">
-    <Scene src={bg} srcMd={bgMd} phoneFocus="82% 40%" />
+    <Scene src={bg} srcMd={bgMd} phoneFocus="82% 40%">
+      <LiveSprite name="orb" ms={95} x={74.4} y={53} w={17} move="float" trip={5} />
+    </Scene>
     <div className="relative z-10 mx-auto w-full max-w-6xl">
       <div className="page-hero" style={{ animation: "ideaCardIn 0.8s cubic-bezier(0.16,1,0.3,1) both" }}>
         <h1 className="page-title">Things I'm <b>building</b></h1>

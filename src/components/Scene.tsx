@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 interface SceneProps {
-  /** 3072px wide picture. */
+  /** 3072px wide picture (3:2). */
   src: string;
   /** The same picture at 1920px, for smaller screens. */
   srcMd: string;
@@ -11,11 +11,14 @@ interface SceneProps {
   focus?: string;
   /** Darkens the left side for text (default), or evenly for centred content. */
   shade?: "left" | "center";
+  onLoaded?: () => void;
+  /** Living things in the picture; place them in % of the picture (see LiveSprite). */
+  children?: ReactNode;
 }
 
 /** Full-width painted backdrop at the top of a page. Drifts a little against the cursor and fades out below. */
-const Scene = ({ src, srcMd, phoneFocus = "78% 30%", focus = "100% 25%", shade = "left" }: SceneProps) => {
-  const img = useRef<HTMLImageElement>(null);
+const Scene = ({ src, srcMd, phoneFocus = "78% 30%", focus = "100% 25%", shade = "left", onLoaded, children }: SceneProps) => {
+  const move = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -24,7 +27,7 @@ const Scene = ({ src, srcMd, phoneFocus = "78% 30%", focus = "100% 25%", shade =
     const step = () => {
       cur.x += (target.x - cur.x) * 0.07;
       cur.y += (target.y - cur.y) * 0.07;
-      if (img.current) img.current.style.transform = `translate3d(${cur.x * -26}px, ${cur.y * -16}px, 0) scale(1.05)`;
+      if (move.current) move.current.style.transform = `translate3d(${cur.x * -26}px, ${cur.y * -16}px, 0) scale(1.05)`;
       raf = Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.002 ? requestAnimationFrame(step) : 0;
     };
     const onMove = (e: PointerEvent) => {
@@ -36,9 +39,15 @@ const Scene = ({ src, srcMd, phoneFocus = "78% 30%", focus = "100% 25%", shade =
     return () => { window.removeEventListener("pointermove", onMove); cancelAnimationFrame(raf); };
   }, []);
 
+  const [fx, fy] = focus.split(" "), [px, py] = phoneFocus.split(" ");
   return (
-    <div className="scene" aria-hidden="true" style={{ "--focus": focus, "--phone-focus": phoneFocus } as React.CSSProperties}>
-      <img ref={img} src={src} srcSet={`${srcMd} 1920w, ${src} 3072w`} sizes="max(105vw, 158vh)" alt="" fetchPriority="high" decoding="async" className="scene-img" />
+    <div className="scene" aria-hidden="true" style={{ "--wx": fx, "--wy": fy, "--px": px, "--py": py } as React.CSSProperties}>
+      <div className="scene-pic">
+        <div ref={move} className="scene-move">
+          <img src={src} srcSet={`${srcMd} 1920w, ${src} 3072w`} sizes="max(105vw, 158vh)" alt="" fetchPriority="high" decoding="async" onLoad={onLoaded} onError={onLoaded} />
+          {children}
+        </div>
+      </div>
       <div className={shade === "left" ? "scene-shade" : "scene-shade scene-shade-center"} />
     </div>
   );

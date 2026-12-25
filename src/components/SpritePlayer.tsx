@@ -35,7 +35,7 @@ const SpritePlayer = ({ src, cols, rows, frameMs, loop = true, playing = true, o
       if (f === shown) return;
       shown = f;
       const w = img.naturalWidth / cols, h = img.naturalHeight / rows;
-      if (canvas.width !== Math.round(w)) { canvas.width = Math.round(w); canvas.height = Math.round(h); }
+      if (canvas.width !== Math.round(w) || canvas.height !== Math.round(h)) { canvas.width = Math.round(w); canvas.height = Math.round(h); }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, (f % cols) * w, Math.floor(f / cols) * h, w, h, 0, 0, canvas.width, canvas.height);
     };
