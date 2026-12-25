@@ -4,6 +4,7 @@ import { navigate } from "@/lib/siteEvents";
 import { BIOPULSE_URL } from "@/lib/biopulse";
 import { SHATTERED_CROWNS_URL } from "@/lib/shatteredCrowns";
 import { cover } from "@/lib/covers";
+import SceneGlow from "./SceneGlow";
 import Scene from "./Scene";
 import LiveSprite from "./LiveSprite";
 import bg from "@/assets/art/bg-apps.webp";
@@ -294,6 +295,7 @@ const slug = (c: string) => c.toLowerCase().replace(/ /g, "-");
 const AppsPage = () => (
   <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-16">
     <Scene src={bg} srcMd={bgMd} phoneFocus="76% 45%">
+      <SceneGlow scene="apps" pic={bgMd} />
       <LiveSprite name="jelly" ms={105} x={64} y={21} w={11} move="drift" trip={14} />
       <LiveSprite name="jelly" ms={120} x={80} y={34} w={5} move="drift" trip={11} delay={5} />
     </Scene>

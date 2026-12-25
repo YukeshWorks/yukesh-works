@@ -44,9 +44,9 @@ const ErrorPopups = ({ ready }: { ready: boolean }) => {
     if (!ready || window.innerWidth < 1024) return;
     const t = window.setTimeout(() => {
       if (touched.current) return;
-      // In front of the big hologram window in the picture, never over her.
+      // Over the city, clear of her and of the hologram windows.
       const pic = document.querySelector(".scene-move")?.getBoundingClientRect(), box = layer.current?.getBoundingClientRect();
-      if (pic && box) open(pic.left - box.left + pic.width * 0.527, pic.top - box.top + pic.height * 0.33);
+      if (pic && box) open(pic.left - box.left + pic.width * 0.468, pic.top - box.top + pic.height * 0.64);
     }, 2200);
     return () => window.clearTimeout(t);
   }, [ready, open]);

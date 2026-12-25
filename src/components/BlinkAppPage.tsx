@@ -5,6 +5,7 @@ import shotBuddy from "@/assets/blink/buddy.jpg";
 import shotGym from "@/assets/blink/gym.jpg";
 
 import { cover } from "@/lib/covers";
+import SceneGlow from "./SceneGlow";
 import Scene from "./Scene";
 import LiveSprite from "./LiveSprite";
 import bg from "@/assets/art/bg-bl1nk.webp";
@@ -24,6 +25,7 @@ const features = [
 const BlinkAppPage = () => (
   <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-20">
     <Scene src={bg} srcMd={bgMd} phoneFocus="74% 0%" focus="100% 0%">
+      <SceneGlow scene="blink" pic={bgMd} />
       <LiveSprite name="bat" ms={55} x={100} y={36} w={9} move="cross" trip={15} />
       <LiveSprite name="bat" ms={48} x={104} y={27} w={5} move="cross" trip={19} delay={9} />
     </Scene>

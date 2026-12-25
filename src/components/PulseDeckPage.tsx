@@ -10,7 +10,8 @@ import bugs from "@/assets/pulsedeck/bugs.webp";
 import qr from "@/assets/pulsedeck/upi-qr.png";
 
 import Scene from "./Scene";
-import LiveSprite from "./LiveSprite";
+import SceneGlow from "./SceneGlow";
+import CreatureShow from "./CreatureShow";
 import bg from "@/assets/art/bg-pulse.webp";
 import bgMd from "@/assets/art/bg-pulse-md.webp";
 
@@ -25,6 +26,8 @@ const creatures = [
   { img: dragonfly, name: "Zephyr", kind: "Dragonfly", text: "Hovers on blurred wings and darts across your screen." },
   { img: volt, name: "Volt", kind: "Centipede", text: "A long electric crawler. Rears up, waves and burrows." },
 ];
+
+const SHOW = [scorpion, firefly, mantis, dragonfly];
 
 const downloads = [
   { icon: Monitor, title: "Windows", sub: "Windows 10 / 11 installer", file: "PulseDeck-Windows-Setup.exe", note: "Run it, pick a creature, done." },
@@ -51,11 +54,11 @@ const PulseDeckPage = () => {
   return (
     <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-16">
       <Scene src={bg} srcMd={bgMd} phoneFocus="80% 30%">
-        <LiveSprite name="butterfly" ms={62} x={56} y={20} w={8} move="drift" trip={11} />
-        <LiveSprite name="butterfly" ms={54} x={66} y={62} w={5} move="drift" trip={8} delay={4} />
+        <SceneGlow scene="pulse" pic={bgMd} />
+        <CreatureShow images={SHOW} className="pd-show" />
       </Scene>
       <div className="relative z-10 mx-auto max-w-6xl">
-        {/* hero: the creatures live in the painted web */}
+        {/* hero: one creature at a time sits in the painted web */}
         <div className="page-hero relative">
           <h1 className="page-title">Pulse<b>Deck</b></h1>
           <p className="mt-3 text-sm text-foreground/75">Windows, browser and Android. Version 2.0, free.</p>
@@ -67,9 +70,7 @@ const PulseDeckPage = () => {
             <a href={REL + "PulseDeck-Windows-Setup.exe"} className="cta"><Download className="h-5 w-5" /> Download for Windows</a>
             <a href="#pd-downloads" className="about-link">All platforms</a>
           </div>
-          <div className="pd-swarm" aria-hidden="true">
-            {[scorpion, firefly, mantis, dragonfly].map((src, i) => <img key={src} src={src} alt="" className={`pd-bug pd-bug-${i + 1}`} />)}
-          </div>
+          <CreatureShow images={SHOW} className="pd-show-phone" />
         </div>
 
         {/* creatures */}

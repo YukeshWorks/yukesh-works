@@ -15,6 +15,7 @@ import LiveSprite from "./LiveSprite";
 import VaultLamp from "./VaultLamp";
 import { onNavigate, peekPending, clearPending, trackGame, type GameId } from "@/lib/siteEvents";
 import { cover } from "@/lib/covers";
+import SceneGlow from "./SceneGlow";
 import Scene from "./Scene";
 import gamesBg from "@/assets/art/bg-games.webp";
 import gamesBgMd from "@/assets/art/bg-games-md.webp";
@@ -179,7 +180,7 @@ const VaultPage = () => {
   if (activeSection === "games-menu") {
     return (
       <section className={`relative min-h-screen overflow-hidden bg-background px-5 pb-20 pt-40 md:pt-28 ${isTransitioning ? 'animate-[pageFadeOut_0.3s_ease-in_forwards]' : 'page-transition'}`}>
-        <Scene src={gamesBg} srcMd={gamesBgMd} shade="center" phoneFocus="50% 30%" />
+        <Scene src={gamesBg} srcMd={gamesBgMd} shade="center" phoneFocus="50% 30%"><SceneGlow scene="games" pic={gamesBgMd} /></Scene>
         {backButton("main")}
         <div className="relative z-10 mx-auto w-full max-w-6xl">
           <div className="fade-in-up mb-8 text-center">
