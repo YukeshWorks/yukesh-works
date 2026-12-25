@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Instagram, Linkedin } from "lucide-react";
 import cutout from "@/assets/profile-cutout.webp";
 import rim from "@/assets/profile-rim.webp";
-import fireSheet from "@/assets/about-fire-sheet.webp";
 import pixelEyes from "@/assets/pixel-eyes.gif";
-import SpritePlayer from "./SpritePlayer";
+import VibeWord from "./VibeWord";
 import { navigate } from "@/lib/siteEvents";
 
 const InfoSection = () => {
@@ -52,11 +51,7 @@ const InfoSection = () => {
   return (
     <section className={`relative flex min-h-[100svh] flex-col overflow-hidden bg-background ${ready ? "about-in" : ""}`}>
       <div className="about-stage">
-        <div ref={word} className="about-word" aria-hidden="true">
-          {"VIBE".split("").map((c, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{c}</span>)}
-        </div>
-        {/* Always behind the portrait, never over it. */}
-        <SpritePlayer src={fireSheet} cols={3} rows={4} frameMs={83} className="about-fire" />
+        <div ref={word} className="about-word" aria-hidden="true"><VibeWord text="VIBE" play={ready} /></div>
         <div ref={man} className="about-man" style={rimMask}>
           <img src={cutout} alt="Portrait of Yukesh" fetchPriority="high" decoding="async" onLoad={() => setReady(true)} onError={() => setReady(true)} />
           <div className="about-rim about-rim-tint" />

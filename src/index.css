@@ -627,13 +627,6 @@
 /* ---------- About ---------- */
 .about-stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .about-word { position: absolute; left: clamp(1.25rem, 6vw, 7rem); top: 13vh; font-family: 'Montserrat', sans-serif; font-weight: 800; text-transform: uppercase; font-size: min(27vw, 60vh); line-height: 0.8; letter-spacing: -0.015em; white-space: nowrap; color: hsl(var(--primary)); }
-.about-word span { display: inline-block; opacity: 0; }
-.about-in .about-word span { animation: aboutSlam 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) calc(0.25s + var(--i) * 90ms) both; }
-@keyframes aboutSlam { 0% { opacity: 0; transform: translateY(-40%) scaleY(1.6); } 60% { opacity: 1; transform: translateY(3%) scaleY(0.94); } 100% { opacity: 1; transform: none; } }
-.about-fire { position: absolute; bottom: -1px; right: 16vh; width: 104vh; height: 52vh; opacity: 0; transition: opacity 0.9s ease 0.8s; }
-.about-in .about-fire { opacity: 0.95; }
-.theme-blue .about-fire { filter: hue-rotate(198deg) saturate(1.1) brightness(1.15); }
-.theme-dark .about-fire { filter: grayscale(1) brightness(0.9); }
 .about-man { position: absolute; bottom: 0; right: 0; height: 100%; aspect-ratio: 2 / 3; isolation: isolate; opacity: 0; transform: translateY(5%); transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 100%); mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 100%); }
 .about-in .about-man { opacity: 1; transform: none; }
 .about-man > * { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -653,11 +646,10 @@
   .about-stage { bottom: auto; height: 74svh; }
   .about-word { left: 1.25rem; top: 100px; font-size: 33vw; }
   .about-man { height: 64svh; right: 50%; margin-right: calc(64svh / -3 - 4vw); -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16%), linear-gradient(to bottom, #000 72%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent 0, #000 16%), linear-gradient(to bottom, #000 72%, transparent 100%); mask-composite: intersect; }
-  .about-fire { width: 116vw; height: 58vw; right: auto; left: -34vw; bottom: 8svh; }
   .about-shade { background: linear-gradient(0deg, hsl(var(--background)) 6%, transparent 46%); -webkit-mask-image: none; mask-image: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-name.is-in, .about-in .about-word span, .about-in .about-rise, .err-pop { animation: none; opacity: 1; }
+  .hero-name.is-in, .about-in .about-rise, .err-pop { animation: none; opacity: 1; }
   .hero-name.is-in .hero-line::before, .hero-name.is-in .hero-line::after, .about-rim-glow { animation: none; }
 }
 
@@ -741,16 +733,47 @@
 .arcade-title { max-width: none; font-size: clamp(2rem, 6vw, 5rem); }
 
 /* ---------- Vault lamp ---------- */
-.lamp { --h: 100svh; --fx: 50%; --fy: 10%; position: absolute; inset: 0; overflow: hidden; }
+.lamp { --bx: 62.5%; --by: 20%; --h: 100svh; --fx: 50%; --fy: 10%; position: absolute; inset: 0; overflow: hidden; }
 @media (max-aspect-ratio: 1/1) { .lamp { --fx: 71%; --fy: 0%; } }
-.lamp-dark, .lamp-lit, .lamp-lit > .lamp-glow { position: absolute; inset: 0; }
-.lamp-dark { filter: brightness(0.3); }
-.lamp-lit { animation: lampOn 1.5s linear both, lampHum 11s linear 1.5s infinite; }
-.lamp-glow { background: radial-gradient(circle at 62.4% 20%, rgba(255, 236, 205, 0.34), rgba(255, 236, 205, 0.08) 9%, transparent 24%); mix-blend-mode: screen; }
+/* The picture is painted with the lamp off. Everything below is the light, on its own. */
+.lamp-light { position: absolute; inset: 0; opacity: 0; transition: opacity 0.12s linear; }
+.lamp.is-on .lamp-light { opacity: 1; animation: lampOn 1.4s linear both, lampHum 11s linear 1.4s infinite; }
+.lamp-lit { position: absolute; inset: 0; filter: brightness(2.5) sepia(0.32) saturate(1.25); --cone: conic-gradient(from 141deg at var(--bx) var(--by), transparent 0deg, #000 13deg, #000 65deg, transparent 78deg); -webkit-mask-image: var(--cone); mask-image: var(--cone); }
+.lamp-beam { position: absolute; inset: 0; mix-blend-mode: screen; background: radial-gradient(ellipse 62% 78% at var(--bx) var(--by), rgba(255, 226, 176, 0.5), rgba(255, 220, 165, 0.17) 45%, rgba(255, 220, 165, 0.05) 80%, transparent); --cone: conic-gradient(from 141deg at var(--bx) var(--by), transparent 0deg, #000 15deg, #000 63deg, transparent 78deg); -webkit-mask-image: var(--cone); mask-image: var(--cone); }
+.lamp-pool { position: absolute; left: calc(var(--bx) + 0.8%); top: 85%; width: 56%; height: 17%; transform: translate(-50%, -50%); mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 224, 170, 0.42), rgba(255, 214, 150, 0.12) 60%, transparent); }
+.lamp-bulb { position: absolute; left: var(--bx); top: var(--by); width: 26%; aspect-ratio: 1; transform: translate(-50%, -50%); mix-blend-mode: screen; background: radial-gradient(closest-side, #fff8e8 0, #ffe9bd 9%, rgba(255, 216, 150, 0.45) 17%, rgba(255, 206, 130, 0.12) 45%, transparent); }
+.lamp-switch { position: absolute; left: var(--bx); top: var(--by); width: 15%; height: 14%; transform: translate(-50%, -60%); border-radius: 50%; cursor: pointer; pointer-events: auto; }
+.lamp-moths { transition: opacity 0.6s ease; opacity: 0; }
+.lamp.is-on .lamp-moths { opacity: 1; }
 .lamp-slot { position: absolute; left: 63.6%; top: 52%; transform: translate(-50%, -50%); pointer-events: auto; }
 @media (max-aspect-ratio: 1/1) { .lamp-slot { top: 58%; } }
 @keyframes lampOn { 0%, 16% { opacity: 0; } 17%, 21% { opacity: 0.75; } 22%, 30% { opacity: 0.08; } 31%, 35% { opacity: 0.9; } 36%, 46% { opacity: 0.2; } 47% { opacity: 0.55; } 100% { opacity: 1; } }
 @keyframes lampHum { 0%, 58%, 61%, 63%, 67%, 100% { opacity: 1; } 30% { opacity: 0.95; } 59%, 60% { opacity: 0.4; } 62% { opacity: 0.55; } 65% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) {
-  [class*="live-"], .live-inner, .lamp-lit { animation: none !important; }
+  [class*="live-"], .live-inner, .lamp-light, .moon-crack i, .lost-train, .lost-train *, .lost-lantern { animation: none !important; }
 }
+
+/* ---------- About: the word vibrates in slices, like a speaker ---------- */
+.vibe { position: relative; display: block; opacity: 0; transition: opacity 0.35s ease 0.2s; }
+.vibe.is-in { opacity: 1; }
+.vibe > span { display: block; will-change: transform; }
+.vibe > span + span { position: absolute; inset: 0; }
+
+/* ---------- 404: moon, carriage, lantern ---------- */
+.moon-crack { position: absolute; left: 73.893%; top: 4.883%; width: 9.44%; height: 23.4375%; filter: drop-shadow(0 0 5px #ff3fb4) drop-shadow(0 0 16px #ff3fb4); }
+.moon-crack i { position: absolute; inset: 0; -webkit-mask: var(--crack) center / 100% 100% no-repeat; mask: var(--crack) center / 100% 100% no-repeat; }
+.moon-crack i:first-child { background: #ff7fd0; animation: crackBreathe 3.4s ease-in-out infinite; }
+.moon-crack i:last-child { background: linear-gradient(to bottom, transparent 38%, #fff 50%, transparent 62%) 0 0 / 100% 320%; animation: crackRun 2.7s cubic-bezier(0.5, 0, 0.6, 1) infinite; }
+@keyframes crackBreathe { 0%, 100% { opacity: 0.12; } 45% { opacity: 0.85; } 52% { opacity: 0.55; } 60% { opacity: 1; } }
+@keyframes crackRun { from { background-position: 0 100%; } to { background-position: 0 0; } }
+.lost-train { position: absolute; left: 85.9375%; top: 28.809%; width: 11.393%; animation: trainRoll 15s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.lost-train > div { position: relative; animation: trainRattle 0.42s steps(3) infinite; transform-origin: 30% 100%; }
+.lost-train img { position: static; display: block; width: 100%; height: auto; }
+.lost-train .lost-train-light { position: absolute; inset: 0; height: 100%; mix-blend-mode: screen; filter: brightness(1.5) drop-shadow(0 0 7px #ff5fc0); animation: trainLights 6s linear infinite; }
+@keyframes trainRoll { 0%, 100% { transform: translate(-13%, 5%) scale(1.04); } 50% { transform: translate(38%, -15%) scale(0.86); } }
+@keyframes trainRattle { 0% { transform: translateY(0) rotate(0); } 33% { transform: translateY(-1.2%) rotate(-0.35deg); } 66% { transform: translateY(0.6%) rotate(0.3deg); } }
+@keyframes trainLights { 0%, 40%, 44%, 72%, 75%, 100% { opacity: 1; } 20% { opacity: 0.7; } 42% { opacity: 0; } 73.5% { opacity: 0.15; } }
+.lost-lantern { position: absolute; left: 61%; top: -4%; width: 8.4%; margin-left: -4.2%; transform-origin: 50% 0; animation: lanternSwing 3.6s ease-in-out infinite alternate; }
+.lost-chain { width: 10.91%; aspect-ratio: 30 / 304; margin: 0 auto -1px; background-size: 100% auto; background-repeat: repeat-y; background-position: bottom; }
+@keyframes lanternSwing { from { transform: rotate(-5.5deg); } to { transform: rotate(5.5deg); } }
+@media (min-width: 768px) { .lost-chain { aspect-ratio: 30 / 646; } }
