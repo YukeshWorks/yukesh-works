@@ -28,6 +28,8 @@ const NotFound = () => {
           <img src={train} alt="" />
           <img src={trainLight} alt="" className="lost-train-light" />
         </div></div>
+        <LiveSprite name="raven" ms={72} x={104} y={71} w={14} move="cross" trip={15} delay={2} />
+        <LiveSprite name="raven" ms={60} x={106} y={17} w={6} move="cross" trip={19} delay={12} />
         {/* Hangs from the top of the page on a real chain and swings like a pendulum. */}
         <div className="lost-lantern">
           <div className="lost-chain" style={{ backgroundImage: `url(${chain})` }} />

@@ -2,7 +2,7 @@ import SpritePlayer from "./SpritePlayer";
 
 const sheets = import.meta.glob<string>("../assets/art/live/*.webp", { eager: true, query: "?url", import: "default" });
 
-export type LiveName = "window" | "moth" | "key" | "coin" | "orb" | "bat" | "butterfly" | "jelly" | "crane" | "lantern";
+export type LiveName = "window" | "moth" | "key" | "coin" | "orb" | "bat" | "butterfly" | "jelly" | "crane" | "lantern" | "raven" | "fox" | "koi";
 
 interface LiveSpriteProps {
   name: LiveName;
