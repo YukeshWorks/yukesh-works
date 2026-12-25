@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { X, Mail, Send, Check } from "lucide-react";
 
+import { cover } from "@/lib/covers";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const reduceMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -44,14 +46,16 @@ const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
     window.location.href = `mailto:mailtoyukesh33@gmail.com?subject=${subject}&body=${body}`;
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
+  // On the page body, so nothing in the page (search button, menu) can sit on top of it.
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-background/90 animate-fade-in" />
-      <div className="relative w-full max-w-md glass rounded-2xl p-6 animate-scale-in" onClick={(e) => e.stopPropagation()}>
-        <button aria-label="Close contact form" onClick={onClose} className="absolute top-4 right-4 w-8 h-8 rounded-full glass flex items-center justify-center hover:bg-primary/20 transition-all duration-200">
+      <div className="relative w-full max-w-md max-h-[90svh] overflow-auto glass rounded-2xl p-6 animate-scale-in" onClick={(e) => e.stopPropagation()}>
+        <button aria-label="Close contact form" onClick={onClose} className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full glass flex items-center justify-center hover:bg-primary/20 transition-all duration-200">
           <X className="w-4 h-4" />
         </button>
 
+        <img src={cover("mail")} alt="" className="-mx-6 -mt-6 mb-5 h-28 w-[calc(100%+3rem)] max-w-none object-cover object-[50%_62%]" />
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-2">
             <Mail className="w-5 h-5 text-primary" />
@@ -97,7 +101,8 @@ const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
           <p className="text-[10px] text-muted-foreground">WhatsApp: <a href="https://wa.me/918189936361" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">8189936361</a></p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

@@ -13,6 +13,9 @@ import ShatteredCrownsGame from "./ShatteredCrownsGame";
 import { KnightIcon } from "./chessPieces";
 import LampScene from "./LampScene";
 import { onNavigate, peekPending, clearPending, trackGame, type GameId } from "@/lib/siteEvents";
+import { cover } from "@/lib/covers";
+import Scene from "./Scene";
+import gamesBg from "@/assets/art/bg-games.webp";
 
 type VaultSection = "main" | "games-menu" | "snake" | "scratch" | "memory" | "island" | "dino" | "orbit" | "chess" | "nine17" | "umbra" | "crowns";
 
@@ -45,29 +48,22 @@ const TiltCard = ({ item, index, onOpen }: { item: (typeof VAULT_ITEMS)[number];
   };
   const onLeave = () => { if (ref.current) ref.current.style.transform = ""; };
   const Icon = item.icon;
-  const isLastOdd = index === VAULT_ITEMS.length - 1 && VAULT_ITEMS.length % 2 === 1;
   return (
-    <div className={isLastOdd ? "col-span-2 flex justify-center" : ""} style={{ animation: `vaultCardIn 0.7s cubic-bezier(0.16,1,0.3,1) ${0.15 + index * 0.08}s both` }}>
+    <div style={{ animation: `vaultCardIn 0.7s cubic-bezier(0.16,1,0.3,1) ${0.1 + index * 0.05}s both` }}>
       <button
         ref={ref}
         type="button"
+        data-slash
         onClick={onOpen}
         onPointerMove={onMove}
         onPointerLeave={onLeave}
-        className={`vault-card group relative overflow-hidden rounded-2xl p-4 flex flex-col items-center gap-2.5 text-center cursor-pointer ${isLastOdd ? "w-[calc(50%-0.375rem)]" : "w-full"}`}
+        className="game-card group"
         style={{ ["--accent" as string]: item.accent }}
       >
-        <span className="vault-card-spot" aria-hidden="true" />
-        <div className="relative w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-500 group-hover:scale-110 group-hover:-rotate-6"
-          style={{ background: `rgba(${item.accent}, 0.12)`, boxShadow: `0 0 0 1px rgba(${item.accent}, 0.25)` }}>
-          <Icon size={19} style={{ color: `rgb(${item.accent})` }} className="transition-transform duration-500 group-hover:scale-110" />
-        </div>
-        <div className="relative">
-          <h3 className="font-display text-xs font-bold text-white/85 group-hover:text-white transition-colors duration-300">{item.title}</h3>
-          <p className="text-white/35 text-[10px] mt-0.5 group-hover:text-white/55 transition-colors duration-300">{item.subtitle}</p>
-        </div>
-        <span className="relative text-[9px] font-bold uppercase tracking-[0.2em] opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300" style={{ color: `rgb(${item.accent})` }}>
-          Play →
+        <img src={cover(item.id)} alt="" loading="lazy" />
+        <span className="game-card-text">
+          <strong><Icon size={16} style={{ color: `rgb(${item.accent})` }} /> {item.title}</strong>
+          <small>{item.subtitle}</small>
         </span>
       </button>
     </div>
@@ -180,23 +176,15 @@ const VaultPage = () => {
   // Games submenu
   if (activeSection === "games-menu") {
     return (
-      <section className={`min-h-screen flex flex-col items-center justify-center relative overflow-hidden pt-20 ${isTransitioning ? 'animate-[pageFadeOut_0.3s_ease-in_forwards]' : 'page-transition'}`}>
-        <div className="absolute inset-0 bg-black" />
-        <LampScene instant opacity={0.35} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/80 pointer-events-none" />
-
+      <section className={`relative min-h-screen overflow-hidden bg-background px-5 pb-20 pt-40 md:pt-28 ${isTransitioning ? 'animate-[pageFadeOut_0.3s_ease-in_forwards]' : 'page-transition'}`}>
+        <Scene src={gamesBg} shade="center" phoneFocus="50% 30%" />
         {backButton("main")}
-
-        <div className="relative z-10 flex flex-col items-center gap-6 w-full max-w-sm px-4">
-          <div className="text-center fade-in-up">
-            <Joystick className="mx-auto mb-3 text-white/70" size={28} style={{ animation: "vaultJoy 2.8s ease-in-out infinite" }} />
-            <h2 className="font-display text-2xl font-bold text-white tracking-wider">
-              Games
-            </h2>
-            <p className="text-white/30 text-xs mt-1 tracking-wide">Select your challenge</p>
+        <div className="relative z-10 mx-auto w-full max-w-6xl">
+          <div className="fade-in-up mb-8 text-center">
+            <h2 className="page-title">The <b>arcade</b></h2>
+            <p className="page-lede mx-auto">Ten games, all free. Pick one.</p>
           </div>
-
-          <div className="grid grid-cols-2 gap-3 w-full">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             {VAULT_ITEMS.map((item, i) => (
               <TiltCard key={item.id} item={item} index={i} onOpen={() => navigateTo(item.id)} />
             ))}

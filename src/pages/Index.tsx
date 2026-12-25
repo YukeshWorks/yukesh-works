@@ -308,6 +308,9 @@ const Index = () => {
     if (new URLSearchParams(window.location.search).get("chess")) navigate({ kind: "game", game: "chess" });
   }, []);
 
+  // Every page opens at its top, not where the last page was scrolled to.
+  useEffect(() => { window.scrollTo(0, 0); }, [activeTab, showPasswordLock, showWelcomePage]);
+
   // Achievements: tabs visited, late-night visit.
   useEffect(() => { if (!isLoading) trackTab(activeTab); }, [activeTab, isLoading]);
   useEffect(() => {

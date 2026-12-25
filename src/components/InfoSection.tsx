@@ -55,14 +55,14 @@ const InfoSection = () => {
         <div ref={word} className="about-word" aria-hidden="true">
           {"VIBE".split("").map((c, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{c}</span>)}
         </div>
+        {/* Always behind the portrait, never over it. */}
+        <SpritePlayer src={fireSheet} cols={3} rows={4} frameMs={83} className="about-fire" />
         <div ref={man} className="about-man" style={rimMask}>
           <img src={cutout} alt="Portrait of Yukesh" fetchPriority="high" decoding="async" onLoad={() => setReady(true)} onError={() => setReady(true)} />
           <div className="about-rim about-rim-tint" />
           <div className="about-rim about-rim-glow" />
           <div ref={hot} className="about-rim about-rim-hot" />
         </div>
-        {/* In front of the portrait: hides where the photo ends at the sleeve. */}
-        <SpritePlayer src={fireSheet} cols={3} rows={4} frameMs={83} className="about-fire" />
         <div className="about-shade" />
       </div>
 

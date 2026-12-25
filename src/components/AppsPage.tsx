@@ -3,6 +3,9 @@ import { BellRing, Castle, Download, ExternalLink, FileSearch, FlaskConical, Gam
 import { navigate } from "@/lib/siteEvents";
 import { BIOPULSE_URL } from "@/lib/biopulse";
 import { SHATTERED_CROWNS_URL } from "@/lib/shatteredCrowns";
+import { cover } from "@/lib/covers";
+import Scene from "./Scene";
+import bg from "@/assets/art/bg-apps.webp";
 import qr from "@/assets/pulsedeck/upi-qr.png";
 import jarSheet from "@/assets/apps/donate-jar-sheet.webp";
 import hex from "@/assets/apps/hex.webp";
@@ -14,8 +17,8 @@ const BASE = import.meta.env.BASE_URL;
 // Heavy files, so only the GitHub Pages build serves these two (see deploy-pages.yml).
 const WEB_TOOLS_URL = "https://yukeshworks.github.io/yukesh-works/";
 
-type Category = "Phone and PC apps" | "Tools" | "Science" | "Games";
-const CATEGORIES: Category[] = ["Phone and PC apps", "Tools", "Science", "Games"];
+type Category = "Phone and PC apps" | "Tools and science" | "Games";
+const CATEGORIES: Category[] = ["Phone and PC apps", "Tools and science", "Games"];
 
 type AppEntry = {
   name: string;
@@ -23,6 +26,7 @@ type AppEntry = {
   kind: string;
   text: string;
   icon: typeof Gamepad2;
+  art: string;
   open?:
     | { kind: "link"; label: string; href: string }
     | { kind: "tab"; label: string; tab: "app" | "pulsedeck" };
@@ -32,6 +36,7 @@ type AppEntry = {
 const apps: AppEntry[] = [
   {
     name: "BL1NK",
+    art: "bl1nk",
     category: "Phone and PC apps",
     kind: "Android · Life OS",
     text: "A dark, offline-first life app with six areas: Plan, Fuel, Train, Route, Mind and Spend.",
@@ -41,6 +46,7 @@ const apps: AppEntry[] = [
   },
   {
     name: "PulseDeck",
+    art: "pulsedeck",
     category: "Phone and PC apps",
     kind: "Windows · Browser · Android",
     text: "Tiny living creatures that roam your screen, react to you, and help with messages, music, focus and your clipboard.",
@@ -55,6 +61,7 @@ const apps: AppEntry[] = [
   },
   {
     name: "RingShift",
+    art: "ringshift",
     category: "Phone and PC apps",
     kind: "Android · Ringer scheduler",
     text: "Switches your phone between Ring, Vibrate and Silent on a daily schedule, even when the app is closed.",
@@ -63,7 +70,8 @@ const apps: AppEntry[] = [
   },
   {
     name: "Inkdex",
-    category: "Tools",
+    art: "inkdex",
+    category: "Tools and science",
     kind: "Web · PDF search",
     text: "Finds your PDFs by what is written inside them, not by file name. Add your files and search.",
     icon: FileSearch,
@@ -72,7 +80,8 @@ const apps: AppEntry[] = [
   },
   {
     name: "Pixelforge",
-    category: "Tools",
+    art: "pixelforge",
+    category: "Tools and science",
     kind: "Web · Image upscaler and PDF maker",
     text: "Upscales images 2x, 3x or 4x with AI in your browser, views PDFs, and turns images into a PDF.",
     icon: ImageUpscale,
@@ -81,7 +90,8 @@ const apps: AppEntry[] = [
   },
   {
     name: "BioPulse",
-    category: "Science",
+    art: "biopulse",
+    category: "Tools and science",
     kind: "Web · Daily biotech news",
     text: "One evidence-labelled sentence about biotech each day, plus an explorer that shows which living things contain a compound.",
     icon: FlaskConical,
@@ -90,6 +100,7 @@ const apps: AppEntry[] = [
   },
   {
     name: "Shattered Crowns",
+    art: "crowns",
     category: "Games",
     kind: "Web · Strategy game",
     text: "Six kingdoms at war for one crown. A large game, so use Wi-Fi the first time.",
@@ -99,6 +110,7 @@ const apps: AppEntry[] = [
   },
   {
     name: "The 9:17",
+    art: "nine17",
     category: "Games",
     kind: "Web · Horror point-and-click",
     text: "A ghost story at Ashgrove Station. Sound on, lights off, about 15 minutes.",
@@ -108,6 +120,7 @@ const apps: AppEntry[] = [
   },
   {
     name: "Orbit Forge",
+    art: "orbit",
     category: "Games",
     kind: "Web · Game",
     text: "A browser game. Play it online or download the zip to keep it offline.",
@@ -117,6 +130,7 @@ const apps: AppEntry[] = [
   },
   {
     name: "Umbra Duel",
+    art: "umbra",
     category: "Games",
     kind: "Web · Silhouette fighting game",
     text: "A silhouette martial arts versus game, played in the browser.",
@@ -188,7 +202,7 @@ const DonateBox = () => {
   };
 
   return (
-    <div className="mt-16 rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+    <div className="panel mt-16 p-6 md:p-8">
       <h2 className="font-display text-2xl font-bold text-foreground">Donate</h2>
       <p className="mt-2 text-foreground/70 max-w-xl">
         Everything here is free. If you like something, scan the QR with any UPI app, or tap the jar to drop a coin.
@@ -273,15 +287,23 @@ const featured = [
   },
 ];
 
-const AppsPage = () => (
-  <section className="min-h-[100svh] page-transition bg-background pt-24 pb-16 px-5">
-    <div className="mx-auto max-w-5xl">
-      <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight text-foreground">Apps</h1>
-      <p className="mt-3 max-w-xl text-lg text-foreground/80">Everything I've built, free to try. Download it or open it in the browser.</p>
+const slug = (c: string) => c.toLowerCase().replace(/ /g, "-");
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-2">
+const AppsPage = () => (
+  <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-16">
+    <Scene src={bg} phoneFocus="76% 45%" />
+    <div className="relative z-10 mx-auto max-w-6xl">
+      <div className="page-hero">
+        <h1 className="page-title">App <b>market</b></h1>
+        <p className="page-lede">Everything I've built, free to try. Download it or open it in the browser.</p>
+        <nav aria-label="App categories" className="mt-6 flex flex-wrap gap-x-6 gap-y-1">
+          {CATEGORIES.map((c) => <a key={c} href={`#${slug(c)}`} className="about-link">{c}</a>)}
+        </nav>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
         {featured.map((a) => (
-          <article key={a.name} className="flex min-w-0 flex-col gap-6 rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+          <article key={a.name} className="flex min-w-0 flex-col gap-6 panel p-6">
             {a.phone}
             <div className="flex min-w-0 flex-1 flex-col">
               <h2 className="font-display text-2xl font-bold text-foreground">{a.name}</h2>
@@ -303,27 +325,24 @@ const AppsPage = () => (
         ))}
       </div>
 
-      <h2 className="mt-14 font-display text-2xl font-bold text-foreground">How to install</h2>
+      <h2 className="section-title mt-16">How to install</h2>
       <ol className="mt-4 grid max-w-2xl list-decimal gap-2 pl-5 text-foreground/80 marker:text-primary">
         <li>Open this page on your Android phone and tap Download APK.</li>
         <li>Open the file. If Android asks, allow your browser to install unknown apps.</li>
         <li>In PulseDeck, tap Widget animation, choose a look, then Add to home.</li>
       </ol>
       {CATEGORIES.map((category) => (
-      <section key={category} aria-label={category}>
-      <h2 className="mt-14 font-display text-2xl font-bold text-foreground">{category}</h2>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <section key={category} id={slug(category)} aria-label={category} className="scroll-mt-24">
+      <h2 className="section-title mt-16">{category}</h2>
+      <div className={`mt-6 grid gap-5 sm:grid-cols-2 ${category === "Games" ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
         {apps.filter((app) => app.category === category).map((app) => (
-          <div key={app.name} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex flex-col gap-3">
-            <div className="flex items-start gap-3">
-              <app.icon className="w-6 h-6 shrink-0 text-primary mt-0.5" />
-              <div className="min-w-0">
-                <h3 className="font-display text-lg font-semibold text-foreground">{app.name}</h3>
-                <p className="text-xs text-foreground/50">{app.kind}</p>
-              </div>
-            </div>
-            <p className="text-sm text-foreground/70">{app.text}</p>
-            <div className="mt-auto pt-2 flex flex-wrap gap-2">
+          <article key={app.name} className="win-panel win-panel-live flex flex-col" data-slash>
+            <div className="win-bar"><span>{app.kind}</span><i aria-hidden="true" /></div>
+            <div className="win-art win-art-wide"><img src={cover(app.art)} alt="" loading="lazy" /></div>
+            <div className="flex flex-1 flex-col p-4">
+            <h3 className="flex items-center gap-2 font-display text-xl font-extrabold text-foreground"><app.icon className="h-5 w-5 shrink-0 text-primary" aria-hidden /> {app.name}</h3>
+            <p className="mt-1.5 text-[15px] leading-snug text-foreground/75">{app.text}</p>
+            <div className="mt-auto flex flex-wrap gap-2 pt-4">
               {app.open && (app.open.kind === "tab" ? (
                 <button
                   type="button"
@@ -348,7 +367,8 @@ const AppsPage = () => (
                 </a>
               ))}
             </div>
-          </div>
+            </div>
+          </article>
         ))}
       </div>
       </section>

@@ -8,6 +8,7 @@ import Services from "./pages/Services";
 import NotFound from "./pages/NotFound";
 import CommandPalette from "./components/CommandPalette";
 import AchievementToasts from "./components/AchievementToasts";
+import SlashLayer from "@/components/SlashLayer";
 
 const queryClient = new QueryClient();
 
@@ -19,6 +20,7 @@ const App = () => (
       <AchievementToasts />
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <CommandPalette />
+        <SlashLayer />
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/services" element={<Services />} />

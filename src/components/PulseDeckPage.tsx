@@ -9,6 +9,9 @@ import popup from "@/assets/pulsedeck/popup.webp";
 import bugs from "@/assets/pulsedeck/bugs.webp";
 import qr from "@/assets/pulsedeck/upi-qr.png";
 
+import Scene from "./Scene";
+import bg from "@/assets/art/bg-pulse.webp";
+
 const REL = `${import.meta.env.BASE_URL}downloads/pulsedeck/`;
 const UPI_ID = "mailtoyukesh33-1@okicici";
 const UPI_LINK = `upi://pay?pa=${UPI_ID}&pn=Yukesh%20Kumar&tn=Support%20PulseDeck&cu=INR`;
@@ -44,54 +47,47 @@ const PulseDeckPage = () => {
     try { await navigator.clipboard.writeText(UPI_ID); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
   };
   return (
-    <section className="min-h-[100svh] page-transition bg-background pt-24 pb-16 px-5">
-      <div className="mx-auto max-w-5xl">
-        {/* hero */}
-        <div className="grid gap-10 md:grid-cols-[1.05fr_1fr] items-center">
-          <div className="min-w-0">
-            <h1 className="font-display text-4xl md:text-5xl font-bold tracking-tight text-foreground">PulseDeck</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Windows · Browser · Android · version 2.0 · free</p>
-            <p className="mt-5 text-lg text-foreground/80 max-w-xl">
-              Tiny living creatures for your screen. They roam the edge of your desktop or browser, react to you,
-              and quietly help: unread messages, music, focus and your clipboard.
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a href={REL + "PulseDeck-Windows-Setup.exe"} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-lg transition-opacity duration-150 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                <Download className="w-5 h-5" /> Download for Windows
-              </a>
-              <a href="#pd-downloads" className="text-sm font-semibold text-foreground/70 underline-offset-4 hover:underline">All platforms</a>
-            </div>
+    <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-16">
+      <Scene src={bg} phoneFocus="80% 30%" />
+      <div className="relative z-10 mx-auto max-w-6xl">
+        {/* hero: the creatures live in the painted web */}
+        <div className="page-hero relative">
+          <h1 className="page-title">Pulse<b>Deck</b></h1>
+          <p className="mt-3 text-sm text-foreground/75">Windows, browser and Android. Version 2.0, free.</p>
+          <p className="page-lede">
+            Tiny living creatures for your screen. They roam the edge of your desktop or browser, react to you,
+            and quietly help: unread messages, music, focus and your clipboard.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-5">
+            <a href={REL + "PulseDeck-Windows-Setup.exe"} className="cta"><Download className="h-5 w-5" /> Download for Windows</a>
+            <a href="#pd-downloads" className="about-link">All platforms</a>
           </div>
-          <div className="grid grid-cols-2 gap-3 min-w-0">
-            {[firefly, scorpion, mantis, dragonfly].map((src, i) => (
-              <div key={i} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 aspect-[4/3] overflow-hidden">
-                <img src={src} alt={creatures.find((c) => c.img === src)?.kind + " creature"} loading="lazy" className="h-full w-full object-contain drop-shadow-xl" />
-              </div>
-            ))}
+          <div className="pd-swarm" aria-hidden="true">
+            {[scorpion, firefly, mantis, dragonfly].map((src, i) => <img key={src} src={src} alt="" className={`pd-bug pd-bug-${i + 1}`} />)}
           </div>
         </div>
 
         {/* creatures */}
-        <h2 className="mt-16 font-display text-2xl font-bold text-foreground">Pick your creature</h2>
+        <h2 className="section-title">Pick your creature</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {creatures.map((c) => (
-            <div key={c.name} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <div key={c.name} className="panel p-5">
               <img src={c.img} alt={c.kind} loading="lazy" className="h-28 w-full object-contain" />
               <h3 className="mt-3 font-display text-base font-semibold text-foreground">{c.name} <span className="text-foreground/50 font-normal">· {c.kind}</span></h3>
               <p className="mt-1 text-sm text-foreground/70">{c.text}</p>
             </div>
           ))}
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="panel p-5">
             <h3 className="font-display text-base font-semibold text-foreground">And the originals</h3>
             <p className="mt-1 text-sm text-foreground/70">Pulse the street spider, Hex the void spider, the mech spider, Glitch Phantom and the cyber centipede, in the Windows app.</p>
           </div>
         </div>
 
         {/* features */}
-        <h2 className="mt-16 font-display text-2xl font-bold text-foreground">More than a mascot</h2>
+        <h2 className="section-title mt-16">More than a mascot</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f) => (
-            <div key={f.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <div key={f.title} className="panel p-5">
               <f.icon className="w-5 h-5 text-primary" />
               <h3 className="mt-2 font-display text-base font-semibold text-foreground">{f.title}</h3>
               <p className="mt-1.5 text-sm text-foreground/70">{f.text}</p>
@@ -104,10 +100,10 @@ const PulseDeckPage = () => {
         </div>
 
         {/* downloads */}
-        <h2 id="pd-downloads" className="mt-16 font-display text-2xl font-bold text-foreground scroll-mt-24">Download</h2>
+        <h2 id="pd-downloads" className="section-title mt-16 scroll-mt-24">Download</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {downloads.map((d) => (
-            <a key={d.file} href={(d as { href?: string }).href ?? REL + d.file} className="group rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex gap-4 transition hover:border-primary/60">
+            <a key={d.file} href={(d as { href?: string }).href ?? REL + d.file} className="group panel p-5 flex gap-4 transition hover:border-primary/60">
               <d.icon className="w-7 h-7 shrink-0 text-primary" />
               <div className="min-w-0">
                 <h3 className="font-display text-base font-semibold text-foreground">{d.title} <span className="text-foreground/50 font-normal text-sm">· {d.sub}</span></h3>
@@ -134,7 +130,7 @@ const PulseDeckPage = () => {
               <p>Everything is free. If PulseDeck made your screen a little more fun, you can support me to keep building more things like this.</p>
             </div>
           </div>
-          <div id="support" className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center scroll-mt-24">
+          <div id="support" className="panel p-6 text-center scroll-mt-24">
             <Heart className="w-6 h-6 mx-auto text-primary" />
             <h3 className="mt-2 font-display text-lg font-semibold text-foreground">Support Yukesh</h3>
             <p className="mt-1 text-sm text-foreground/70">Scan with any UPI app (GPay, PhonePe, Paytm)</p>
