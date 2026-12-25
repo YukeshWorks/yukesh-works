@@ -4,7 +4,7 @@ const VERT = `attribute vec2 p; varying vec2 uv; void main() { uv = vec2(p.x * .
 
 /*
  * Brings one painted backdrop to life. Positions are pixels of the 1536 x 1024 picture.
- * plate = the picture with the movable things taken out.
+ * plate = the picture painted without the movable things; only needed when move() is used.
  * mask  = red: the movable things, green: where anything happens at all, blue: how bright the picture is there.
  * Each scene brings three small GLSL functions:
  *   vec2 move(vec2 q)          how far the movable thing at q has travelled
@@ -38,10 +38,10 @@ const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => {
   im.src = src;
 });
 
-interface SceneLifeProps { pic: string; plate: string; mask: string; scene: string }
+interface SceneLifeProps { pic: string; plate?: string; mask: string; scene: string }
 
 /** Put inside <Scene>. Pauses off screen; the still picture shows when motion is reduced or WebGL is missing. */
-const SceneLife = ({ pic, plate, mask, scene }: SceneLifeProps) => {
+const SceneLife = ({ pic, mask, scene, plate = mask }: SceneLifeProps) => {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {

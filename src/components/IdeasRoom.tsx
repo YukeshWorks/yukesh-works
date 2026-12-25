@@ -1,32 +1,15 @@
 import SceneLife from "./SceneLife";
 import pic from "@/assets/art/bg-ideas.webp";
 import picMd from "@/assets/art/bg-ideas-md.webp";
-import plate from "@/assets/art/ideas-plate.webp";
 import mask from "@/assets/art/ideas-mask.webp";
 import plane1 from "@/assets/art/ideas-plane1.webp";
 import plane2 from "@/assets/art/ideas-plane2.webp";
 import plane3 from "@/assets/art/ideas-plane3.webp";
 
 const SCENE = `
-vec2 move(vec2 q) {
-  float wind = .7 + .3 * sin(t * .6);
-  if (q.x > 850. && q.x < 1015. && q.y > 50. && q.y < 375.) {                       // lantern, and its tassel trailing behind
-    float late = smoothstep(265., 356., q.y);
-    return turn(q, vec2(933., 64.), .05 * sin(t * 1.25) + .06 * late * sin(t * 1.25 - 1.1));
-  }
-  if (q.x > 1200. && q.y > 780.) {                                                   // cloth, held by the table edge
-    float d = smoothstep(800., 1000., q.y);
-    return -vec2(d * wind * (7. * sin(t * 1.4 - q.y * .018) + 2.5 * sin(t * 2.9 + q.x * .06)), 0.);
-  }
-  if (q.x > 1040. && q.x < 1320. && q.y > 270.) return -wind * vec2(2.4 * sin(t * 1.6 + q.y * .05), 1.2 * cos(t * 2.1 + q.x * .06));  // blossoms
-  return -wind * vec2(3.4 * sin(t * 1.3 + q.y * .021) + 1.4 * sin(t * 2.7 + q.x * .07), 1.8 * cos(t * 1.7 + (q.x + q.y) * .04));       // vines
-}
+vec2 move(vec2 q) { return vec2(0.); }
 vec2 bend(vec2 q) {
-  float up = smoothstep(705., 640., q.y);
-  vec2 v = -blob(q, vec2(772., 665.), vec2(38., 34.)) * up * vec2(4. * sin(t * 1.1 + q.y * .02), 0.);                          // terrarium plant
-  v.y += 1.4 * sin(q.x * .22 + t * 3.) * (blob(q, vec2(926., 659.), vec2(24., 5.)) + blob(q, vec2(986., 659.), vec2(24., 5.)));     // liquid surface
-  if (length(q - vec2(1494., 577.)) < 32.) v += turn(q, vec2(1494., 577.), t * .5);                                          // gear
-  return v;
+  return vec2(0., 1.4 * sin(q.x * .22 + t * 3.) * (blob(q, vec2(926., 659.), vec2(24., 5.)) + blob(q, vec2(986., 659.), vec2(24., 5.))));  // liquid surface
 }
 float bubbles(vec2 q, vec2 at, float w, float h, float k) {
   float s = 0.;
@@ -47,7 +30,7 @@ vec3 light(vec2 q, vec3 c, float glow) {
   c += pink * pane * smoothstep(70., 76., dm) * exp(-(dm - 72.) / 38.) * (.17 + .1 * sin(t * .8));
   // lantern candle
   float fl = .5 + .28 * sin(t * 2.3) + .14 * sin(t * 7.1) + .08 * sin(t * 13.7);
-  float lan = blob(q, vec2(933. - 7. * sin(t * 1.25), 196.), vec2(105., 95.));
+  float lan = blob(q, vec2(933., 196.), vec2(105., 95.));
   c += (c * glow * .55 + pink * .07) * lan * fl;
   // coral: a pulse climbs from the trunk to the tips
   float cor = step(length((q - vec2(1108., 630.)) / vec2(62., 58.)), 1.) * step(q.y, 684.);
@@ -84,10 +67,10 @@ vec3 light(vec2 q, vec3 c, float glow) {
 
 const PLANES = [[67.578, 27.344, 5.729], [62.109, 34.18, 5.078], [57.812, 39.258, 5.469]];
 
-/** The Ideas workshop: lantern, vines, cloth, moon, coral, flasks, tablet, gear and planes all move by code. */
+/** The Ideas workshop: moon, lantern, coral, flasks, tablet, lamp and steam glow and flicker; the planes float. */
 const IdeasRoom = () => (
   <>
-    <SceneLife pic={window.innerWidth < 768 ? picMd : pic} plate={plate} mask={mask} scene={SCENE} />
+    <SceneLife pic={window.innerWidth < 768 ? picMd : pic} mask={mask} scene={SCENE} />
     {[plane1, plane2, plane3].map((src, i) => (
       <div key={src} className="paper-plane" style={{ left: `${PLANES[i][0]}%`, top: `${PLANES[i][1]}%`, width: `${PLANES[i][2]}%`, "--wait": `${i * 0.7}s` } as React.CSSProperties}>
         <img src={src} alt="" />
