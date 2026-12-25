@@ -1,7 +1,10 @@
 import { useEffect, useRef } from "react";
 
 interface SceneProps {
+  /** 3072px wide picture. */
   src: string;
+  /** The same picture at 1920px, for smaller screens. */
+  srcMd: string;
   /** Which part of the picture stays visible on a narrow phone. */
   phoneFocus?: string;
   /** Which part stays visible on a wide screen. */
@@ -11,7 +14,7 @@ interface SceneProps {
 }
 
 /** Full-width painted backdrop at the top of a page. Drifts a little against the cursor and fades out below. */
-const Scene = ({ src, phoneFocus = "78% 30%", focus = "100% 25%", shade = "left" }: SceneProps) => {
+const Scene = ({ src, srcMd, phoneFocus = "78% 30%", focus = "100% 25%", shade = "left" }: SceneProps) => {
   const img = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
@@ -35,7 +38,7 @@ const Scene = ({ src, phoneFocus = "78% 30%", focus = "100% 25%", shade = "left"
 
   return (
     <div className="scene" aria-hidden="true" style={{ "--focus": focus, "--phone-focus": phoneFocus } as React.CSSProperties}>
-      <img ref={img} src={src} alt="" fetchPriority="high" decoding="async" className="scene-img" />
+      <img ref={img} src={src} srcSet={`${srcMd} 1920w, ${src} 3072w`} sizes="max(105vw, 158vh)" alt="" fetchPriority="high" decoding="async" className="scene-img" />
       <div className={shade === "left" ? "scene-shade" : "scene-shade scene-shade-center"} />
     </div>
   );

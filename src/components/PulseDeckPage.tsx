@@ -11,6 +11,7 @@ import qr from "@/assets/pulsedeck/upi-qr.png";
 
 import Scene from "./Scene";
 import bg from "@/assets/art/bg-pulse.webp";
+import bgMd from "@/assets/art/bg-pulse-md.webp";
 
 const REL = `${import.meta.env.BASE_URL}downloads/pulsedeck/`;
 const UPI_ID = "mailtoyukesh33-1@okicici";
@@ -48,7 +49,7 @@ const PulseDeckPage = () => {
   };
   return (
     <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-16">
-      <Scene src={bg} phoneFocus="80% 30%" />
+      <Scene src={bg} srcMd={bgMd} phoneFocus="80% 30%" />
       <div className="relative z-10 mx-auto max-w-6xl">
         {/* hero: the creatures live in the painted web */}
         <div className="page-hero relative">
