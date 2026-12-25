@@ -53,7 +53,7 @@ const PulseDeckPage = () => {
   };
   return (
     <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-16">
-      <Scene src={bg} srcMd={bgMd} phoneFocus="80% 30%">
+      <Scene name="pulse" src={bg} srcMd={bgMd} phoneFocus="80% 30%">
         <SceneGlow scene="pulse" pic={bgMd} />
         <CreatureShow images={SHOW} className="pd-show" />
       </Scene>

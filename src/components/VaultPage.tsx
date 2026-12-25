@@ -180,7 +180,7 @@ const VaultPage = () => {
   if (activeSection === "games-menu") {
     return (
       <section className={`relative min-h-screen overflow-hidden bg-background px-5 pb-20 pt-40 md:pt-28 ${isTransitioning ? 'animate-[pageFadeOut_0.3s_ease-in_forwards]' : 'page-transition'}`}>
-        <Scene src={gamesBg} srcMd={gamesBgMd} shade="center" phoneFocus="50% 30%"><SceneGlow scene="games" pic={gamesBgMd} /></Scene>
+        <Scene name="games" src={gamesBg} srcMd={gamesBgMd} shade="center" phoneFocus="50% 30%"><SceneGlow scene="games" pic={gamesBgMd} /></Scene>
         {backButton("main")}
         <div className="relative z-10 mx-auto w-full max-w-6xl">
           <div className="fade-in-up mb-8 text-center">

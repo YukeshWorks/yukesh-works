@@ -30,7 +30,7 @@ const HomeGirl = () => {
 
   return (
     <>
-      <div className="girl-hair"><SpritePlayer src={ponytail} cols={4} rows={3} frameMs={110} className="block h-auto w-full" /></div>
+      <div className="girl-hair"><SpritePlayer src={ponytail} cols={4} rows={3} frameMs={110} fit className="block h-auto w-full" /></div>
       <img src={front} alt="" className="girl-front" />
       <div ref={eyes} className="girl-eyes" style={{ backgroundImage: `url(${blinkSrc})` }} />
     </>

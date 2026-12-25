@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import bg from "@/assets/art/bg-vault.webp";
 import bgMd from "@/assets/art/bg-vault-md.webp";
 import SceneGlow from "./SceneGlow";
+import SceneImage from "./SceneImage";
+import { onPace } from "@/lib/pace";
 import LiveSprite from "./LiveSprite";
 
 /*
@@ -31,7 +33,7 @@ const VaultLamp = ({ onReady, children }: VaultLampProps) => {
   useEffect(() => {
     const canvas = rain.current, box = pic.current, ctx = canvas?.getContext("2d");
     if (!canvas || !box || !ctx || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let W = 0, H = 0, raf = 0, last = performance.now(), px = 0, py = 0, pw = 1, ph = 1;
+    let W = 0, H = 0, last = performance.now(), px = 0, py = 0, pw = 1, ph = 1;
     let drops: { x: number; y: number; v: number; l: number }[] = [];
     const build = () => {
       const c = canvas.getBoundingClientRect(), b = box.getBoundingClientRect();
@@ -48,7 +50,6 @@ const VaultLamp = ({ onReady, children }: VaultLampProps) => {
       return d < 1 ? 1 - d * d : 0;
     };
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       ctx.clearRect(0, 0, W, H);
@@ -64,11 +65,11 @@ const VaultLamp = ({ onReady, children }: VaultLampProps) => {
     build();
     const ro = new ResizeObserver(build);
     ro.observe(canvas);
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    const stop = onPace(frame);
+    return () => { stop(); ro.disconnect(); };
   }, []);
 
-  const img = <img src={bg} srcSet={`${bgMd} 1920w, ${bg} 3072w`} sizes="max(100vw, 150vh)" alt="" decoding="async" />;
+  const img = <SceneImage name="vault" src={bg} srcMd={bgMd} sizes="max(100vw, 150vh)" phoneX={71} />;
   return (
     <div className={`lamp ${on ? "is-on" : ""}`}>
       <div ref={pic} className="scene-pic">

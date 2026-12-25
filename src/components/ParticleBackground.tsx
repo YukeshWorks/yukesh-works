@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback } from "react";
+import { onPace } from "@/lib/pace";
 
 const PARTICLE_COUNT = 35;
 
@@ -6,7 +7,6 @@ const ParticleBackground = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mouseRef = useRef({ x: -100, y: -100 });
   const particlesRef = useRef<{ x: number; y: number; vx: number; vy: number; size: number; opacity: number }[]>([]);
-  const rafRef = useRef<number>(0);
   const hslRef = useRef({ h: 185, s: 80, l: 50 });
 
   const init = useCallback((w: number, h: number) => {
@@ -58,7 +58,7 @@ const ParticleBackground = () => {
       const step = last ? Math.min((t - last) / 16.67, 3) : 1;
       last = t;
       // Nothing to animate under the command palette's dark overlay.
-      if (document.body.dataset.palette === "open") { rafRef.current = requestAnimationFrame(draw); return; }
+      if (document.body.dataset.palette === "open") return;
       ctx.clearRect(0, 0, w, h);
       const { h: ch, s: cs, l: cl } = hslRef.current;
       ctx.fillStyle = `hsl(${ch}, ${cs}%, ${cl}%)`;
@@ -85,12 +85,11 @@ const ParticleBackground = () => {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-      rafRef.current = requestAnimationFrame(draw);
     };
-    rafRef.current = requestAnimationFrame(draw);
+    const stop = onPace(draw);
 
     return () => {
-      cancelAnimationFrame(rafRef.current);
+      stop();
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMove);
     };

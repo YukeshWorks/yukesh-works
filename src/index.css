@@ -807,7 +807,10 @@
 @media (prefers-reduced-motion: reduce) { .note { animation: none; } }
 
 /* ---------- Vault: the spirit fox runs down the street, then rests a while ---------- */
-.fox-run { position: absolute; left: 0; bottom: 1.5%; width: clamp(150px, 17vw, 330px); pointer-events: none; animation: foxRun 13s linear 2s infinite both; }
+.fox-run { position: absolute; left: 0; bottom: 3%; width: clamp(76px, 7.5vw, 145px); pointer-events: none; animation: foxRun 15s linear 2s infinite both; }
 .fox-run::before { content: ""; position: absolute; left: 8%; right: 22%; bottom: -3%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 45, 160, 0.4), transparent); }
 @keyframes foxRun { 0% { transform: translateX(104vw); } 48%, 100% { transform: translateX(-110%); } }
 @media (prefers-reduced-motion: reduce) { .fox-run { display: none; } }
+
+/* Set by lib/pace.ts only on devices that cannot keep up: frosted glass becomes plain tinted glass. */
+[data-lite] nav *, [data-lite] [class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

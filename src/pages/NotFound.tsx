@@ -19,7 +19,7 @@ const NotFound = () => {
 
   return (
     <main className="relative flex min-h-screen items-center overflow-hidden bg-background px-5">
-      <Scene src={bg} srcMd={bgMd} phoneFocus="72% 40%">
+      <Scene name="lost" src={bg} srcMd={bgMd} phoneFocus="72% 40%">
         <SceneGlow scene="lost" pic={bgMd} />
         {/* The crack in the moon breathes, and light runs down it. */}
         <div className="moon-crack" style={{ "--crack": `url(${crack})` } as React.CSSProperties}><i /><i /></div>
