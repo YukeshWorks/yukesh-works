@@ -23,8 +23,8 @@ A personal portfolio and interactive playground for Yukesh Kumar.
 | Phone and PC apps | PulseDeck, PulseDeck AOD | `android-pulsedeck-widget/`, `android-aod/`, `public/aod/`, `public/extension/` |
 | Phone and PC apps | RingShift | `shuffle-`, branch `ringshift` |
 | Phone and PC apps | Needle Pocket | `oombu`, folder `needle-pocket/` |
-| Tools | Inkdex | `public/inkdex/`; Android project in `oombu` |
-| Tools | Pixelforge | `public/pixelforge/` |
+| Tools | Inkdex | `web-tools/inkdex/`; Android project in `oombu` |
+| Tools | Pixelforge | `web-tools/pixelforge/` |
 | Science | BioPulse | `bio-pulse` |
 | Games | Shattered Crowns | `games/shattered-crowns/` |
 | Games | Orbit Forge, The 9:17, Umbra Duel, Chrome Dino | `public/` |

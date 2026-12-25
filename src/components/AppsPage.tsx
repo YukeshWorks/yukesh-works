@@ -12,6 +12,9 @@ import aod from "@/assets/apps/aod.webp";
 import aodStill from "@/assets/apps/aod-still.webp";
 const BASE = import.meta.env.BASE_URL;
 
+// Heavy files, so only the GitHub Pages build serves these two (see deploy-pages.yml).
+const WEB_TOOLS_URL = "https://yukeshworks.github.io/yukesh-works/";
+
 type Category = "Phone and PC apps" | "Tools" | "Science" | "Games";
 const CATEGORIES: Category[] = ["Phone and PC apps", "Tools", "Science", "Games"];
 
@@ -65,7 +68,7 @@ const apps: AppEntry[] = [
     kind: "Web · PDF search",
     text: "Finds your PDFs by what is written inside them, not by file name. Add your files and search.",
     icon: FileSearch,
-    open: { kind: "link", label: "Open Inkdex", href: `${BASE}inkdex/index.html` },
+    open: { kind: "link", label: "Open Inkdex", href: `${WEB_TOOLS_URL}inkdex/` },
     downloads: [],
   },
   {
@@ -74,7 +77,7 @@ const apps: AppEntry[] = [
     kind: "Web · Image upscaler and PDF maker",
     text: "Upscales images 2x, 3x or 4x with AI in your browser, views PDFs, and turns images into a PDF.",
     icon: ImageUpscale,
-    open: { kind: "link", label: "Open Pixelforge", href: `${BASE}pixelforge/index.html` },
+    open: { kind: "link", label: "Open Pixelforge", href: `${WEB_TOOLS_URL}pixelforge/` },
     downloads: [],
   },
   {
