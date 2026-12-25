@@ -345,9 +345,9 @@ final class AnimEngine {
         v.setViewVisibility(clock, sand || run ? View.VISIBLE : View.GONE);
         v.setViewVisibility(timer, dig ? View.VISIBLE : View.GONE);
         if (sand || run) {
-            float s = h * (sand ? .52f : .30f);
+            float s = h * (sand ? .40f : .30f);
             v.setTextViewTextSize(clock, px, s); v.setTextColor(clock, sand ? 0xFFFFB347 : 0xFFFFFFFF);
-            v.setViewPadding(clock, Math.round(l + w * (sand ? .5f : .72f) - s * (sand ? 1.05f : 1.0f)), Math.round(t + h * (sand ? .02f : 0)), 0, 0);
+            v.setViewPadding(clock, Math.round(l + w * (sand ? .5f : .72f) - s * 1.0f), Math.round(t + h * (sand ? .16f : 0)), 0, 0);
         }
         if (dig) {
             float s = h * .24f;

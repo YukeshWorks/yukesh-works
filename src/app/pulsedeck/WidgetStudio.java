@@ -113,7 +113,7 @@ public final class WidgetStudio extends Activity {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(92), -2); p.rightMargin = dp(8);
             tiles.addView(t, p);
             thumbs.execute(() -> {
-                AnimEngine.Clip c = AnimEngine.load(this, a[0], dp(60));
+                AnimEngine.Clip c = AnimEngine.load(this, PxArt.is(a[0]) ? a[0] + "#" : a[0], dp(60));
                 AnimationDrawable d = new AnimationDrawable();
                 for (Bitmap b : c.frames) d.addFrame(new BitmapDrawable(getResources(), b), c.interval);
                 ui.post(() -> { im.setImageDrawable(d); d.start(); });

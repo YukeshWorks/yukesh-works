@@ -30,7 +30,7 @@ public final class AnimWidget extends AppWidgetProvider {
                 if (first != null) first.run();
                 boolean live = false, home = false;
                 for (int i : m.getAppWidgetIds(new ComponentName(app, AnimWidget.class))) { String s = AnimConfig.load(app, i).src; live |= PxArt.is(s); home |= s.equals("px_home"); }
-                if (first == null) PxArt.refresh(app, live);
+                if (first == null) { PxArt.refresh(app, live); PxArt.alarm(app); }      // alarms are lost on a restart; this puts them back
                 for (int i : ids) if (first == null || PxArt.is(AnimConfig.load(app, i).src)) update(app, m, i);
                 if (home) { long w = PxArt.p(app).getLong("wAt", 0); PxArt.weather(app); if (PxArt.p(app).getLong("wAt", 0) != w) for (int i : ids) if (AnimConfig.load(app, i).src.equals("px_home")) update(app, m, i); }
             } finally { if (r != null) r.finish(); }

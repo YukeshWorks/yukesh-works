@@ -14,8 +14,8 @@ import org.json.*;
 final class PxArt {
     static final String TAP = "app.pulsedeck.PX_TAP", TICK = "app.pulsedeck.PX_TICK";
     private static final int[][] DIGIT = {{14,17,17,17,17,17,14},{4,12,4,4,4,4,14},{14,17,1,2,4,8,31},{31,2,4,2,1,17,14},{2,6,10,18,31,2,2},{31,16,30,1,1,17,14},{6,8,16,30,17,17,14},{31,1,2,4,8,8,8},{14,17,17,14,17,17,14},{14,17,17,15,1,2,12}};
-    private static final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/";
-    private static final String[] SMALL = {"25755","65656","34443","65556","74647","74644","34553","55755","72227","11152","55655","44447","57755","65555","25552","65644","25563","65655","34216","72222","55557","55552","55775","55255","55222","71247","75557","26227","71747","71717","55711","74717","74757","71122","75757","75717","11244"};
+    private static final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/%";
+    private static final String[] SMALL = {"25755","65656","34443","65556","74647","74644","34553","55755","72227","11152","55655","44447","57755","65555","25552","65644","25563","65655","34216","72222","55557","55552","55775","55255","55222","71247","75557","26227","71747","71717","55711","74717","74757","71122","75757","75717","11244","51245"};
 
     private PxArt() { }
     static SharedPreferences p(Context c) { return c.getSharedPreferences("pixel", 0); }
@@ -75,7 +75,7 @@ final class PxArt {
                 long span = Math.max(1, dayN(exam(c)) - dayN(p(c).getString("from", today())));
                 return String.format(Locale.US, "%02d", near(Math.round(100 - 100f * left / span), 6, 20, 35, 50, 65, 80, 97));
             }
-            case "home": return p(c).getString("wx", "clear");
+            case "home": { String w = p(c).getString("wx", "clear"); int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY); return w.equals("clear") && (h < 6 || h >= 19) ? "night" : w; }
             case "run": { int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY); return h < 5 || h >= 20 ? "night" : h < 7 ? "dawn" : h >= 18 ? "dusk" : "day"; }
             case "mine": { long e = focusEnd(c); return e == 0 ? "idle" : e > System.currentTimeMillis() ? "dig" : "done"; }
             default: return "a";
@@ -83,6 +83,7 @@ final class PxArt {
     }
 
     static AnimEngine.Clip load(Context c, String src, int side) throws IOException {
+        boolean thumb = src.endsWith("#"); if (thumb) src = src.substring(0, src.length() - 1);
         String key = src.substring(3), want = state(c, key) + "_", dir = "px/" + key, file = null;
         AnimEngine.Clip k = new AnimEngine.Clip();
         String[] all = c.getAssets().list(dir);
@@ -94,11 +95,12 @@ final class PxArt {
         BitmapFactory.Options o = new BitmapFactory.Options(); o.inScaled = false;
         Bitmap strip; try (InputStream in = c.getAssets().open(dir + "/" + file)) { strip = BitmapFactory.decodeStream(in, null, o); }
         if (strip == null) return k;
-        int w = strip.getWidth(), h = strip.getHeight() / n, z = Math.max(1, side / w);
+        int w = strip.getWidth(), h = strip.getHeight() / n, vw = key.equals("sand") ? 60 : w, z = Math.max(1, side / vw);
         for (int i = 0; i < n; i++) {
             Bitmap f = Bitmap.createBitmap(strip, 0, i * h, w, h).copy(Bitmap.Config.ARGB_8888, true);
             numbers(c, key, f);
-            k.frames.add(z > 1 ? Bitmap.createScaledBitmap(f, w * z, h * z, false) : f);        // whole pixels stay sharp
+            if (key.equals("sand")) { f = Bitmap.createBitmap(f, 34, 0, 60, 60); if (thumb) { Calendar t = Calendar.getInstance(); clock(f, t.get(Calendar.HOUR), t.get(Calendar.MINUTE)); } }
+            k.frames.add(z > 1 ? Bitmap.createScaledBitmap(f, vw * z, h * z, false) : f);        // whole pixels stay sharp
         }
         return k;
     }
@@ -125,12 +127,16 @@ final class PxArt {
                 Calendar n = Calendar.getInstance(); float k = (n.get(Calendar.HOUR_OF_DAY) * 60 + n.get(Calendar.MINUTE)) / 1440f;
                 rect(b, 6, 54, 116, 3, 0xFF1B1622); int m = Math.round(k * 114);
                 for (int i = 0; i < m; i++) rect(b, 7 + i, 55, 1, 1, Color.rgb(255, 122 + 91 * i / 114, 89 - 15 * i / 114));
-                rect(b, 6 + m, 53, 2, 5, W); small(b, Math.round(k * 100) + "", 6, 4, W, INK); break; }
+                rect(b, 6 + m, 53, 2, 5, W); small(b, Math.round(k * 100) + "%", 6, 4, W, INK); break; }
             case "mine": if (focusEnd(c) > 0 && focusEnd(c) <= System.currentTimeMillis()) small(b, "DONE", 22, 6, Y, INK); else if (focusEnd(c) == 0) small(b, "TAP " + minutes(c), 18, 8, Y, INK); break;
             default: break;
         }
     }
 
+    private static void clock(Bitmap b, int h, int m) {
+        String a = "" + (h == 0 ? 12 : h), q = String.format(Locale.US, "%02d", m); int x = 30 - (a.length() * 12 + 2 + 24) / 2, col = 0xFFFFB347, o = 0xFF14121C;
+        big(b, a, x, 14, 2, col, o); x += a.length() * 12; rect(b, x, 18, 2, 2, col); rect(b, x, 24, 2, 2, col); big(b, q, x + 4, 14, 2, col, o);
+    }
     private static void rect(Bitmap b, int x, int y, int w, int h, int c) { for (int j = Math.max(0, y); j < Math.min(b.getHeight(), y + h); j++) for (int i = Math.max(0, x); i < Math.min(b.getWidth(), x + w); i++) b.setPixel(i, j, c); }
     private static void big(Bitmap b, String s, int x, int y, int k, int c, int o) {
         for (int pass = 1; pass >= 0; pass--) for (int n = 0; n < s.length(); n++) { int[] g = DIGIT[s.charAt(n) - '0'];
@@ -145,8 +151,9 @@ final class PxArt {
     }
 
     // ---------------------------------------------------------------- real values
-    static int battery(Context c) { int l = ((BatteryManager) c.getSystemService(Context.BATTERY_SERVICE)).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY); return Math.max(0, Math.min(100, l)); }
-    static boolean charging(Context c) { return ((BatteryManager) c.getSystemService(Context.BATTERY_SERVICE)).isCharging(); }
+    private static Intent power(Context c) { try { return c.getApplicationContext().registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)); } catch (RuntimeException e) { return null; } }
+    static int battery(Context c) { Intent i = power(c); return i == null ? 50 : Math.max(0, Math.min(100, Math.round(100f * i.getIntExtra(BatteryManager.EXTRA_LEVEL, 50) / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100))))); }
+    static boolean charging(Context c) { Intent i = power(c); return i != null && i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0; }
 
     private static JSONObject get(String u) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection(); h.setConnectTimeout(8000); h.setReadTimeout(8000);
