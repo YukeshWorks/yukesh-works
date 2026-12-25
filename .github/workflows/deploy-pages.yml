@@ -87,7 +87,8 @@ jobs:
             sleep "$delay"
             if curl -fsSL --max-time 15 "$PAGE_URL" | grep -q '<div id="root">' \
               && curl -fsS -o /dev/null --max-time 15 "${PAGE_URL}services/" \
-              && curl -fsS -o /dev/null --max-time 15 "${PAGE_URL}shattered-crowns/"; then
+              && curl -fsS -o /dev/null --max-time 15 "${PAGE_URL}shattered-crowns/" \
+              && curl -fsS -o /dev/null --max-time 15 "${PAGE_URL}shattered-crowns/install.html"; then
               echo "Site is healthy: $PAGE_URL"; exit 0
             fi
             echo "Not healthy yet, retrying in a moment..."

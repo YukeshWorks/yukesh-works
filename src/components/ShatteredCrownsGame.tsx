@@ -1,12 +1,12 @@
-import { Apple, Gamepad2, Monitor, Play, Smartphone } from "lucide-react";
+import { Apple, Download, Gamepad2, Monitor, Play, Smartphone } from "lucide-react";
 import title from "@/assets/shattered-crowns/title.webp";
 import battle from "@/assets/shattered-crowns/battle.webp";
-import { SHATTERED_CROWNS_URL } from "@/lib/shatteredCrowns";
+import { SHATTERED_CROWNS_INSTALL_URL, SHATTERED_CROWNS_URL } from "@/lib/shatteredCrowns";
 
 const installs = [
-  { icon: Monitor, device: "Windows, Mac or Linux", steps: "Open the game in Chrome or Edge, then click the install icon at the end of the address bar." },
-  { icon: Smartphone, device: "Android", steps: "Open the game in Chrome, tap the ⋮ menu, then Add to Home screen and Install." },
-  { icon: Apple, device: "iPhone and iPad", steps: "Open the game in Safari, tap Share, then Add to Home Screen." },
+  { icon: Monitor, device: "Windows, Mac or Linux", steps: "Press Install in Chrome or Edge. On a Mac, Safari works too." },
+  { icon: Smartphone, device: "Android", steps: "Press Install in Chrome. The game gets its own icon like any app." },
+  { icon: Apple, device: "iPhone and iPad", steps: "Press Install in Safari, then tap Share and Add to Home Screen." },
 ];
 
 const ShatteredCrownsGame = () => (
@@ -23,14 +23,24 @@ const ShatteredCrownsGame = () => (
         <p className="max-w-xl text-sm leading-6 text-white/65">
           A war of six kingdoms and one broken crown. Build your army, raise your tower, dress its archers and march through the story, or jump straight into a skirmish.
         </p>
-        <a
-          href={SHATTERED_CROWNS_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-b from-amber-200 to-amber-500 px-7 py-3 font-display text-sm font-bold text-[#2a1606] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
-        >
-          <Play size={16} aria-hidden /> Play now
-        </a>
+        <div className="flex flex-wrap gap-3">
+          <a
+            href={SHATTERED_CROWNS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-b from-amber-200 to-amber-500 px-7 py-3 font-display text-sm font-bold text-[#2a1606] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+          >
+            <Play size={16} aria-hidden /> Play now
+          </a>
+          <a
+            href={SHATTERED_CROWNS_INSTALL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-amber-200/60 px-7 py-3 font-display text-sm font-bold text-amber-100 transition hover:bg-amber-200/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+          >
+            <Download size={16} aria-hidden /> Install
+          </a>
+        </div>
       </div>
 
       <img
