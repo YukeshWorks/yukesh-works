@@ -43,7 +43,10 @@ const ErrorPopups = ({ ready }: { ready: boolean }) => {
   useEffect(() => {
     if (!ready || window.innerWidth < 1024) return;
     const t = window.setTimeout(() => {
-      if (!touched.current) open(window.innerWidth * 0.8, window.innerHeight * 0.5);
+      if (touched.current) return;
+      // In front of the big hologram window in the picture, never over her.
+      const pic = document.querySelector(".scene-move")?.getBoundingClientRect(), box = layer.current?.getBoundingClientRect();
+      if (pic && box) open(pic.left - box.left + pic.width * 0.527, pic.top - box.top + pic.height * 0.33);
     }, 2200);
     return () => window.clearTimeout(t);
   }, [ready, open]);
