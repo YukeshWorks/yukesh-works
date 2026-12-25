@@ -15,6 +15,20 @@ A personal portfolio and interactive playground for Yukesh Kumar.
 - About: personal profile and information
 - Secret terminal: visual Easter egg only; it is not a security boundary
 
+## Projects by category
+
+| Category | Project | Code |
+| --- | --- | --- |
+| Phone and PC apps | BL1NK | `mindful-life-hub-62` (private) |
+| Phone and PC apps | PulseDeck, PulseDeck AOD | `android-pulsedeck-widget/`, `android-aod/`, `public/aod/`, `public/extension/` |
+| Phone and PC apps | RingShift | `shuffle-`, branch `ringshift` |
+| Phone and PC apps | Needle Pocket | `oombu`, folder `needle-pocket/` |
+| Tools | Inkdex | `web-tools/inkdex/`; Android project in `oombu` |
+| Tools | Pixelforge | `web-tools/pixelforge/` |
+| Science | BioPulse | `bio-pulse` |
+| Games | Shattered Crowns | `games/shattered-crowns/` |
+| Games | Orbit Forge, The 9:17, Umbra Duel, Chrome Dino | `public/` |
+
 ## Hosting
 
 The independent hosting target is Vercel, connected to this GitHub repository. `vercel.json` defines the Vite static build and SPA fallback. GitLab Pages configuration is included as an additional option after the repo has been imported into GitLab.

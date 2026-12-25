@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, ExternalLink, Gamepad2, Smartphone, Monitor } from "lucide-react";
+import { BellRing, Castle, Download, ExternalLink, FileSearch, FlaskConical, Gamepad2, ImageUpscale, Smartphone, Monitor } from "lucide-react";
 import { navigate } from "@/lib/siteEvents";
+import { BIOPULSE_URL } from "@/lib/biopulse";
+import { SHATTERED_CROWNS_URL } from "@/lib/shatteredCrowns";
 import qr from "@/assets/pulsedeck/upi-qr.png";
 import jarSheet from "@/assets/apps/donate-jar-sheet.webp";
 import hex from "@/assets/apps/hex.webp";
@@ -9,12 +11,19 @@ import aod from "@/assets/apps/aod.webp";
 import aodStill from "@/assets/apps/aod-still.webp";
 const BASE = import.meta.env.BASE_URL;
 
+// Heavy files, so only the GitHub Pages build serves these two (see deploy-pages.yml).
+const WEB_TOOLS_URL = "https://yukeshworks.github.io/yukesh-works/";
+
+type Category = "Phone and PC apps" | "Tools" | "Science" | "Games";
+const CATEGORIES: Category[] = ["Phone and PC apps", "Tools", "Science", "Games"];
+
 type AppEntry = {
   name: string;
+  category: Category;
   kind: string;
   text: string;
   icon: typeof Gamepad2;
-  open:
+  open?:
     | { kind: "link"; label: string; href: string }
     | { kind: "tab"; label: string; tab: "app" | "pulsedeck" };
   downloads: { label: string; file: string }[];
@@ -23,6 +32,7 @@ type AppEntry = {
 const apps: AppEntry[] = [
   {
     name: "BL1NK",
+    category: "Phone and PC apps",
     kind: "Android · Life OS",
     text: "A dark, offline-first life app with six areas: Plan, Fuel, Train, Route, Mind and Spend.",
     icon: Smartphone,
@@ -31,6 +41,7 @@ const apps: AppEntry[] = [
   },
   {
     name: "PulseDeck",
+    category: "Phone and PC apps",
     kind: "Windows · Browser · Android",
     text: "Tiny living creatures that roam your screen, react to you, and help with messages, music, focus and your clipboard.",
     icon: Monitor,
@@ -43,7 +54,52 @@ const apps: AppEntry[] = [
     ],
   },
   {
+    name: "RingShift",
+    category: "Phone and PC apps",
+    kind: "Android · Ringer scheduler",
+    text: "Switches your phone between Ring, Vibrate and Silent on a daily schedule, even when the app is closed.",
+    icon: BellRing,
+    downloads: [{ label: "Download APK", file: "downloads/ringshift/RingShift-1.1.0.apk" }],
+  },
+  {
+    name: "Inkdex",
+    category: "Tools",
+    kind: "Web · PDF search",
+    text: "Finds your PDFs by what is written inside them, not by file name. Add your files and search.",
+    icon: FileSearch,
+    open: { kind: "link", label: "Open Inkdex", href: `${WEB_TOOLS_URL}inkdex/` },
+    downloads: [],
+  },
+  {
+    name: "Pixelforge",
+    category: "Tools",
+    kind: "Web · Image upscaler and PDF maker",
+    text: "Upscales images 2x, 3x or 4x with AI in your browser, views PDFs, and turns images into a PDF.",
+    icon: ImageUpscale,
+    open: { kind: "link", label: "Open Pixelforge", href: `${WEB_TOOLS_URL}pixelforge/` },
+    downloads: [],
+  },
+  {
+    name: "BioPulse",
+    category: "Science",
+    kind: "Web · Daily biotech news",
+    text: "One evidence-labelled sentence about biotech each day, plus an explorer that shows which living things contain a compound.",
+    icon: FlaskConical,
+    open: { kind: "link", label: "Open BioPulse", href: BIOPULSE_URL },
+    downloads: [],
+  },
+  {
+    name: "Shattered Crowns",
+    category: "Games",
+    kind: "Web · Strategy game",
+    text: "Six kingdoms at war for one crown. A large game, so use Wi-Fi the first time.",
+    icon: Castle,
+    open: { kind: "link", label: "Play in browser", href: SHATTERED_CROWNS_URL },
+    downloads: [],
+  },
+  {
     name: "The 9:17",
+    category: "Games",
     kind: "Web · Horror point-and-click",
     text: "A ghost story at Ashgrove Station. Sound on, lights off, about 15 minutes.",
     icon: Gamepad2,
@@ -52,6 +108,7 @@ const apps: AppEntry[] = [
   },
   {
     name: "Orbit Forge",
+    category: "Games",
     kind: "Web · Game",
     text: "A browser game. Play it online or download the zip to keep it offline.",
     icon: Gamepad2,
@@ -60,6 +117,7 @@ const apps: AppEntry[] = [
   },
   {
     name: "Umbra Duel",
+    category: "Games",
     kind: "Web · Silhouette fighting game",
     text: "A silhouette martial arts versus game, played in the browser.",
     icon: Gamepad2,
@@ -251,20 +309,22 @@ const AppsPage = () => (
         <li>Open the file. If Android asks, allow your browser to install unknown apps.</li>
         <li>In PulseDeck, tap Widget animation, choose a look, then Add to home.</li>
       </ol>
-      <h2 className="mt-14 font-display text-2xl font-bold text-foreground">Everything else</h2>
+      {CATEGORIES.map((category) => (
+      <section key={category} aria-label={category}>
+      <h2 className="mt-14 font-display text-2xl font-bold text-foreground">{category}</h2>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {apps.map((app) => (
+        {apps.filter((app) => app.category === category).map((app) => (
           <div key={app.name} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 flex flex-col gap-3">
             <div className="flex items-start gap-3">
               <app.icon className="w-6 h-6 shrink-0 text-primary mt-0.5" />
               <div className="min-w-0">
-                <h2 className="font-display text-lg font-semibold text-foreground">{app.name}</h2>
+                <h3 className="font-display text-lg font-semibold text-foreground">{app.name}</h3>
                 <p className="text-xs text-foreground/50">{app.kind}</p>
               </div>
             </div>
             <p className="text-sm text-foreground/70">{app.text}</p>
             <div className="mt-auto pt-2 flex flex-wrap gap-2">
-              {app.open.kind === "tab" ? (
+              {app.open && (app.open.kind === "tab" ? (
                 <button
                   type="button"
                   onClick={() => navigate({ kind: "tab", tab: (app.open as { tab: "app" | "pulsedeck" }).tab })}
@@ -276,7 +336,7 @@ const AppsPage = () => (
                 <a href={app.open.href} className={`${btn} bg-primary text-primary-foreground`}>
                   <ExternalLink className="w-4 h-4" /> {app.open.label}
                 </a>
-              )}
+              ))}
               {app.downloads.map((d) => (
                 <a
                   key={d.file}
@@ -291,6 +351,8 @@ const AppsPage = () => (
           </div>
         ))}
       </div>
+      </section>
+      ))}
       <DonateBox />
       <p className="mt-12 text-center text-xs text-muted-foreground">Made by Yukesh Kumar · YukeshWorks</p>
     </div>

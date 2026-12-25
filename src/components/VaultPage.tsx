@@ -12,7 +12,7 @@ import UmbraDuelGame from "./UmbraDuelGame";
 import ShatteredCrownsGame from "./ShatteredCrownsGame";
 import { KnightIcon } from "./chessPieces";
 import LampScene from "./LampScene";
-import { onNavigate, takePending, clearPending, trackGame, type GameId } from "@/lib/siteEvents";
+import { onNavigate, peekPending, clearPending, trackGame, type GameId } from "@/lib/siteEvents";
 
 type VaultSection = "main" | "games-menu" | "snake" | "scratch" | "memory" | "island" | "dino" | "orbit" | "chess" | "nine17" | "umbra" | "crowns";
 
@@ -77,7 +77,8 @@ const TiltCard = ({ item, index, onOpen }: { item: (typeof VAULT_ITEMS)[number];
 const VaultPage = () => {
   // A game picked in the command palette opens straight away.
   const [activeSection, setActiveSection] = useState<VaultSection>(() => {
-    const p = takePending(["game", "games-menu"]);
+    // Only look here: React may throw this render away and run it again. Cleared once mounted, below.
+    const p = peekPending();
     return p?.kind === "game" ? p.game : p?.kind === "games-menu" ? "games-menu" : "main";
   });
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -91,6 +92,10 @@ const VaultPage = () => {
   }, [activeSection]);
 
   const navigateRef = useRef<(s: VaultSection) => void>(() => {});
+  useEffect(() => {
+    const p = peekPending();
+    if (p?.kind === "game" || p?.kind === "games-menu") clearPending();
+  }, []);
   useEffect(() => onNavigate(req => {
     if (req.kind === "game") { clearPending(); navigateRef.current(req.game); }
     if (req.kind === "games-menu") { clearPending(); navigateRef.current("games-menu"); }

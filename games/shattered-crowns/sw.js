@@ -1,9 +1,10 @@
 /* Shattered Crowns offline cache. build.py fills in VERSION and CORE. */
-const VERSION='1.0.0-7f651b2da1';
-const CORE=["./", "index.html", "release-config.js", "manifest.webmanifest", "fonts/fonts.css", "fonts/cinzel-latin-600-normal.woff2", "fonts/cinzel-latin-800-normal.woff2", "fonts/nunito-latin-500-normal.woff2", "fonts/nunito-latin-700-normal.woff2", "fonts/nunito-latin-800-normal.woff2", "sprites/manifest.js", "ui-art.js", "d0.js", "d1.js", "d2.js", "d3.js", "d4.js", "scenes-v2.js", "story-extra.js"];
+const VERSION='1.0.0-04541e7054';
+const CORE=["./", "index.html", "release-config.js", "manifest.webmanifest", "fonts/fonts.css", "fonts/cinzel-latin-600-normal.woff2", "fonts/cinzel-latin-800-normal.woff2", "fonts/nunito-latin-500-normal.woff2", "fonts/nunito-latin-700-normal.woff2", "fonts/nunito-latin-800-normal.woff2", "sprites/manifest.js", "ui-art.js", "load.js", "sprites/pack/base.js", "sprites/pack/rig-giant.js", "sprites/pack/rig-knight.js", "sprites/pack/rig-oni.js", "sprites/pack/rig-samurai.js", "sprites/pack/rig-shade.js", "sprites/pack/rig-tribal.js", "sprites/uix/flag-aldmere.webp", "sprites/uix/flag-hollow.webp", "sprites/uix/flag-iron.webp", "sprites/uix/flag-lotus.webp", "sprites/uix/flag-oni.webp", "sprites/uix/flag-stonefang.webp", "sprites/uix/logo.webp", "sprites/uix/map.webp", "sprites/uix/menu-0.webp", "sprites/uix/menu-1.webp", "sprites/uix/menu-2.webp", "sprites/uix/menu-3.webp", "sprites/uix/menu-4.webp", "sprites/uix/menu-5.webp", "sprites/uix/wallA.webp"];
 const CACHE='sc-'+VERSION;
+// 'reload' skips the browser's own cache, so an old index.html can never be kept next to new files
 self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(f=>c.add(f).catch(()=>{})))).then(()=>self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c=>Promise.all(CORE.map(f=>c.add(new Request(f,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',e=>{
   e.waitUntil((async()=>{

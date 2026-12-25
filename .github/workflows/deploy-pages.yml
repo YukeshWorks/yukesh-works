@@ -65,6 +65,10 @@ jobs:
       - name: Add Shattered Crowns
         run: cp -r games/shattered-crowns dist/shattered-crowns
 
+      # Heavy browser tools, kept off Vercel for the same reason.
+      - name: Add web tools
+        run: cp -r web-tools/inkdex web-tools/pixelforge dist/
+
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
 
