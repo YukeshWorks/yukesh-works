@@ -43,25 +43,30 @@ def pin(n):
         if p: T(*p,5);log('pinned',n,t);return
     log('pin fallback',n);shot('pinfail_'+n);T(800,2200,6)
 sh('logcat -c')
-for s in ('px_fire','px_tank','px_sand','px_mine','px_run','px_tree','px_rocket','px_home','kick_a','ramen','rift','jelly'):
+for s in ('px_fire','px_tank','px_sand','px_mine','px_run','px_tree','px_rocket','px_home','mech_spider','smith','nyx','ghost'):
     draft(s);sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(7);shot('st_'+s)
     if s=='px_fire':
-        for nm,x in(('People',420),('Creatures',620),('PulseDeck',830)):
-            p=find(nm);log('tab',nm,p)
-            if p: T(*p,4);shot('tab_'+nm)
-        draft(s);sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(6)
+        for nm,x in(('people',362),('creatures',578),('pulsedeck',823)): T(x,1259,4);shot('tab_'+nm)
+        T(140,1259,2)
+    if s=='px_home': T(400,1802,3);sh('input text Coimbatore');time.sleep(1);sh('input keyevent 4');time.sleep(2);shot('city_typed');T(927,1802,9);shot('city_set')
     pin(s)
 def pages(n):
     sh('input keyevent HOME');time.sleep(2);sh('input keyevent HOME');time.sleep(4);shot(n+'_0')
     for i in(1,2,3): sh('input swipe 950 1100 120 1100 250');time.sleep(3);shot(f'{n}_{i}')
 pages('home_a');log('bounds',re.findall(r'content-desc="([^"]*)"[^>]*bounds="([^"]*)"',dump())[:20])
 B='am broadcast -n app.pulsedeck/.AnimWidget -a app.pulsedeck.'
-for i in range(3): sh(B+'PX_TAP --es src px_tank');time.sleep(2)
-sh(B+'PX_TAP --es src px_mine');time.sleep(2);sh(B+'PX_TAP --es src px_tree');time.sleep(2)
-sh('dumpsys battery unplug');sh('dumpsys battery set level 34');sh(B+'PX_TICK');time.sleep(5);pages('home_b')
+sh('input keyevent HOME');time.sleep(2);sh('input keyevent HOME');time.sleep(2);sh('input swipe 950 1100 120 1100 250');time.sleep(3)
+for i in range(3): T(791,520,3)
+T(791,1200,4);log('after taps',sh('cat '+P+'pixel.xml'));log('alarms',sh('dumpsys alarm | grep -B1 -A2 "PX_TICK" | head -24'))
+sh('dumpsys battery unplug');sh('dumpsys battery set level 34');sh(B+'PX_TICK');time.sleep(6);pages('home_b')
+sh('!adb reboot');sh('!adb wait-for-device')
+for i in range(60):
+    if sh('getprop sys.boot_completed').strip()=='1':break
+    time.sleep(3)
+time.sleep(60);log(sh('!adb root'));time.sleep(4);sh('input keyevent 82');log('alarms after restart',sh('dumpsys alarm | grep "PX_TICK" | head -6'))
 D=time.strftime
 def day(n): return D('%Y-%m-%d',time.gmtime(time.time()+n*86400))
-prefs('pixel',lambda x:put(put(put(put(put(put(put(x,'exam',day(12)),'from',day(-28)),'last',day(-1)),'streak',9,'int'),'lat','11.0'),'lon','76.96'),'end',int(time.time()*1000)-5000,'long'))
+prefs('pixel',lambda x:put(put(put(put(put(x,'exam',day(12)),'from',day(-28)),'last',day(-1)),'streak',9,'int'),'end',int(time.time()*1000)-5000,'long'))
 sh('dumpsys battery set ac 1');sh('dumpsys battery set level 80');sh('dumpsys battery set status 2');sh(B+'PX_TICK');time.sleep(9);sh(B+'PX_TAP --es src px_tree');time.sleep(3);pages('home_c');log(sh('cat '+P+'pixel.xml'))
 log('alarms',sh('dumpsys alarm | grep -A3 "app.pulsedeck" | head -20'))
 log('crash',sh('logcat -d -b crash')[-3000:]);log('pd',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap" | tail'))
