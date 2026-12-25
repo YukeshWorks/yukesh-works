@@ -777,3 +777,7 @@
 .lost-chain { width: 10.91%; aspect-ratio: 30 / 304; margin: 0 auto -1px; background-size: 100% auto; background-repeat: repeat-y; background-position: bottom; }
 @keyframes lanternSwing { from { transform: rotate(-5.5deg); } to { transform: rotate(5.5deg); } }
 @media (min-width: 768px) { .lost-chain { aspect-ratio: 30 / 646; } }
+
+/* ---------- Home: her hair and clothes in the wind, and her blink (see HomeGirl) ---------- */
+.girl { position: absolute; left: 46.6146%; top: 19.1406%; width: 44.5312%; height: 80.8594%; opacity: 0; transition: opacity 0.6s ease; }
+.girl-eyes { position: absolute; left: 65.4948%; top: 25.5859%; width: 5.8594%; height: 6.4453%; background-size: 400% 300%; visibility: hidden; }

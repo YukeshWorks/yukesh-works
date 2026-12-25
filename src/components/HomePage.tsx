@@ -5,6 +5,7 @@ import offlineCloud from "@/assets/offline-cloud.gif";
 import PortfolioModal from "./PortfolioModal";
 import ContactModal from "./ContactModal";
 import Scene from "./Scene";
+import HomeGirl from "./HomeGirl";
 import bg from "@/assets/art/bg-home.webp";
 import bgMd from "@/assets/art/bg-home-md.webp";
 import AudioController from "./AudioController";
@@ -84,7 +85,7 @@ const HomePage = () => {
 
   return (
     <section className="min-h-screen flex items-center relative overflow-hidden page-transition">
-      <Scene src={bg} srcMd={bgMd} focus="100% 8%" phoneFocus="76% 0%" onLoaded={handleBgLoaded} />
+      <Scene src={bg} srcMd={bgMd} focus="100% 8%" phoneFocus="62% 0%" onLoaded={handleBgLoaded}><HomeGirl /></Scene>
       {beatIntensity > 0 && <div className="absolute inset-0 bg-primary/10 pointer-events-none" style={{ opacity: beatIntensity * 0.4 }} />}
       <AudioController onBeat={handleBeat} />
 
