@@ -11,7 +11,8 @@ import Nine17Game from "./Nine17Game";
 import UmbraDuelGame from "./UmbraDuelGame";
 import ShatteredCrownsGame from "./ShatteredCrownsGame";
 import { KnightIcon } from "./chessPieces";
-import LampScene from "./LampScene";
+import LiveSprite from "./LiveSprite";
+import VaultLamp from "./VaultLamp";
 import { onNavigate, peekPending, clearPending, trackGame, type GameId } from "@/lib/siteEvents";
 import { cover } from "@/lib/covers";
 import Scene from "./Scene";
@@ -182,7 +183,11 @@ const VaultPage = () => {
         {backButton("main")}
         <div className="relative z-10 mx-auto w-full max-w-6xl">
           <div className="fade-in-up mb-8 text-center">
-            <h2 className="page-title">The <b>arcade</b></h2>
+            <div className="flex items-center justify-center gap-3 md:gap-8">
+              <LiveSprite name="key" ms={95} className="w-12 shrink-0 md:w-20" move="float" trip={4} />
+              <h2 className="page-title arcade-title">The <b>arcade</b></h2>
+              <LiveSprite name="coin" ms={80} className="w-14 shrink-0 md:w-24" move="float" trip={4} delay={2} />
+            </div>
             <p className="page-lede mx-auto">Ten games, all free. Pick one.</p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
@@ -199,7 +204,7 @@ const VaultPage = () => {
   return (
     <section className={`min-h-screen flex flex-col items-center relative overflow-hidden page-transition ${isTransitioning ? 'animate-[pageFadeOut_0.3s_ease-in_forwards]' : ''}`}>
       <div className="absolute inset-0 bg-black" />
-      <LampScene onReady={handleLampReady}>
+      <VaultLamp onReady={handleLampReady}>
         <div
           style={{
             opacity: contentVisible ? 1 : 0,
@@ -218,7 +223,7 @@ const VaultPage = () => {
             </span>
           </button>
         </div>
-      </LampScene>
+      </VaultLamp>
     </section>
   );
 };

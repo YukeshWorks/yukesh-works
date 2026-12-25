@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import errorSheet from "@/assets/error-shatter-sheet.webp";
+import LiveSprite from "./LiveSprite";
 import SpritePlayer from "./SpritePlayer";
 
 /*
@@ -67,6 +68,20 @@ const ErrorPopups = ({ ready }: { ready: boolean }) => {
         open(e.clientX - r.left, e.clientY - r.top);
       }}
     >
+      {ready && (
+        <button
+          type="button"
+          aria-label="Poke the little window"
+          className="home-pal"
+          onClick={e => {
+            touched.current = true;
+            const r = e.currentTarget.getBoundingClientRect(), box = layer.current!.getBoundingClientRect();
+            open(r.left - box.left + r.width / 2, r.top - box.top - 90);
+          }}
+        >
+          <LiveSprite name="window" ms={85} />
+        </button>
+      )}
       {popups.map(p => (
         <div key={p.id} className="err-pop pointer-events-none absolute" style={{ left: p.x - W / 2, top: p.y - H / 2, width: W, height: H, zIndex: p.smashed ? 2 : 1 }}>
           <SpritePlayer

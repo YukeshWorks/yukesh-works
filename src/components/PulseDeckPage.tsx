@@ -10,6 +10,7 @@ import bugs from "@/assets/pulsedeck/bugs.webp";
 import qr from "@/assets/pulsedeck/upi-qr.png";
 
 import Scene from "./Scene";
+import LiveSprite from "./LiveSprite";
 import bg from "@/assets/art/bg-pulse.webp";
 import bgMd from "@/assets/art/bg-pulse-md.webp";
 
@@ -49,7 +50,10 @@ const PulseDeckPage = () => {
   };
   return (
     <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-16">
-      <Scene src={bg} srcMd={bgMd} phoneFocus="80% 30%" />
+      <Scene src={bg} srcMd={bgMd} phoneFocus="80% 30%">
+        <LiveSprite name="butterfly" ms={62} x={56} y={20} w={8} move="drift" trip={11} />
+        <LiveSprite name="butterfly" ms={54} x={66} y={62} w={5} move="drift" trip={8} delay={4} />
+      </Scene>
       <div className="relative z-10 mx-auto max-w-6xl">
         {/* hero: the creatures live in the painted web */}
         <div className="page-hero relative">

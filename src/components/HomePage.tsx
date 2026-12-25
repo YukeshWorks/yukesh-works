@@ -4,7 +4,9 @@ import { ArrowUpRight, Linkedin, Instagram, Mail, MessageCircle } from "lucide-r
 import offlineCloud from "@/assets/offline-cloud.gif";
 import PortfolioModal from "./PortfolioModal";
 import ContactModal from "./ContactModal";
-import VideoBackground from "./VideoBackground";
+import Scene from "./Scene";
+import bg from "@/assets/art/bg-home.webp";
+import bgMd from "@/assets/art/bg-home-md.webp";
 import AudioController from "./AudioController";
 import ErrorPopups from "./ErrorPopups";
 import { Magnetic, PointerTilt, ScrambleText } from "./HeroFx";
@@ -82,7 +84,8 @@ const HomePage = () => {
 
   return (
     <section className="min-h-screen flex items-center relative overflow-hidden page-transition">
-      <VideoBackground beatIntensity={beatIntensity} onLoaded={handleBgLoaded} />
+      <Scene src={bg} srcMd={bgMd} focus="100% 8%" phoneFocus="76% 0%" onLoaded={handleBgLoaded} />
+      {beatIntensity > 0 && <div className="absolute inset-0 bg-primary/10 pointer-events-none" style={{ opacity: beatIntensity * 0.4 }} />}
       <AudioController onBeat={handleBeat} />
 
       <ErrorPopups ready={contentVisible} />
