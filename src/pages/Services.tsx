@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Check, FileText, Image as ImageIco
 import { Link as RouterLink } from "react-router-dom";
 import Scene from "@/components/Scene";
 import bg from "@/assets/art/bg-services.webp";
+import bgMd from "@/assets/art/bg-services-md.webp";
 
 const whatsappUrl = "https://wa.me/918189936361?text=Hi%20YukeshWorks%2C%20I%20want%20to%20enquire%20about%20your%20digital%20services.";
 
@@ -14,7 +15,7 @@ const sampleAssets = {
 
 const Services = () => (
   <main className="relative min-h-screen overflow-hidden bg-background text-slate-100 selection:bg-primary selection:text-slate-950">
-    <Scene src={bg} phoneFocus="78% 40%" />
+    <Scene src={bg} srcMd={bgMd} phoneFocus="78% 40%" />
     <div className="relative z-10 mx-auto max-w-6xl px-5 pb-20 pt-7 sm:px-8">
       <header className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
         <RouterLink to="/" className="font-heading text-sm font-extrabold tracking-[0.24em] text-white">YUKES<span className="text-primary">H</span>WORKS</RouterLink>

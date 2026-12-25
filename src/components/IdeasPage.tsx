@@ -5,6 +5,7 @@ import { BIOPULSE_URL } from "@/lib/biopulse";
 import { cover } from "@/lib/covers";
 import Scene from "./Scene";
 import bg from "@/assets/art/bg-ideas.webp";
+import bgMd from "@/assets/art/bg-ideas-md.webp";
 
 /*
  * Ideas: things Yukesh is building. Add a new idea by adding an entry to IDEAS.
@@ -181,7 +182,7 @@ const IdeaCard = ({ idea, index }: { idea: Idea; index: number }) => {
 
 const IdeasPage = () => (
   <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-24">
-    <Scene src={bg} phoneFocus="82% 40%" />
+    <Scene src={bg} srcMd={bgMd} phoneFocus="82% 40%" />
     <div className="relative z-10 mx-auto w-full max-w-6xl">
       <div className="page-hero" style={{ animation: "ideaCardIn 0.8s cubic-bezier(0.16,1,0.3,1) both" }}>
         <h1 className="page-title">Things I'm <b>building</b></h1>

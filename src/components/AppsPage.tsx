@@ -6,6 +6,7 @@ import { SHATTERED_CROWNS_URL } from "@/lib/shatteredCrowns";
 import { cover } from "@/lib/covers";
 import Scene from "./Scene";
 import bg from "@/assets/art/bg-apps.webp";
+import bgMd from "@/assets/art/bg-apps-md.webp";
 import qr from "@/assets/pulsedeck/upi-qr.png";
 import jarSheet from "@/assets/apps/donate-jar-sheet.webp";
 import hex from "@/assets/apps/hex.webp";
@@ -291,7 +292,7 @@ const slug = (c: string) => c.toLowerCase().replace(/ /g, "-");
 
 const AppsPage = () => (
   <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-16">
-    <Scene src={bg} phoneFocus="76% 45%" />
+    <Scene src={bg} srcMd={bgMd} phoneFocus="76% 45%" />
     <div className="relative z-10 mx-auto max-w-6xl">
       <div className="page-hero">
         <h1 className="page-title">App <b>market</b></h1>

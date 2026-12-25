@@ -16,6 +16,7 @@ import { onNavigate, peekPending, clearPending, trackGame, type GameId } from "@
 import { cover } from "@/lib/covers";
 import Scene from "./Scene";
 import gamesBg from "@/assets/art/bg-games.webp";
+import gamesBgMd from "@/assets/art/bg-games-md.webp";
 
 type VaultSection = "main" | "games-menu" | "snake" | "scratch" | "memory" | "island" | "dino" | "orbit" | "chess" | "nine17" | "umbra" | "crowns";
 
@@ -177,7 +178,7 @@ const VaultPage = () => {
   if (activeSection === "games-menu") {
     return (
       <section className={`relative min-h-screen overflow-hidden bg-background px-5 pb-20 pt-40 md:pt-28 ${isTransitioning ? 'animate-[pageFadeOut_0.3s_ease-in_forwards]' : 'page-transition'}`}>
-        <Scene src={gamesBg} shade="center" phoneFocus="50% 30%" />
+        <Scene src={gamesBg} srcMd={gamesBgMd} shade="center" phoneFocus="50% 30%" />
         {backButton("main")}
         <div className="relative z-10 mx-auto w-full max-w-6xl">
           <div className="fade-in-up mb-8 text-center">

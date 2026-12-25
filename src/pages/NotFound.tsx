@@ -2,6 +2,7 @@ import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
 import Scene from "@/components/Scene";
 import bg from "@/assets/art/bg-lost.webp";
+import bgMd from "@/assets/art/bg-lost-md.webp";
 
 const NotFound = () => {
   const location = useLocation();
@@ -12,7 +13,7 @@ const NotFound = () => {
 
   return (
     <main className="relative flex min-h-screen items-center overflow-hidden bg-background px-5">
-      <Scene src={bg} phoneFocus="72% 40%" />
+      <Scene src={bg} srcMd={bgMd} phoneFocus="72% 40%" />
       <div className="relative z-10 mx-auto w-full max-w-6xl">
         <h1 className="page-title">The track<br /><b>ends here</b></h1>
         <p className="page-lede">404. There is no page at this address.</p>

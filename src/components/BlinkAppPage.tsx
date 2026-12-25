@@ -7,6 +7,7 @@ import shotGym from "@/assets/blink/gym.jpg";
 import { cover } from "@/lib/covers";
 import Scene from "./Scene";
 import bg from "@/assets/art/bg-bl1nk.webp";
+import bgMd from "@/assets/art/bg-bl1nk-md.webp";
 
 const APK_URL = `${import.meta.env.BASE_URL}downloads/BL1NK.apk`;
 const VERSION = "1.5";
@@ -21,7 +22,7 @@ const features = [
 
 const BlinkAppPage = () => (
   <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-20">
-    <Scene src={bg} phoneFocus="74% 0%" focus="100% 0%" />
+    <Scene src={bg} srcMd={bgMd} phoneFocus="74% 0%" focus="100% 0%" />
     <div className="relative z-10 mx-auto max-w-6xl">
       <div className="page-hero">
         <div className="flex items-center gap-3">
