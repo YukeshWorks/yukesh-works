@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, FileText, Image as ImageIcon, Mail, MessageCircle, QrCode, Smartphone, Sparkles } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
+import SceneGlow from "@/components/SceneGlow";
 import Scene from "@/components/Scene";
 import LiveSprite from "@/components/LiveSprite";
 import bg from "@/assets/art/bg-services.webp";
@@ -17,6 +18,7 @@ const sampleAssets = {
 const Services = () => (
   <main className="relative min-h-screen overflow-hidden bg-background text-slate-100 selection:bg-primary selection:text-slate-950">
     <Scene src={bg} srcMd={bgMd} phoneFocus="78% 40%">
+      <SceneGlow scene="services" pic={bgMd} />
       <LiveSprite name="crane" ms={75} x={100} y={44} w={9} move="cross" trip={17} />
       <LiveSprite name="crane" ms={68} x={103} y={30} w={5.5} move="cross" trip={21} delay={11} />
     </Scene>

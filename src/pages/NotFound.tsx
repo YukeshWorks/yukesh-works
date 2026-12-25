@@ -1,5 +1,6 @@
 import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
+import SceneGlow from "@/components/SceneGlow";
 import Scene from "@/components/Scene";
 import LiveSprite from "@/components/LiveSprite";
 import train from "@/assets/art/lost-train.webp";
@@ -19,6 +20,7 @@ const NotFound = () => {
   return (
     <main className="relative flex min-h-screen items-center overflow-hidden bg-background px-5">
       <Scene src={bg} srcMd={bgMd} phoneFocus="72% 40%">
+        <SceneGlow scene="lost" pic={bgMd} />
         {/* The crack in the moon breathes, and light runs down it. */}
         <div className="moon-crack" style={{ "--crack": `url(${crack})` } as React.CSSProperties}><i /><i /></div>
         {/* The carriage rattles along the broken track; its windows flicker. */}

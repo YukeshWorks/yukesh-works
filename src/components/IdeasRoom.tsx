@@ -27,7 +27,8 @@ vec3 light(vec2 q, vec3 c, float glow) {
   float pane = smoothstep(150., 140., length((q - vec2(1157., 315.)) * vec2(1., .82))), dm = length(q - vec2(1217., 239.));
   float cloud = smoothstep(.35, .9, sin(q.x * .016 - t * .16 + sin(q.y * .05) * .5) * .6 + sin(q.y * .045 + q.x * .008 + t * .08) * .5);
   c *= 1. - .5 * cloud * smoothstep(74., 70., dm);
-  c += pink * pane * smoothstep(70., 76., dm) * exp(-(dm - 72.) / 38.) * (.17 + .1 * sin(t * .8));
+  c += c * glow * smoothstep(74., 70., dm) * (.22 + .2 * sin(t * .8));
+  c += pink * pane * smoothstep(70., 76., dm) * exp(-(dm - 72.) / 52.) * (.42 + .26 * sin(t * .8));
   // coral: a pulse climbs from the trunk to the tips
   float cor = step(length((q - vec2(1108., 630.)) / vec2(62., 58.)), 1.) * step(q.y, 684.);
   float beat = pow(.5 + .5 * sin(t * 2.2 + length(q - vec2(1108., 684.)) * -.05), 5.);

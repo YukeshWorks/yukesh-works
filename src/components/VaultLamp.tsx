@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import bg from "@/assets/art/bg-vault.webp";
 import bgMd from "@/assets/art/bg-vault-md.webp";
+import SceneGlow from "./SceneGlow";
 import LiveSprite from "./LiveSprite";
 
 /*
@@ -72,6 +73,7 @@ const VaultLamp = ({ onReady, children }: VaultLampProps) => {
     <div className={`lamp ${on ? "is-on" : ""}`}>
       <div ref={pic} className="scene-pic">
         {img}
+        <SceneGlow scene="vault" pic={bgMd} />
         <div className="lamp-light" aria-hidden="true">
           <div className="lamp-lit">{img}</div>
           <div className="lamp-beam" />
