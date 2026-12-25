@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { X, ExternalLink, Github, Folder, FlaskConical, LockKeyhole } from "lucide-react";
+import { cover } from "@/lib/covers";
 
 interface PortfolioModalProps {
   isOpen: boolean;
@@ -15,6 +17,7 @@ const projects = [
     link: "https://yukeshworks.lovable.app",
     github: "https://github.com/YukeshWorks/yukesh-works",
     icon: "web",
+    art: "web",
   },
   {
     title: "BLINK / Mindful Life Hub",
@@ -22,6 +25,7 @@ const projects = [
     tags: ["PWA", "Productivity", "Mobile UI"],
     status: "Private prototype",
     icon: "private",
+    art: "bl1nk",
   },
   {
     title: "Smart Seafood Freshness Biosensor",
@@ -29,6 +33,7 @@ const projects = [
     tags: ["Biotechnology", "Biosensors", "Sustainable materials"],
     status: "Research project",
     icon: "research",
+    art: "biosensor",
   },
 ];
 
@@ -37,8 +42,9 @@ const PortfolioModal = ({ isOpen, onClose }: PortfolioModalProps) => {
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
+  // On the page body, so nothing in the page (search button, menu) can sit on top of it.
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-background/90 animate-fade-in" />
       <div className="relative w-full max-w-2xl max-h-[80vh] overflow-auto glass rounded-2xl p-6 animate-scale-in" onClick={(e) => e.stopPropagation()}>
         <button aria-label="Close projects" onClick={onClose} className="absolute top-4 right-4 w-8 h-8 rounded-full glass flex items-center justify-center hover:bg-primary/20 transition-all duration-200">
@@ -62,7 +68,8 @@ const PortfolioModal = ({ isOpen, onClose }: PortfolioModalProps) => {
               onMouseLeave={() => setHoveredProject(null)}
               style={{ transform: hoveredProject === index ? "translateX(8px)" : "translateX(0)", transition: "transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)" }}
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                <img src={cover(project.art)} alt="" className="h-32 w-full shrink-0 rounded-md object-cover sm:h-28 sm:w-28" />
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     {project.icon === "research" ? <FlaskConical className="w-4 h-4 text-primary" /> : project.icon === "private" ? <LockKeyhole className="w-4 h-4 text-primary" /> : <Folder className="w-4 h-4 text-primary" />}
@@ -87,7 +94,8 @@ const PortfolioModal = ({ isOpen, onClose }: PortfolioModalProps) => {
           <p className="text-[10px] text-muted-foreground">Private and research work is labelled clearly; only public links are clickable.</p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

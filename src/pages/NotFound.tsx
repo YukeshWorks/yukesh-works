@@ -1,5 +1,7 @@
 import { useLocation, Link } from "react-router-dom";
 import { useEffect } from "react";
+import Scene from "@/components/Scene";
+import bg from "@/assets/art/bg-lost.webp";
 
 const NotFound = () => {
   const location = useLocation();
@@ -9,15 +11,17 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
-        <Link to="/" className="text-primary underline hover:text-primary/90">
-          Return to Home
-        </Link>
+    <main className="relative flex min-h-screen items-center overflow-hidden bg-background px-5">
+      <Scene src={bg} phoneFocus="72% 40%" />
+      <div className="relative z-10 mx-auto w-full max-w-6xl">
+        <h1 className="page-title">The track<br /><b>ends here</b></h1>
+        <p className="page-lede">404. There is no page at this address.</p>
+        <div className="mt-7 flex flex-wrap items-center gap-6">
+          <Link to="/" className="cta">Take me home</Link>
+          <Link to="/apps" className="about-link">See my apps</Link>
+        </div>
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -1,7 +1,10 @@
-import { CalendarClock, FlaskConical, Github, Globe, Images, Instagram, Leaf, Newspaper, ShieldCheck, Sparkles, Upload, type LucideIcon } from "lucide-react";
+import { CalendarClock, FlaskConical, Github, Globe, Images, Instagram, Leaf, Newspaper, ShieldCheck, Upload, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import BioPulseLive from "./BioPulseLive";
 import { BIOPULSE_URL } from "@/lib/biopulse";
+import { cover } from "@/lib/covers";
+import Scene from "./Scene";
+import bg from "@/assets/art/bg-ideas.webp";
 
 /*
  * Ideas: things Yukesh is building. Add a new idea by adding an entry to IDEAS.
@@ -10,6 +13,7 @@ import { BIOPULSE_URL } from "@/lib/biopulse";
 type Idea = {
   id: string;
   icon: LucideIcon;
+  art: string;
   title: string;
   tagline: string;
   status: string;
@@ -27,6 +31,7 @@ const IDEAS: Idea[] = [
   {
     id: "biopulse",
     icon: FlaskConical,
+    art: "biopulse",
     title: "BioPulse",
     tagline: "Biotech in one sentence a day, and which living things make any compound.",
     status: "Live · updates daily",
@@ -54,6 +59,7 @@ const IDEAS: Idea[] = [
   {
     id: "instagram-auto-poster",
     icon: Instagram,
+    art: "poster",
     title: "Instagram Auto-Poster",
     tagline: "Plan posts once. They go live on time, by themselves.",
     status: "Built · in testing",
@@ -83,19 +89,13 @@ const IdeaCard = ({ idea, index }: { idea: Idea; index: number }) => {
   const a = idea.accent;
   return (
     <article
-      className="relative overflow-hidden rounded-3xl border p-5 sm:p-8"
-      style={{
-        background: `linear-gradient(155deg, rgba(${a}, 0.08), rgba(255,255,255,0.02) 45%, rgba(0,0,0,0.25))`,
-        borderColor: `rgba(${a}, 0.18)`,
-        boxShadow: `0 24px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.05)`,
-        animation: `ideaCardIn 0.8s cubic-bezier(0.16,1,0.3,1) ${0.15 + index * 0.1}s both`,
-      }}
+      className="win-panel"
+      style={{ "--accent": a, animation: `ideaCardIn 0.8s cubic-bezier(0.16,1,0.3,1) ${0.15 + index * 0.1}s both` } as React.CSSProperties}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full blur-3xl"
-        style={{ background: `rgba(${a}, 0.16)` }}
-      />
+      <div className="win-bar"><span>{idea.status}</span><i aria-hidden="true" /></div>
+      <div className="grid md:grid-cols-[320px_1fr]">
+      <div className="win-art"><img src={cover(idea.art)} alt="" loading="lazy" /></div>
+      <div className="min-w-0 p-5 sm:p-8">
 
       <header className="relative flex flex-wrap items-start gap-4">
         <div
@@ -106,13 +106,7 @@ const IdeaCard = ({ idea, index }: { idea: Idea; index: number }) => {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-xl font-bold text-white sm:text-2xl">{idea.title}</h2>
-            <span
-              className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em]"
-              style={{ color: `rgb(${a})`, border: `1px solid rgba(${a}, 0.35)`, background: `rgba(${a}, 0.06)` }}
-            >
-              {idea.status}
-            </span>
+            <h2 className="font-display text-2xl font-extrabold text-white sm:text-4xl">{idea.title}</h2>
           </div>
           <p className="mt-1 text-sm text-white/60">{idea.tagline}</p>
         </div>
@@ -179,26 +173,22 @@ const IdeaCard = ({ idea, index }: { idea: Idea; index: number }) => {
           })}
         </div>
       </footer>
+      </div>
+      </div>
     </article>
   );
 };
 
 const IdeasPage = () => (
-  <section className="page-transition relative min-h-[100svh] bg-background px-4 pb-24 pt-28 sm:px-6 sm:pt-32">
-    <div className="mx-auto w-full max-w-4xl">
-      <div className="mb-8 sm:mb-10" style={{ animation: "ideaCardIn 0.8s cubic-bezier(0.16,1,0.3,1) both" }}>
-        <p className="flex items-center gap-2 font-display text-[11px] uppercase tracking-[0.3em] text-primary">
-          <Sparkles size={13} /> Ideas
-        </p>
-        <h1 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl" style={{ textWrap: "balance" }}>
-          Things I'm building
-        </h1>
-        <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-white/60 sm:text-base">
-          Side projects that start as "what if I just automated this?" and end up as real tools.
-        </p>
+  <section className="page-transition relative min-h-[100svh] overflow-hidden bg-background px-5 pb-24">
+    <Scene src={bg} phoneFocus="82% 40%" />
+    <div className="relative z-10 mx-auto w-full max-w-6xl">
+      <div className="page-hero" style={{ animation: "ideaCardIn 0.8s cubic-bezier(0.16,1,0.3,1) both" }}>
+        <h1 className="page-title">Things I'm <b>building</b></h1>
+        <p className="page-lede">Side projects that start as "what if I just automated this?" and end up as real tools.</p>
       </div>
 
-      <div className="grid gap-6">
+      <div className="grid gap-8">
         {IDEAS.map((idea, i) => (
           <IdeaCard key={idea.id} idea={idea} index={i} />
         ))}
