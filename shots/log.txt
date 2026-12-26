@@ -1,0 +1,38 @@
+Performing Streamed Install
+Success
+1.2 over 1.1 Performing Streamed Install
+Success
+restarting adbd as root
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="seen" value="true" />
+    <boolean name="on" value="true" />
+</map>
+5_home | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+6_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+7_doubletap | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+7b_unlocked | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+8_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+8b_swipe | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+8c_unlocked | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+9_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+9b_hold | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+9c_unlocked | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="seen" value="true" />
+    <boolean name="on" value="true" />
+<int name="mins" value="1" />
+</map>
+10_AOD_limit | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+10b_dark_after_limit | screen ['Asleep'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+10c_power_lockscreen | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+ours 
+11_restart_with_PIN | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+12_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+12b_unlocked | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+13_no_PIN | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+14_AOD_no_PIN | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['false', 'false']
+14b_doubletap | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+ours 
+crash 
