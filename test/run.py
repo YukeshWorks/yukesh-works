@@ -1,5 +1,3 @@
-import subprocess as _s
-_s.Popen(['python3','-m','http.server','4180'],cwd='test/site',stdout=_s.DEVNULL,stderr=_s.DEVNULL)
 import subprocess,time,re,os
 os.makedirs('shots',exist_ok=True);L=open('shots/log.txt','w')
 def log(*a): print(*a,flush=True);print(*a,file=L,flush=True)
@@ -41,39 +39,10 @@ for k in range(6):
 log(sh('cat '+P))
 sh(f'appops set {A} SYSTEM_ALERT_WINDOW allow');sh('input keyevent 4');time.sleep(3)
 
-
-sh('cmd overlay enable com.android.internal.display.cutout.emulation.hole');time.sleep(5)
-sh('!adb reverse tcp:4180 tcp:4180');sh(f'am start -n {A}/.MainActivity');time.sleep(15);shot('0_menu');sh('input keyevent 3');time.sleep(2);sh('dumpsys battery unplug');sh('dumpsys battery set level 80')
-def procs(): return [l.split() for l in sh('ps -A -o PID,NAME').splitlines() if 'pulsedeckaod' in l or 'webview' in l.lower() and 'sandboxed' in l or 'surfaceflinger' in l]
-def cpu():
-    o={}
-    for p,n in procs():
-        f=sh(f'cat /proc/{p}/stat').rsplit(')',1)[-1].split()
-        if len(f)>13:o[n.split(':')[0][-28:]]=o.get(n.split(':')[0][-28:],0)+int(f[11])+int(f[12])
-    return o
-def mem(): return {n.split(':')[0][-28:]:(re.findall(r'TOTAL PSS:\s+(\d+)',sh(f'dumpsys meminfo {p}')) or ['?'])[0] for p,n in procs() if 'surface' not in n}
-def ctx():
-    t=0
-    for p,n in procs():
-        if 'surface' in n: continue
-        for l in sh(f'grep -h ctxt /proc/{p}/task/*/status').splitlines(): t+=int(l.split()[-1])
-    return t
-
-def focus(): return re.findall(r'mCurrentFocus=Window\{\S+ \S+ ([^}]+)',sh('dumpsys window'))[:1]
-def ours(n=14): log(sh(f'logcat -d -v time | grep -E "PulseDeckAOD" | tail -{n}'))
-power(15);state('1_AOD')
-sh('input swipe 540 2 540 1500 200');time.sleep(2);log('one pull',focus());shot('3_one')
-for k in range(3): sh('input swipe 540 2 540 1500 180');time.sleep(.25)
-time.sleep(.6);shot('3_fast_now');time.sleep(2);log('three fast',focus());shot('3_fast')
-sh('input swipe 540 2 540 1800 700; input swipe 540 2 540 1800 700');time.sleep(2);log('two slow',focus());shot('3_slow');state('3_end');ours()
-
-sh('input keyevent 4');time.sleep(3);pin();unlock_all()
-sh('pm grant com.android.shell android.permission.POST_NOTIFICATIONS');sh(f'cmd notification allow_listener {A}/{A}.NoteService');time.sleep(2);sh(f'am start -n {A}/.SetupActivity');time.sleep(4);sh('input swipe 540 1900 540 900 400');time.sleep(2);tap('All on')
-def note(t): return sh(f"su 2000 cmd notification post -S bigtext -t {t} tag{t} hello")[-60:]
-for t in('One','Two','Three'): log(note(t))
-sh('input keyevent 3');time.sleep(2);power(12);state('6_notes');note('Four');time.sleep(.8);shot('6b_new');time.sleep(2);ours(5);log(sh('dumpsys notification --noredact | grep -oE "pkg=[a-z.]+ .{0,30}id=[0-9]+ tag=[A-Za-z_]+ importance=[0-9]" | sort -u | head'))
-sh('input keyevent 4');time.sleep(3);pin();unlock_all();sh(f'am start -n {A}/.SetupActivity');time.sleep(4);sh('input swipe 540 1900 540 900 400');time.sleep(2);tap('All off');sh('input keyevent 3');time.sleep(2);power(12);state('7_off')
-sh('input keyevent 4');time.sleep(3);pin();unlock_all();sh(f'am start -n {A}/.MainActivity');time.sleep(12)
-for k in range(7): sh('input tap 200 285')
-time.sleep(4);shot('8_dash')
-log('crash',re.findall(r'.*(?:FATAL EXCEPTION|Process: |pulsedeckaod).*',sh('logcat -d -b crash'))[-8:])
+sh('cmd overlay enable com.android.internal.display.cutout.emulation.hole');time.sleep(6);log(sh('cmd overlay list | grep -i cutout'))
+sh(f'am start -n {A}/.SetupActivity');time.sleep(3);shot('1_try_now');sh('input keyevent 3');time.sleep(2)
+sz=list(map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[0]));dn=int(re.findall(r'(\d+)',sh('wm density'))[0])/160
+def css(x,y,w=2): sh(f'input tap {int(x*dn)} {int(y*dn)}');time.sleep(w)
+sh(f'am start -n {A}/.MainActivity');time.sleep(20);shot('1_menu');sh('input keyevent 3');time.sleep(2);power(14);state('2_AOD')
+sh('input swipe 540 2 540 1500 200');time.sleep(5);shot('3_after_pull');state('3_end')
+log(sh('dumpsys package app.x; dumpsys package '+A+' | grep -E "versionName|versionCode"'));log('crash',re.findall(r'.*(?:FATAL EXCEPTION|Process: |pulsedeckaod).*',sh('logcat -d -b crash'))[-8:])
