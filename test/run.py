@@ -58,19 +58,24 @@ def ctx():
         if 'surface' in n: continue
         for l in sh(f'grep -h ctxt /proc/{p}/task/*/status').splitlines(): t+=int(l.split()[-1])
     return t
-power(20);state('1_AOD');a,c0,t0=cpu(),ctx(),time.time();time.sleep(60);b,c1,t=cpu(),ctx(),time.time()-t0
-log('CPU % of one core over',round(t),'s:',{k:round((b[k]-a.get(k,0))/t,1) for k in b});log('thread switches per s',round((c1-c0)/t));log('memory KB',mem());time.sleep(60);sh('!adb reverse tcp:4180 tcp:4180');log('memory KB 2 min later',mem());shot('1b_AOD')
-log('refresh',re.findall(r'(?:mActiveRenderFrameRate|renderFrameRate)[ =]*([\d.]+)',sh('dumpsys display'))[:1],'modes',sorted(set(re.findall(r'fps=([\d.]+)',sh('dumpsys display'))))[:6]);log('wake locks',[l.strip()[:110] for l in sh('dumpsys power').splitlines() if 'pulsedeck' in l][:6])
 
-sh('dumpsys battery set ac 1');sh('dumpsys battery set level 55');time.sleep(12);shot('2_charging55');sh('dumpsys battery set level 100');time.sleep(8);shot('2b_full')
-def shade(): return 'mCurrentFocus=Window{' in sh('dumpsys window') and re.findall(r'mCurrentFocus=Window\{\S+ \S+ ([^}]+)',sh('dumpsys window'))[:1]
+def focus(): return re.findall(r'mCurrentFocus=Window\{\S+ \S+ ([^}]+)',sh('dumpsys window'))[:1]
+def ours(n=14): log(sh(f'logcat -d -v time | grep -E "PulseDeckAOD" | tail -{n}'))
+power(15);state('1_AOD')
+sh('input swipe 540 2 540 1500 200');time.sleep(2);log('one pull',focus());shot('3_one')
 for k in range(3): sh('input swipe 540 2 540 1500 180');time.sleep(.25)
-shot('3_pulled_now');time.sleep(2);state('3_after_pulls');log('focus',shade())
-sh('input swipe 540 2 540 1800 700; input swipe 540 2 540 1800 700');time.sleep(1.5);state('3b_slow_pulls');log('focus',shade())
-sh('input keyevent 4');time.sleep(3);pin()
-sh(f'cmd notification allow_listener {A}/{A}.NoteService');time.sleep(2);sh(f'am start -n {A}/.SetupActivity');time.sleep(4);sh('input swipe 540 1900 540 900 400');time.sleep(2);shot('4_setup')
-sh('uiautomator dump /sdcard/u.xml');tap('All on');time.sleep(2);shot('4b_on');log(sh('cat '+P))
-def note(t,tag): sh(f"cmd notification post -S bigtext -t '{t}' {tag} 'hello'")
-note('One','a');note('Two','b');note('Three','c');sh('input keyevent 3');time.sleep(2);power(12);state('5_notes');note('Four','d');time.sleep(1);shot('5b_new');time.sleep(3)
-sh('input keyevent 4');time.sleep(3);pin();sh(f'am start -n {A}/.SetupActivity');time.sleep(4);sh('input swipe 540 1900 540 900 400');time.sleep(2);tap('All off');sh('input keyevent 3');time.sleep(2);power(12);state('6_notes_off')
-log('ours',sh('logcat -d | grep PulseDeckAOD | tail -5'));log('crash',re.findall(r'.*(?:FATAL EXCEPTION|Process: |pulsedeckaod).*',sh('logcat -d -b crash'))[-8:])
+time.sleep(.6);shot('3_fast_now');time.sleep(2);log('three fast',focus());shot('3_fast')
+sh('input swipe 540 2 540 1800 700; input swipe 540 2 540 1800 700');time.sleep(2);log('two slow',focus());shot('3_slow');state('3_end');ours()
+log('--- leave it alone 150 s');t0=time.time()
+while time.time()-t0<150:
+    x=(top() or [''])[0]
+    if 'Aod' not in x: log('GONE after',round(time.time()-t0),x);log(sh('dumpsys power | grep -iE "mLastSleepReason|mLastWakeReason|mWakefulness=|mLastGlobal"'));log(sh('logcat -d -v time | grep -iE "PowerManagerService|goToSleep|Waking|Going to sleep|Sleeping" | tail -8'));break
+    time.sleep(4)
+state('4_after');ours(6)
+if 'Aod' not in (top() or [''])[0]: power(12)
+sh('logcat -c');sh('dumpsys battery set ac 1');time.sleep(1);state('5_plug1');time.sleep(8);state('5_plug9');ours(6);log(sh('logcat -d -v time | grep -iE "PowerManagerService|PowerGroup" | tail -8'))
+sh('input keyevent 4');time.sleep(3);pin();unlock_all()
+sh(f'cmd notification allow_listener {A}/{A}.NoteService');time.sleep(2);sh(f'am start -n {A}/.SetupActivity');time.sleep(4);sh('input swipe 540 1900 540 900 400');time.sleep(2);tap('All on')
+for t in('One','Two','Three'): log(sh(f"cmd notification post -S bigtext -t '{t}' tag{t} 'hello'"))
+sh('input keyevent 3');time.sleep(2);power(12);state('6_notes');ours(4);log(sh('dumpsys notification --noredact | grep -E "NotificationRecord\\(" | cut -c1-200 | head'))
+log('crash',re.findall(r'.*(?:FATAL EXCEPTION|Process: |pulsedeckaod).*',sh('logcat -d -b crash'))[-8:])
