@@ -66,16 +66,14 @@ sh('input swipe 540 2 540 1500 200');time.sleep(2);log('one pull',focus());shot(
 for k in range(3): sh('input swipe 540 2 540 1500 180');time.sleep(.25)
 time.sleep(.6);shot('3_fast_now');time.sleep(2);log('three fast',focus());shot('3_fast')
 sh('input swipe 540 2 540 1800 700; input swipe 540 2 540 1800 700');time.sleep(2);log('two slow',focus());shot('3_slow');state('3_end');ours()
-log('--- leave it alone 150 s');t0=time.time()
-while time.time()-t0<150:
-    x=(top() or [''])[0]
-    if 'Aod' not in x: log('GONE after',round(time.time()-t0),x);log(sh('dumpsys power | grep -iE "mLastSleepReason|mLastWakeReason|mWakefulness=|mLastGlobal"'));log(sh('logcat -d -v time | grep -iE "PowerManagerService|goToSleep|Waking|Going to sleep|Sleeping" | tail -8'));break
-    time.sleep(4)
-state('4_after');ours(6)
-if 'Aod' not in (top() or [''])[0]: power(12)
-sh('logcat -c');sh('dumpsys battery set ac 1');time.sleep(1);state('5_plug1');time.sleep(8);state('5_plug9');ours(6);log(sh('logcat -d -v time | grep -iE "PowerManagerService|PowerGroup" | tail -8'))
+
 sh('input keyevent 4');time.sleep(3);pin();unlock_all()
-sh(f'cmd notification allow_listener {A}/{A}.NoteService');time.sleep(2);sh(f'am start -n {A}/.SetupActivity');time.sleep(4);sh('input swipe 540 1900 540 900 400');time.sleep(2);tap('All on')
-for t in('One','Two','Three'): log(sh(f"cmd notification post -S bigtext -t '{t}' tag{t} 'hello'"))
-sh('input keyevent 3');time.sleep(2);power(12);state('6_notes');ours(4);log(sh('dumpsys notification --noredact | grep -E "NotificationRecord\\(" | cut -c1-200 | head'))
+sh('pm grant com.android.shell android.permission.POST_NOTIFICATIONS');sh(f'cmd notification allow_listener {A}/{A}.NoteService');time.sleep(2);sh(f'am start -n {A}/.SetupActivity');time.sleep(4);sh('input swipe 540 1900 540 900 400');time.sleep(2);tap('All on')
+def note(t): return sh(f"su 2000 cmd notification post -S bigtext -t {t} tag{t} hello")[-60:]
+for t in('One','Two','Three'): log(note(t))
+sh('input keyevent 3');time.sleep(2);power(12);state('6_notes');note('Four');time.sleep(.8);shot('6b_new');time.sleep(2);ours(5);log(sh('dumpsys notification --noredact | grep -oE "pkg=[a-z.]+ .{0,30}id=[0-9]+ tag=[A-Za-z_]+ importance=[0-9]" | sort -u | head'))
+sh('input keyevent 4');time.sleep(3);pin();unlock_all();sh(f'am start -n {A}/.SetupActivity');time.sleep(4);sh('input swipe 540 1900 540 900 400');time.sleep(2);tap('All off');sh('input keyevent 3');time.sleep(2);power(12);state('7_off')
+sh('input keyevent 4');time.sleep(3);pin();unlock_all();sh(f'am start -n {A}/.MainActivity');time.sleep(12)
+for k in range(7): sh('input tap 200 285')
+time.sleep(4);shot('8_dash')
 log('crash',re.findall(r'.*(?:FATAL EXCEPTION|Process: |pulsedeckaod).*',sh('logcat -d -b crash'))[-8:])
