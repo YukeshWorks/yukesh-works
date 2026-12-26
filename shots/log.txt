@@ -1,0 +1,43 @@
+Performing Streamed Install
+Success
+1.3 over old Performing Streamed Install
+Success
+restarting adbd as root
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="asked" value="1" />
+    <boolean name="seen" value="true" />
+    <boolean name="on" value="true" />
+</map>
+[ ] com.android.internal.display.cutout.emulation.corner
+[ ] com.android.internal.display.cutout.emulation.double
+[ ] com.android.internal.display.cutout.emulation.tall
+[ ] com.android.internal.display.cutout.emulation.emu01
+[ ] com.android.internal.display.cutout.emulation.waterfall
+[x] com.android.internal.display.cutout.emulation.hole
+AOD up after about 1.9 s
+2_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+lock log 12-26 12:31:58.993  5780  5780 I PulseDeckAOD: lock: ok
+4_repeat0 | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+4_repeat1 | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+4_repeat2 | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+4_repeat3 | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+NOT FOUND Start Always-On
+5c_locked_from_app | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+6_no_permission | screen ['Asleep'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <long name="lastAt" value="1798288445089" />
+    <int name="asked" value="1" />
+    <string name="last">permission</string>
+    <boolean name="seen" value="true" />
+    <boolean name="on" value="true" />
+</map>
+ours 12-26 12:31:58.993  5780  5780 I PulseDeckAOD: lock: ok
+12-26 12:32:25.896  5780  5780 I PulseDeckAOD: lock: ok
+12-26 12:32:42.017  5780  5780 I PulseDeckAOD: lock: ok
+12-26 12:32:58.426  5780  5780 I PulseDeckAOD: lock: ok
+12-26 12:33:14.269  5780  5780 I PulseDeckAOD: lock: ok
+12-26 12:33:47.619  5780  5780 I PulseDeckAOD: lock: ok
+12-26 12:34:05.089  5780  5780 I PulseDeckAOD: lock: permission
+crash 
