@@ -1,0 +1,52 @@
+Performing Streamed Install
+Success
+1.2 over 1.1 Performing Streamed Install
+Success
+chromium 12-26 04:55:12.386  5311  5381 W cr_AWNetworkFetcherTask: java.io.IOException: Cleartext HTTP traffic to edgedl.me.gvt1.com not permitted
+12-26 04:55:12.386  5311  5381 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.HttpHandler$CleartextURLFilter.checkURLPermitted(HttpHandler.java:127)
+12-26 04:55:12.386  5311  5381 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.execute(HttpURLConnectionImpl.java:462)
+12-26 04:55:12.386  5311  5381 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponse(HttpURLConnectionImpl.java:411)
+12-26 04:55:12.386  5311  5381 W cr_AWNetworkFetcherTask: 	at com.android.okhttp.internal.huc.HttpURLConnectionImpl.getResponseCode(HttpURLConnectionImpl.java:542)
+12-26 04:55:12.386  5311  5381 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:48)
+12-26 04:55:12.887  5230  5230 I chromium: [INFO:CONSOLE(0)] "Error with Permissions-Policy header: Unrecognized feature: 'payment'.", source:  (0)
+12-26 04:55:12.887  5230  5230 I chromium: [INFO:CONSOLE(0)] "Error with Permissions-Policy header: Unrecognized feature: 'usb'.", source:  (0)
+Segmentation fault
+5_home | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+6_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+7_doubletap | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+7b_unlocked | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+8_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+8b_swipe | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+8c_unlocked | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+9_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+9b_hold | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+9c_unlocked | screen ['Awake'] | top ['com.google.android.googlequicksearchbox/com.google.android.apps.search.googleapp.activity.GoogleAppActivity'] | locked ['false', 'false']
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="seen" value="true" />
+    <boolean name="on" value="true" />
+</map>
+10_AOD_limit | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+10b_dark_after_limit | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+10c_power_lockscreen | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+ours 
+crash 4b5bcc520  r14 00007075a68e908c  r15 0000000000000010
+12-26 04:55:58.940  6241  6241 F DEBUG   :     rdi 000000000000ffe0  rsi 00000000ffffffe2
+12-26 04:55:58.940  6241  6241 F DEBUG   :     rbp 0000000000000002  rsp 00007fff562a5a40  rip 00007075a69658e2
+12-26 04:55:58.940  6241  6241 F DEBUG   : 10 total frames
+12-26 04:55:58.940  6241  6241 F DEBUG   : backtrace:
+12-26 04:55:58.940  6241  6241 F DEBUG   :       #00 pc 00000000000a38e2  /apex/com.android.runtime/lib64/bionic/libc.so (mstep+754) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-26 04:55:58.940  6241  6241 F DEBUG   :       #01 pc 00000000000a2a40  /apex/com.android.runtime/lib64/bionic/libc.so (mwalk+1344) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-26 04:55:58.940  6241  6241 F DEBUG   :       #02 pc 00000000000a1d76  /apex/com.android.runtime/lib64/bionic/libc.so (regexec+2806) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-26 04:55:58.940  6241  6241 F DEBUG   :       #03 pc 0000000000036068  /system/bin/toybox (regexec0+61) (BuildId: 89e7895a5eb9f7e37a6eae8422392fc3)
+12-26 04:55:58.940  6241  6241 F DEBUG   :       #04 pc 0000000000049be8  /system/bin/toybox (do_grep+930) (BuildId: 89e7895a5eb9f7e37a6eae8422392fc3)
+12-26 04:55:58.940  6241  6241 F DEBUG   :       #05 pc 000000000004977e  /system/bin/toybox (grep_main+1432) (BuildId: 89e7895a5eb9f7e37a6eae8422392fc3)
+12-26 04:55:58.940  6241  6241 F DEBUG   :       #06 pc 000000000003a3e6  /system/bin/toybox (toy_exec_which+60) (BuildId: 89e7895a5eb9f7e37a6eae8422392fc3)
+12-26 04:55:58.940  6241  6241 F DEBUG   :       #07 pc 0000000000039ce9  /system/bin/toybox (toybox_main+122) (BuildId: 89e7895a5eb9f7e37a6eae8422392fc3)
+12-26 04:55:58.940  6241  6241 F DEBUG   :       #08 pc 000000000003a44a  /system/bin/toybox (main+94) (BuildId: 89e7895a5eb9f7e37a6eae8422392fc3)
+12-26 04:55:58.940  6241  6241 F DEBUG   :       #09 pc 00000000000529ef  /apex/com.android.runtime/lib64/bionic/libc.so (__libc_init+95) (BuildId: fa337969c798946280caa45e2d71a2e7)
+11_after_restart | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+isForeground=true foregroundId=1 typ
+12_AOD_after_restart | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['false', 'false']
+ours 
+crash 
