@@ -41,15 +41,18 @@ sh(f'appops set {A} SYSTEM_ALERT_WINDOW allow');sh('input keyevent 4');time.slee
 
 sh('cmd overlay enable com.android.internal.display.cutout.emulation.hole');time.sleep(6);log(sh('cmd overlay list | grep -i cutout'))
 sh(f'am start -n {A}/.SetupActivity');time.sleep(3);shot('1_try_now');sh('input keyevent 3');time.sleep(2)
-for k in range(2):
-    power(8);state(f'4_repeat{k}');sh('input keyevent 4');time.sleep(3);pin();unlock_all()
-for k in range(5):      # every way into the menu
-    if k%2==0: sh(f'am force-stop {A}');time.sleep(1)
-    sh(f'am start -n {A}/.MainActivity');time.sleep(1)
-    if k==2: sh(f'am start -n {A}/.SetupActivity');time.sleep(1);sh(f'am start -n {A}/.MainActivity')
-    time.sleep(11);shot(f'5_menu{k}');sh('input keyevent 3');time.sleep(2)
-# AOD started by hand in the app, then locked
-sh(f'am start -n {A}/.MainActivity');time.sleep(12);shot('5_menu');tap('Start Always-On');time.sleep(5);shot('5b_started');power(9);state('5c_locked_from_app');sh('input keyevent 4');time.sleep(3);pin();unlock_all()
-# permission taken away: must say so, not crash
-sh(f'appops set {A} SYSTEM_ALERT_WINDOW ignore');sh('input keyevent 3');time.sleep(2);power(5);state('6_no_permission');sh('input keyevent 224');time.sleep(2);sh('wm dismiss-keyguard');pin();unlock_all();log(sh('cat '+P))
-log('ours',sh('logcat -d | grep PulseDeckAOD | tail -20'));log('crash',sh('logcat -d -b crash')[-3000:])
+sz=list(map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[0]));dn=int(re.findall(r'(\d+)',sh('wm density'))[0])/160
+def css(x,y,w=2): sh(f'input tap {int(x*dn)} {int(y*dn)}');time.sleep(w)
+sh(f'am start -n {A}/.MainActivity');time.sleep(20);shot('1_menu')
+def web(t):
+    sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml');m=re.search(r'text="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'%re.escape(t),x)
+    if not m: log('no',t);return False
+    a=list(map(int,m.groups()));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');time.sleep(3);return True
+# tab positions measured from the screenshots: Light tab at 33% across, 56% down
+sh(f'input tap {int(sz[0]*.33)} {int(sz[1]*.562)}');time.sleep(3);shot('2_light')
+log('size',sz,dn);log(web('See it on my real camera'));shot('3_real')
+if not log: pass
+sh(f'input tap {int(sz[0]*.5)} {int(sz[1]*.56)}');time.sleep(2);shot('4_after')
+log('cutout',re.findall(r'boundingRect[^\n]*|DisplayCutout\{[^\n]{0,200}',sh('dumpsys display'))[:1])
+log('ours',sh('logcat -d | grep PulseDeckAOD | tail'));log('crash',sh('logcat -d -b crash')[-2000:])
+sh('input keyevent 3');time.sleep(2);power(9);state('5_AOD')
