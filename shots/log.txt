@@ -1,0 +1,46 @@
+Performing Streamed Install
+Success
+1.3 over old Performing Streamed Install
+Success
+restarting adbd as root
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="asked" value="1" />
+    <boolean name="seen" value="true" />
+    <boolean name="on" value="true" />
+</map>
+1_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+one pull ['com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity']
+three fast ['com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity']
+two slow ['com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity']
+3_end | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+12-26 14:10:51.477 I/PulseDeckAOD( 5617): lock: ok
+12-26 14:11:07.512 I/PulseDeckAOD( 5617): bar null
+12-26 14:11:08.895 I/PulseDeckAOD( 5617): bar still open, 1
+12-26 14:11:18.789 I/PulseDeckAOD( 5617): bar null
+12-26 14:11:19.750 I/PulseDeckAOD( 5617): bar still open, 1
+--- leave it alone 150 s
+4_after | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+12-26 14:10:51.477 I/PulseDeckAOD( 5617): lock: ok
+12-26 14:11:07.512 I/PulseDeckAOD( 5617): bar null
+12-26 14:11:08.895 I/PulseDeckAOD( 5617): bar still open, 1
+12-26 14:11:18.789 I/PulseDeckAOD( 5617): bar null
+12-26 14:11:19.750 I/PulseDeckAOD( 5617): bar still open, 1
+5_plug1 | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+5_plug9 | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+
+Segmentation fault
+posting:
+  Notification(channel=shell_cmd shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x0 color=0x00000000 vis=PRIVATE)
+posting:
+  Notification(channel=shell_cmd shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x0 color=0x00000000 vis=PRIVATE)
+posting:
+  Notification(channel=shell_cmd shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x0 color=0x00000000 vis=PRIVATE)
+6_notes | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+12-26 14:14:10.341 I/PulseDeckAOD( 5617): close: com.yukeshworks.pulsedeckaod.AodActivity.unlock(AodActivity.java:90)
+12-26 14:14:36.853 I/PulseDeckAOD( 5617): lock: ok
+12-26 14:14:37.716 I/PulseDeckAOD( 5617): notes: 3 waiting, shown {android=1}
+NotificationRecord(0x02231c34: pkg=android user=UserHandle{-1} id=2147483647 tag=ranker_group importance=2 key=-1|android|2147483647|ranker_group|1000|ranker_group: Notification(channel=DEVELOPER 
+    NotificationRecord(0x0421efd2: pkg=android user=UserHandle{-1} id=55 tag=null importance=2 key=-1|android|55|null|1000: Notification(channel=DEVELOPER shortcut=null contentView=null vibrate=null s
+    NotificationRecord(0x07f148a3: pkg=android user=UserHandle{-1} id=19 tag=null importance=2 key=-1|android|19|null|1000: Notification(channel=PHYSICAL_KEYBOARD shortcut=null contentView=null vibrat
+crash []
