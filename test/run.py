@@ -41,14 +41,13 @@ sh(f'appops set {A} SYSTEM_ALERT_WINDOW allow');sh('input keyevent 4');time.slee
 
 sh('cmd overlay enable com.android.internal.display.cutout.emulation.hole');time.sleep(6);log(sh('cmd overlay list | grep -i cutout'))
 sh(f'am start -n {A}/.SetupActivity');time.sleep(3);shot('1_try_now');sh('input keyevent 3');time.sleep(2)
-t0=time.time();sh('input keyevent 26')
-for k in range(12):
-    time.sleep(.4)
-    if (top() or [''])[0].endswith('AodActivity'): log('AOD up after about %.1f s'%(time.time()-t0));break
-time.sleep(12);state('2_AOD');log('lock log',sh('logcat -d | grep PulseDeckAOD | tail -4'));sh('input keyevent 4');time.sleep(3);pin()
-sh(f'am start -n {A}/.SetupActivity');time.sleep(3);shot('3_working')
-for k in range(4):
-    sh('input keyevent 3');time.sleep(2);power(6);state(f'4_repeat{k}');sh('input keyevent 4');time.sleep(3);pin();unlock_all()
+for k in range(2):
+    power(8);state(f'4_repeat{k}');sh('input keyevent 4');time.sleep(3);pin();unlock_all()
+for k in range(5):      # every way into the menu
+    if k%2==0: sh(f'am force-stop {A}');time.sleep(1)
+    sh(f'am start -n {A}/.MainActivity');time.sleep(1)
+    if k==2: sh(f'am start -n {A}/.SetupActivity');time.sleep(1);sh(f'am start -n {A}/.MainActivity')
+    time.sleep(11);shot(f'5_menu{k}');sh('input keyevent 3');time.sleep(2)
 # AOD started by hand in the app, then locked
 sh(f'am start -n {A}/.MainActivity');time.sleep(12);shot('5_menu');tap('Start Always-On');time.sleep(5);shot('5b_started');power(9);state('5c_locked_from_app');sh('input keyevent 4');time.sleep(3);pin();unlock_all()
 # permission taken away: must say so, not crash
