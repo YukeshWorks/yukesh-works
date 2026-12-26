@@ -39,23 +39,25 @@ for k in range(6):
 log(sh('cat '+P))
 sh(f'appops set {A} SYSTEM_ALERT_WINDOW allow');sh('input keyevent 4');time.sleep(3)
 
-sh('cmd overlay enable com.android.internal.display.cutout.emulation.hole');time.sleep(6);log(sh('cmd overlay list | grep -i cutout'))
-sh(f'am start -n {A}/.SetupActivity');time.sleep(3);shot('1_try_now');sh('input keyevent 3');time.sleep(2)
-sz=list(map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[0]));dn=int(re.findall(r'(\d+)',sh('wm density'))[0])/160
-def css(x,y,w=2): sh(f'input tap {int(x*dn)} {int(y*dn)}');time.sleep(w)
-sh(f'am start -n {A}/.MainActivity');time.sleep(20);shot('1_menu')
-def web(t):
-    sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml');m=re.search(r'text="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'%re.escape(t),x)
-    if not m: log('no',t);return False
-    a=list(map(int,m.groups()));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');time.sleep(3);return True
-# tab positions measured from the screenshots: Light tab at 33% across, 56% down
-sh(f'input tap {int(sz[0]*.33)} {int(sz[1]*.562)}');time.sleep(3);shot('2_light')
-Y=sz[1]/889
-def at(x,y,w=3): sh(f'input tap {int(x*sz[0]/400)} {int(y*Y)}');time.sleep(w)
-at(1068-1000+0,554) if False else at(269,554)
-at(200,418,4);shot('3_real')
-at(125,715,1);at(125,715,1);shot('3b_moved');at(110,790,3);shot('3c_found');at(290,790,3);shot('4_done')
-log(re.findall(r'cutoutSpec=[^\n]{0,300}',sh('dumpsys display'))[:1])
-log('cutout',re.findall(r'boundingRect[^\n]*|DisplayCutout\{[^\n]{0,200}',sh('dumpsys display'))[:1])
-log('ours',sh('logcat -d | grep PulseDeckAOD | tail'));log('crash',sh('logcat -d -b crash')[-2000:])
-sh('input keyevent 3');time.sleep(2);power(9);state('5_AOD')
+
+sh('cmd overlay enable com.android.internal.display.cutout.emulation.hole');time.sleep(5)
+sh(f'am start -n {A}/.MainActivity');time.sleep(15);shot('0_menu');sh('input keyevent 3');time.sleep(2);sh('dumpsys battery unplug');sh('dumpsys battery set level 80')
+def procs(): return [l.split() for l in sh('ps -A -o PID,NAME').splitlines() if 'pulsedeckaod' in l or 'webview' in l.lower() and 'sandboxed' in l or 'surfaceflinger' in l]
+def cpu():
+    o={}
+    for p,n in procs():
+        f=sh(f'cat /proc/{p}/stat').rsplit(')',1)[-1].split()
+        if len(f)>13:o[n.split(':')[0][-28:]]=o.get(n.split(':')[0][-28:],0)+int(f[11])+int(f[12])
+    return o
+def mem(): return {n.split(':')[0][-28:]:(re.findall(r'TOTAL PSS:\s+(\d+)',sh(f'dumpsys meminfo {p}')) or ['?'])[0] for p,n in procs() if 'surface' not in n}
+def ctx():
+    t=0
+    for p,n in procs():
+        if 'surface' in n: continue
+        for l in sh(f'grep -h ctxt /proc/{p}/task/*/status').splitlines(): t+=int(l.split()[-1])
+    return t
+power(20);state('1_AOD');a,c0,t0=cpu(),ctx(),time.time();time.sleep(60);b,c1,t=cpu(),ctx(),time.time()-t0
+log('CPU % of one core over',round(t),'s:',{k:round((b[k]-a.get(k,0))/t,1) for k in b});log('thread switches per s',round((c1-c0)/t));log('memory KB',mem());time.sleep(120);log('memory KB 3 min later',mem());shot('1b_AOD')
+log('refresh',re.findall(r'(?:mActiveRenderFrameRate|renderFrameRate)[ =]*([\d.]+)',sh('dumpsys display'))[:1],'modes',sorted(set(re.findall(r'fps=([\d.]+)',sh('dumpsys display'))))[:6]);log('wake locks',[l.strip()[:110] for l in sh('dumpsys power').splitlines() if 'pulsedeck' in l][:6])
+sh('dumpsys battery set ac 1');sh('dumpsys battery set level 55');time.sleep(12);shot('2_charging55');sh('dumpsys battery set level 100');time.sleep(8);shot('2b_full')
+log('crash',sh('logcat -d -b crash')[-2000:])
