@@ -50,9 +50,12 @@ def web(t):
     a=list(map(int,m.groups()));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');time.sleep(3);return True
 # tab positions measured from the screenshots: Light tab at 33% across, 56% down
 sh(f'input tap {int(sz[0]*.33)} {int(sz[1]*.562)}');time.sleep(3);shot('2_light')
-log('size',sz,dn);log(web('See it on my real camera'));shot('3_real')
-if not log: pass
-sh(f'input tap {int(sz[0]*.5)} {int(sz[1]*.56)}');time.sleep(2);shot('4_after')
+Y=sz[1]/889
+def at(x,y,w=3): sh(f'input tap {int(x*sz[0]/400)} {int(y*Y)}');time.sleep(w)
+at(1068-1000+0,554) if False else at(269,554)
+at(200,418,4);shot('3_real')
+at(125,715,1);at(125,715,1);shot('3b_moved');at(110,790,3);shot('3c_found');at(290,790,3);shot('4_done')
+log(re.findall(r'cutoutSpec=[^\n]{0,300}',sh('dumpsys display'))[:1])
 log('cutout',re.findall(r'boundingRect[^\n]*|DisplayCutout\{[^\n]{0,200}',sh('dumpsys display'))[:1])
 log('ours',sh('logcat -d | grep PulseDeckAOD | tail'));log('crash',sh('logcat -d -b crash')[-2000:])
 sh('input keyevent 3');time.sleep(2);power(9);state('5_AOD')
