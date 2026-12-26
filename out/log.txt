@@ -2,22 +2,5 @@
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
 DEX_OK
-/home/runner/work/yukesh-works/yukesh-works/android-aod/app/src/main/java/com/yukeshworks/pulsedeckaod/Stats.java:19: error: reference to Process is ambiguous
-    StringBuilder b = new StringBuilder("{\"cpu\":").append(Process.getElapsedCpuTime()).append(",\"mem\":").append(Debug.getPss() / 1024).append(",\"hz\":").append(Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate())).append(",\"bat\":").append(Prefs.power(a)[0]);
-                                                            ^
-  both class android.os.Process in android.os and class java.lang.Process in java.lang match
 Note: Some input files use or override a deprecated API.
 Note: Recompile with -Xlint:deprecation for details.
-1 error
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:compileReleaseJavaWithJavac'.
-> Compilation failed; see the compiler error output for details.
-
-* Try:
-> Run with --info option to get more log output.
-> Run with --scan to get full insights.
-
-BUILD FAILED in 10s
