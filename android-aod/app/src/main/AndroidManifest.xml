@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.WAKE_LOCK"/>
+  <uses-permission android:name="android.permission.EXPAND_STATUS_BAR"/>
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
@@ -14,6 +15,7 @@
     </activity>
     <activity android:name=".SetupActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/Setup"/>
     <activity android:name=".AodActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|keyboardHidden|uiMode" android:launchMode="singleInstance" android:taskAffinity="com.yukeshworks.pulsedeckaod.lock" android:excludeFromRecents="true"/>
+    <activity android:name=".ShutActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true" android:taskAffinity="com.yukeshworks.pulsedeckaod.shut"/>
     <service android:name=".LockService" android:exported="false" android:foregroundServiceType="specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Waits for the screen to turn off to show the always-on display"/>
     </service>

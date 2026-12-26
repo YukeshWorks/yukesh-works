@@ -59,6 +59,7 @@ public class NoteService extends NotificationListenerService {
       List<StatusBarNotification> l = new ArrayList<>(Arrays.asList(all)); l.sort((x, y) -> Long.compare(y.getPostTime(), x.getPostTime()));
       LinkedHashMap<String, Integer> n = new LinkedHashMap<>(); for (StatusBarNotification x : l) if (s.counts(x)) n.merge(x.getPackageName(), 1, Integer::sum);
       for (Map.Entry<String, Integer> e : n.entrySet()) out.put(new JSONObject().put("a", s.name(e.getKey())).put("n", e.getValue()).put("i", s.icon(e.getKey())));
+      android.util.Log.i("PulseDeckAOD", "notes: " + l.size() + " waiting, shown " + n);
     } catch (JSONException | RuntimeException e) { android.util.Log.w("PulseDeckAOD", "notes " + e); }
     return out.toString();
   }
