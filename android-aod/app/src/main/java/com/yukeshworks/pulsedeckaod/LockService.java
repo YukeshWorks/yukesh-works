@@ -27,7 +27,11 @@ public class LockService extends Service {
       @Override public void onReceive(Context c, Intent i) {
         String a = i.getAction();
         if (Intent.ACTION_SCREEN_OFF.equals(a)) screenOff();
-        else if (Intent.ACTION_USER_PRESENT.equals(a) && AodActivity.live != null) AodActivity.live.finish();
+        else if (Intent.ACTION_USER_PRESENT.equals(a) && AodActivity.live != null) {
+          // a phone with no PIN says "unlocked" the moment the screen comes on, which is only the AOD opening
+          boolean pin = ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isDeviceSecure();
+          if (pin || SystemClock.elapsedRealtime() - AodActivity.live.born > 3000) AodActivity.live.finish();
+        }
       }
     };
     IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_USER_PRESENT);

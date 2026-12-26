@@ -13,6 +13,7 @@ import android.widget.*;
 public class AodActivity extends Activity {
   static AodActivity live;
   boolean shown, ended;
+  final long born = SystemClock.elapsedRealtime();
   private final Handler ui = new Handler(Looper.getMainLooper());
   private FrameLayout root;
   private WebView web;
@@ -55,8 +56,6 @@ public class AodActivity extends Activity {
 
     taps = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
       @Override public boolean onDoubleTap(MotionEvent e) { unlock(); return true; }
-      @Override public boolean onFling(MotionEvent a, MotionEvent e, float vx, float vy) {
-        if (a != null && a.getY() - e.getY() > root.getHeight() * .22f && -vy > Math.abs(vx) * 1.5f) { unlock(); return true; } return false; }
     });
     PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
     if (pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) pocket = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "pulsedeck:pocket");
@@ -75,12 +74,26 @@ public class AodActivity extends Activity {
   }
 
   private void unlock() {
+    if (isFinishing()) return;
     KeyguardManager k = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
     if (Build.VERSION.SDK_INT >= 26 && k.isKeyguardLocked()) k.requestDismissKeyguard(this, null);
     finish(); overridePendingTransition(0, 0);
   }
 
-  @Override public boolean dispatchTouchEvent(MotionEvent e) { if (ended) { if (e.getAction() == MotionEvent.ACTION_UP) unlock(); return true; } taps.onTouchEvent(e); return super.dispatchTouchEvent(e); }
+  @Override public boolean dispatchTouchEvent(MotionEvent e) { if (ended) { if (e.getAction() == MotionEvent.ACTION_UP) unlock(); return true; } taps.onTouchEvent(e); ways(e); return super.dispatchTouchEvent(e); }
+
+  private float x0, y0;
+  private final Runnable held = this::unlock;
+  /** Swipe up, or hold still for a second. */
+  private void ways(MotionEvent e) {
+    float d = getResources().getDisplayMetrics().density, dx = e.getX() - x0, dy = e.getY() - y0;
+    switch (e.getActionMasked()) {
+      case MotionEvent.ACTION_DOWN: x0 = e.getX(); y0 = e.getY(); ui.removeCallbacks(held); ui.postDelayed(held, 1000); break;
+      case MotionEvent.ACTION_MOVE: if (Math.hypot(dx, dy) > 20 * d) ui.removeCallbacks(held); break;
+      case MotionEvent.ACTION_UP: ui.removeCallbacks(held); if (e.getEventTime() - e.getDownTime() < 600 && -dy > root.getHeight() * .2f && -dy > Math.abs(dx) * 1.5f) unlock(); break;
+      default: ui.removeCallbacks(held);
+    }
+  }
   @Override public void onBackPressed() { unlock(); }
 
   private void immersive() {
