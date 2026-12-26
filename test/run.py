@@ -1,3 +1,5 @@
+import subprocess as _s
+_s.Popen(['python3','-m','http.server','4180'],cwd='test/site',stdout=_s.DEVNULL,stderr=_s.DEVNULL)
 import subprocess,time,re,os
 os.makedirs('shots',exist_ok=True);L=open('shots/log.txt','w')
 def log(*a): print(*a,flush=True);print(*a,file=L,flush=True)
@@ -41,7 +43,7 @@ sh(f'appops set {A} SYSTEM_ALERT_WINDOW allow');sh('input keyevent 4');time.slee
 
 
 sh('cmd overlay enable com.android.internal.display.cutout.emulation.hole');time.sleep(5)
-sh(f'am start -n {A}/.MainActivity');time.sleep(15);shot('0_menu');sh('input keyevent 3');time.sleep(2);sh('dumpsys battery unplug');sh('dumpsys battery set level 80')
+sh('!adb reverse tcp:4180 tcp:4180');sh(f'am start -n {A}/.MainActivity');time.sleep(15);shot('0_menu');sh('input keyevent 3');time.sleep(2);sh('dumpsys battery unplug');sh('dumpsys battery set level 80')
 def procs(): return [l.split() for l in sh('ps -A -o PID,NAME').splitlines() if 'pulsedeckaod' in l or 'webview' in l.lower() and 'sandboxed' in l or 'surfaceflinger' in l]
 def cpu():
     o={}
@@ -57,7 +59,18 @@ def ctx():
         for l in sh(f'grep -h ctxt /proc/{p}/task/*/status').splitlines(): t+=int(l.split()[-1])
     return t
 power(20);state('1_AOD');a,c0,t0=cpu(),ctx(),time.time();time.sleep(60);b,c1,t=cpu(),ctx(),time.time()-t0
-log('CPU % of one core over',round(t),'s:',{k:round((b[k]-a.get(k,0))/t,1) for k in b});log('thread switches per s',round((c1-c0)/t));log('memory KB',mem());time.sleep(120);log('memory KB 3 min later',mem());shot('1b_AOD')
+log('CPU % of one core over',round(t),'s:',{k:round((b[k]-a.get(k,0))/t,1) for k in b});log('thread switches per s',round((c1-c0)/t));log('memory KB',mem());time.sleep(60);sh('!adb reverse tcp:4180 tcp:4180');log('memory KB 2 min later',mem());shot('1b_AOD')
 log('refresh',re.findall(r'(?:mActiveRenderFrameRate|renderFrameRate)[ =]*([\d.]+)',sh('dumpsys display'))[:1],'modes',sorted(set(re.findall(r'fps=([\d.]+)',sh('dumpsys display'))))[:6]);log('wake locks',[l.strip()[:110] for l in sh('dumpsys power').splitlines() if 'pulsedeck' in l][:6])
+
 sh('dumpsys battery set ac 1');sh('dumpsys battery set level 55');time.sleep(12);shot('2_charging55');sh('dumpsys battery set level 100');time.sleep(8);shot('2b_full')
-log('crash',sh('logcat -d -b crash')[-2000:])
+def shade(): return 'mCurrentFocus=Window{' in sh('dumpsys window') and re.findall(r'mCurrentFocus=Window\{\S+ \S+ ([^}]+)',sh('dumpsys window'))[:1]
+for k in range(3): sh('input swipe 540 2 540 1500 180');time.sleep(.25)
+shot('3_pulled_now');time.sleep(2);state('3_after_pulls');log('focus',shade())
+sh('input swipe 540 2 540 1800 700; input swipe 540 2 540 1800 700');time.sleep(1.5);state('3b_slow_pulls');log('focus',shade())
+sh('input keyevent 4');time.sleep(3);pin()
+sh(f'cmd notification allow_listener {A}/{A}.NoteService');time.sleep(2);sh(f'am start -n {A}/.SetupActivity');time.sleep(4);sh('input swipe 540 1900 540 900 400');time.sleep(2);shot('4_setup')
+sh('uiautomator dump /sdcard/u.xml');tap('All on');time.sleep(2);shot('4b_on');log(sh('cat '+P))
+def note(t,tag): sh(f"cmd notification post -S bigtext -t '{t}' {tag} 'hello'")
+note('One','a');note('Two','b');note('Three','c');sh('input keyevent 3');time.sleep(2);power(12);state('5_notes');note('Four','d');time.sleep(1);shot('5b_new');time.sleep(3)
+sh('input keyevent 4');time.sleep(3);pin();sh(f'am start -n {A}/.SetupActivity');time.sleep(4);sh('input swipe 540 1900 540 900 400');time.sleep(2);tap('All off');sh('input keyevent 3');time.sleep(2);power(12);state('6_notes_off')
+log('ours',sh('logcat -d | grep PulseDeckAOD | tail -5'));log('crash',re.findall(r'.*(?:FATAL EXCEPTION|Process: |pulsedeckaod).*',sh('logcat -d -b crash'))[-8:])
