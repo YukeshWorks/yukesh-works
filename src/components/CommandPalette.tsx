@@ -46,7 +46,7 @@ const CommandPalette = () => {
       { id: "home", group: "Go to", label: "Home", icon: Home, run: go(() => { routerNavigate("/"); navigate({ kind: "tab", tab: "home" }); }) },
       { id: "vault", group: "Go to", label: "Vault", icon: ShieldHalf, keywords: "games lamp", run: go(() => { routerNavigate("/"); navigate({ kind: "tab", tab: "puzzle" }); }) },
       { id: "ideas", group: "Go to", label: "Ideas", icon: Lightbulb, keywords: "projects instagram scheduler auto poster", run: go(() => { routerNavigate("/"); navigate({ kind: "tab", tab: "ideas" }); }) },
-      { id: "apps", group: "Go to", label: "Apps", icon: Download, keywords: "apk android pulsedeck aod docuflow pdf word excel download", run: go(() => { routerNavigate("/"); navigate({ kind: "tab", tab: "apps" }); }) },
+      { id: "apps", group: "Go to", label: "Apps", icon: Download, keywords: "apk android pulsedeck aod docuflow pdf word excel gallery photos telegram backup download", run: go(() => { routerNavigate("/"); navigate({ kind: "tab", tab: "apps" }); }) },
       { id: "about", group: "Go to", label: "About me", icon: User, keywords: "info profile", run: go(() => { routerNavigate("/"); navigate({ kind: "tab", tab: "info" }); }) },
       { id: "biopulse", group: "Go to", label: "BioPulse — biotech news & compound explorer", icon: FlaskConical, keywords: "science biology biotechnology compound plant research news", run: ext("https://yukeshworks.github.io/bio-pulse/") },
       { id: "services", group: "Go to", label: "Digital Services", icon: Briefcase, keywords: "hire work pricing", run: go(() => routerNavigate("/services")) },

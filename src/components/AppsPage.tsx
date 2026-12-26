@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BellRing, Castle, Download, ExternalLink, FileSearch, FileText, FlaskConical, Gamepad2, ImageUpscale, Smartphone, Monitor } from "lucide-react";
+import { BellRing, Castle, Download, ExternalLink, FileSearch, FileText, FlaskConical, Gamepad2, ImageUpscale, Images, Smartphone, Monitor } from "lucide-react";
 import { navigate } from "@/lib/siteEvents";
 import { BIOPULSE_URL } from "@/lib/biopulse";
 import { SHATTERED_CROWNS_URL } from "@/lib/shatteredCrowns";
@@ -22,6 +22,7 @@ const BASE = import.meta.env.BASE_URL;
 // Heavy files, so only the GitHub Pages build serves these (see deploy-pages.yml).
 const WEB_TOOLS_URL = "https://yukeshworks.github.io/yukesh-works/";
 const DOCUFLOW_APK = `${WEB_TOOLS_URL}docuflow/DocuFlow-1.1.0.apk`;
+const MY_GALLERY_APK = `${WEB_TOOLS_URL}my-gallery/MyGallery-2.0.apk`;
 
 type Category = "Phone and PC apps" | "Tools and science" | "Games";
 const CATEGORIES: Category[] = ["Phone and PC apps", "Tools and science", "Games"];
@@ -73,6 +74,15 @@ const apps: AppEntry[] = [
     text: "Read, edit, convert and scan PDF, Word, Excel and PowerPoint files. 48 tools that work on your phone.",
     icon: FileText,
     downloads: [{ label: "Download APK", file: DOCUFLOW_APK }],
+  },
+  {
+    name: "My Gallery",
+    art: "mygallery",
+    category: "Phone and PC apps",
+    kind: "Android 10+ · Photo backup",
+    text: "Keeps your photos, videos, music and documents in your own Telegram bot chat. Auto backup, photo search by word, and a duplicate finder.",
+    icon: Images,
+    downloads: [{ label: "Download APK", file: MY_GALLERY_APK }],
   },
   {
     name: "RingShift",
