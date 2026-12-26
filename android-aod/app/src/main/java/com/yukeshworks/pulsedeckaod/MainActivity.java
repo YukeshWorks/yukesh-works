@@ -17,13 +17,16 @@ import android.webkit.WebResourceRequest;
 
 // PulseDeck AOD — full-screen, always-on black screen that runs the PulseDeck AOD web app.
 public class MainActivity extends Activity {
-  private static final String URL = "https://your-profile-showcase.vercel.app/aod/";
+  static final String URL = "https://your-profile-showcase.vercel.app/aod/";
   private WebView web;
+  private android.widget.TextView bar;
+
+  static boolean ours(Uri u) { return "https".equals(u.getScheme()) && "your-profile-showcase.vercel.app".equals(u.getHost()); }
   private ValueCallback<Uri[]> pick;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
-    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     if (Build.VERSION.SDK_INT >= 28) getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
     web = new WebView(this);
     web.setBackgroundColor(Color.BLACK);
@@ -35,8 +38,11 @@ public class MainActivity extends Activity {
     s.setCacheMode(WebSettings.LOAD_DEFAULT);
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-        if (r.getUrl().getHost() != null && r.getUrl().getHost().contains("your-profile-showcase.vercel.app")) return false;
-        startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); return true;
+        if (ours(r.getUrl())) return false;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (RuntimeException ignored) { } return true;
+      }
+      @Override public void onPageFinished(WebView v, String u) {      // hide the bar while the AOD itself is running
+        v.evaluateJavascript("(function(){if(window.__pb)return;window.__pb=1;var l=null;setInterval(function(){try{if(l!==running){l=running;PD.menu(!l)}}catch(e){}},300)})()", null);
       }
     });
     web.setWebChromeClient(new WebChromeClient() {
@@ -47,7 +53,13 @@ public class MainActivity extends Activity {
         return true;
       }
     });
-    setContentView(web);
+    web.addJavascriptInterface(new Object() { @android.webkit.JavascriptInterface public void menu(boolean on) { runOnUiThread(() -> bar.setVisibility(on ? View.VISIBLE : View.GONE)); } }, "PD");
+    float d = getResources().getDisplayMetrics().density;
+    bar = new android.widget.TextView(this); bar.setTextSize(15); bar.setGravity(android.view.Gravity.CENTER); bar.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
+    bar.setPadding((int) (12 * d), (int) (40 * d), (int) (12 * d), (int) (13 * d)); bar.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class)));
+    android.widget.LinearLayout root = new android.widget.LinearLayout(this); root.setOrientation(android.widget.LinearLayout.VERTICAL); root.setBackgroundColor(Color.BLACK);
+    root.addView(bar, new android.widget.LinearLayout.LayoutParams(-1, -2)); root.addView(web, new android.widget.LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
+    if (b == null && !Prefs.p(this).getBoolean("seen", false)) startActivity(new Intent(this, SetupActivity.class));
     immersive();
     if (b != null) web.restoreState(b); else web.loadUrl(URL);
   }
@@ -65,6 +77,11 @@ public class MainActivity extends Activity {
   @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
   @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
-  @Override protected void onResume() { super.onResume(); web.onResume(); }
+  @Override protected void onResume() {
+    super.onResume(); web.onResume(); LockService.sync(this);
+    boolean on = Prefs.on(this) && Prefs.allowed(this);
+    bar.setText(on ? "Shows when you lock the phone  ✓   Change ›" : "Show when I lock my phone: turn on ›");
+    bar.setTextColor(on ? 0xFF2BE3C4 : 0xFF04120D); bar.setBackgroundColor(on ? 0xFF0B1916 : 0xFF2BE3C4);
+  }
   @Override protected void onPause() { web.onPause(); super.onPause(); }
 }

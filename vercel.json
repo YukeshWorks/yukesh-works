@@ -106,12 +106,22 @@
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-1.9.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.0.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.1.apk",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/pulsedeck/PulseDeck-Android-2.0.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.1.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-AOD-1.0.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-AOD-1.1.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-AOD-1.2.apk",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/pulsedeck/PulseDeck-AOD-1.1.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-AOD-1.2.apk",
       "permanent": false
     }
   ]

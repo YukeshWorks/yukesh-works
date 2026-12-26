@@ -28,6 +28,10 @@ final class AnimEngine {
         {"pulseback", "Pulse is back"}, {"pulsecrawl", "Pulse crawl"}, {"hexcrawl", "Hex crawl"}, {"spider", "Spider"},
         {"signal", "Signal spirit"}, {"sweeper", "Sweeper"}, {"battery_eye", "Battery eye"}, {"motion_rack", "RAM rack"},
         {"motion_relay", "Relay"}, {"motion_archive", "Archive"}, {"motion_eye", "Eye"}, {"motion_buds", "Buds"}};
+    /** Live pixel characters. */
+    static final String[][] PIXEL = {{"px_run", "Day runner"}, {"px_sand", "Sand clock"}, {"px_fire", "Battery fire"}, {"px_tank", "Water tank"}, {"px_mine", "Focus miner"}, {"px_tree", "Streak tree"}, {"px_rocket", "Exam rocket"}, {"px_home", "Weather house"}};
+    static final String[][] PEOPLE = {{"kick_a", "Kickboxer"}, {"kick_b", "Kickboxer 2"}, {"boxer", "Boxer"}, {"campfire", "Campfire"}, {"smoke_a", "Last light"}, {"smoke_b", "Last light 2"}, {"ramen", "Night ramen"}, {"guitar", "Rooftop"}, {"smith", "Swordsmith"}, {"guardian", "Guardian"}};
+    static final String[][] PETS = {{"ghost", "Ghost"}, {"jelly", "Jellyfish"}, {"yumi", "Yumi"}, {"nyx", "Nyx"}, {"bat", "Vesper"}, {"rift", "Rift"}, {"ink", "Living ink"}, {"heart", "Dragon heart"}, {"mecha", "Mecha core"}, {"paws", "Paw trail"}, {"nox", "Nox"}, {"hex_spider", "Void spider"}, {"mech_spider", "Mech spider"}, {"glitch", "Glitch"}, {"web", "Spider web"}};
     static final int MAX_FRAMES = 30, IMPORT_SIDE = 420;
 
     private AnimEngine() { }
@@ -49,6 +53,7 @@ final class AnimEngine {
     static Clip load(Context c, String src, int side) {
         Clip k = new Clip();
         try {
+            if (PxArt.is(src)) return PxArt.load(c, src, side);
             if (src.startsWith("c:")) {
                 File d = new File(customDir(c), src.substring(2));
                 File[] fs = d.listFiles((x, n) -> n.endsWith(".png"));
@@ -57,7 +62,7 @@ final class AnimEngine {
                 if (t.exists()) try (Scanner s = new Scanner(t)) { k.interval = Math.max(33, s.nextInt()); }
             } else {
                 String[] n = c.getAssets().list("anim/" + src);
-                if (n != null) { Arrays.sort(n); for (String f : n) try (InputStream in = c.getAssets().open("anim/" + src + "/" + f)) { Bitmap b = BitmapFactory.decodeStream(in); if (b != null) k.frames.add(fit(b, side)); } }
+                if (n != null) { Arrays.sort(n); for (String f : n) if (f.equals("ms")) { try (Scanner t = new Scanner(c.getAssets().open("anim/" + src + "/ms"))) { k.interval = Math.max(33, t.nextInt()); } } else try (InputStream in = c.getAssets().open("anim/" + src + "/" + f)) { Bitmap b = BitmapFactory.decodeStream(in); if (b != null) k.frames.add(fit(b, side)); } }
             }
         } catch (IOException | RuntimeException ignored) { }
         return k;
@@ -311,6 +316,7 @@ final class AnimEngine {
             int w = Math.round(b.getWidth() * s), h = Math.round(b.getHeight() * s);
             int fx = Math.max(0, W - w), fy = Math.max(0, H - h), l = fx * (a.pos % 3) / 2, t = fy * (a.pos / 3) / 2;
             v.setViewPadding(res(c, "id", "anim_holder"), l, t, fx - l, fy - t);
+            overlay(c, v, a.src, l, t, w, h);
         }
         boolean small = wDp < 215;
         String text = a.stats ? stats(c, small) : "";
@@ -320,11 +326,35 @@ final class AnimEngine {
         v.setTextViewTextSize(back, android.util.TypedValue.COMPLEX_UNIT_SP, sp); v.setTextViewTextSize(front, android.util.TypedValue.COMPLEX_UNIT_SP, sp);
         v.setViewVisibility(back, a.stats && a.front ? View.VISIBLE : View.GONE);        // animation in front of the card
         v.setViewVisibility(front, a.stats && !a.front ? View.VISIBLE : View.GONE);
+        boolean tap = PxArt.tappable(a.src);
+        v.setViewVisibility(res(c, "id", "anim_more"), tap ? View.VISIBLE : View.GONE);
         if (id != 0) {
             Intent i = new Intent(c, WidgetStudio.class).putExtra("appWidgetId", id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            v.setOnClickPendingIntent(res(c, "id", "anim_root"), PendingIntent.getActivity(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            PendingIntent open = PendingIntent.getActivity(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            v.setOnClickPendingIntent(res(c, "id", "anim_more"), open);
+            v.setOnClickPendingIntent(res(c, "id", "anim_root"), !tap ? open : PendingIntent.getBroadcast(c, 1000 + id,
+                new Intent(c, AnimWidget.class).setAction(PxArt.TAP).putExtra("src", a.src), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
         return v;
+    }
+
+    /** Clock and countdown are real system views, so they stay exact without redrawing the widget. */
+    private static void overlay(Context c, RemoteViews v, String src, int l, int t, int w, int h) {
+        int clock = res(c, "id", "anim_clock"), timer = res(c, "id", "anim_timer"), px = android.util.TypedValue.COMPLEX_UNIT_PX;
+        boolean sand = src.equals("px_sand"), run = src.equals("px_run"), dig = src.equals("px_mine") && PxArt.focusEnd(c) > System.currentTimeMillis();
+        v.setViewVisibility(clock, sand || run ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(timer, dig ? View.VISIBLE : View.GONE);
+        if (sand || run) {
+            float s = h * (sand ? .40f : .30f);
+            v.setTextViewTextSize(clock, px, s); v.setTextColor(clock, sand ? 0xFFFFB347 : 0xFFFFFFFF);
+            v.setViewPadding(clock, Math.round(l + w * (sand ? .5f : .72f) - s * 1.0f), Math.round(t + h * (sand ? .16f : 0)), 0, 0);
+        }
+        if (dig) {
+            float s = h * .24f;
+            v.setChronometerCountDown(timer, true);
+            v.setChronometer(timer, android.os.SystemClock.elapsedRealtime() + PxArt.focusEnd(c) - System.currentTimeMillis(), null, true);
+            v.setTextViewTextSize(timer, px, s); v.setViewPadding(timer, Math.round(l + w * .5f - s * 1.12f), t, 0, 0);
+        }
     }
 
     static int res(Context c, String type, String name) { return c.getResources().getIdentifier(name, type, c.getPackageName()); }

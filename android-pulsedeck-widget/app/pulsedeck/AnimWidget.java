@@ -2,19 +2,39 @@ package app.pulsedeck;
 
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
-import android.content.Context;
+import android.content.*;
 import android.os.Bundle;
 
 /** Home-screen widget: a transparent animation straight on the wallpaper. */
 public final class AnimWidget extends AppWidgetProvider {
-    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { later(c, m, ids); }
-    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { later(c, m, new int[]{id}); }
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { later(c, m, ids, null); }
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { later(c, m, new int[]{id}, null); }
     @Override public void onDeleted(Context c, int[] ids) { for (int i : ids) AnimConfig.delete(c, i); }
+    @Override public void onDisabled(Context c) { PxArt.refresh(c, false); }
 
-    private void later(Context c, AppWidgetManager m, int[] ids) {
+    @Override public void onReceive(Context c, Intent i) {
+        String a = i.getAction();
+        if (PxArt.TAP.equals(a) || PxArt.TICK.equals(a)) {
+            final String src = i.getStringExtra("src");
+            AppWidgetManager m = AppWidgetManager.getInstance(c);
+            later(c, m, m.getAppWidgetIds(new ComponentName(c, AnimWidget.class)), () -> { if (src != null) PxArt.tap(c.getApplicationContext(), src); });
+        } else super.onReceive(c, i);
+    }
+
+    /** With "first" set, only the widgets that show live values are redrawn. */
+    private void later(Context c, AppWidgetManager m, int[] ids, Runnable first) {
         final PendingResult r = goAsync();
         final Context app = c.getApplicationContext();
-        new Thread(() -> { try { for (int i : ids) update(app, m, i); } finally { if (r != null) r.finish(); } }).start();
+        new Thread(() -> {
+            try {
+                if (first != null) first.run();
+                boolean live = false, home = false;
+                for (int i : m.getAppWidgetIds(new ComponentName(app, AnimWidget.class))) { String s = AnimConfig.load(app, i).src; live |= PxArt.is(s); home |= s.equals("px_home"); }
+                if (first == null) { PxArt.refresh(app, live); PxArt.alarm(app); }      // alarms are lost on a restart; this puts them back
+                for (int i : ids) if (first == null || PxArt.is(AnimConfig.load(app, i).src)) update(app, m, i);
+                if (home) { long w = PxArt.p(app).getLong("wAt", 0); PxArt.weather(app); if (PxArt.p(app).getLong("wAt", 0) != w) for (int i : ids) if (AnimConfig.load(app, i).src.equals("px_home")) update(app, m, i); }
+            } finally { if (r != null) r.finish(); }
+        }).start();
     }
 
     static int[] size(AppWidgetManager m, int id) {

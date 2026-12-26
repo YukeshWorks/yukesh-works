@@ -61,7 +61,7 @@ const apps: AppEntry[] = [
     open: { kind: "tab", label: "Open PulseDeck", tab: "pulsedeck" },
     downloads: [
       { label: "Windows installer", file: "downloads/pulsedeck/PulseDeck-Windows-Setup.exe" },
-      { label: "Android APK", file: "downloads/pulsedeck/PulseDeck-Android-2.0.apk" },
+      { label: "Android APK", file: "downloads/pulsedeck/PulseDeck-Android-2.1.apk" },
       { label: "Browser extension", file: "downloads/pulsedeck/PulseDeck-Extension.zip" },
       { label: "Source code", file: "downloads/pulsedeck/PulseDeck-Source.zip" },
     ],
@@ -274,15 +274,16 @@ const Phone = ({ children, wallpaper }: { children: React.ReactNode; wallpaper?:
 const featured = [
   {
     name: "PulseDeck",
-    meta: "Version 2.0 · Android 8 and up · 9 MB",
-    text: "Puts a transparent animation straight on your wallpaper, with no box around it. Pick one of 21 built-in animations or use your own.",
+    meta: "Version 2.1 · Android 8 and up · 19 MB",
+    text: "Puts a transparent animation straight on your wallpaper, with no box around it. Pick one of 54 built-in characters or use your own.",
     points: [
+      "8 live pixel widgets: battery, weather, water, focus, streak, exam and time",
       "Your own image, GIF, short video or PNG frames",
       "Remove a black, white or green background",
       "Position, size, speed, motion, glow, opacity and rotation",
       "Edge panel, RAM tools and duplicate finder",
     ],
-    file: "PulseDeck-Android-2.0.apk",
+    file: "PulseDeck-Android-2.1.apk",
     more: { href: `${import.meta.env.BASE_URL}pulsedeck`, label: "About PulseDeck" },
     phone: (
       <Phone wallpaper="linear-gradient(150deg,#24304a,#14161f 55%,#2b1b3d)">
@@ -294,15 +295,16 @@ const featured = [
   },
   {
     name: "PulseDeck AOD",
-    meta: "Version 1.1 · Android 7 and up · under 1 MB",
-    text: "A full-screen always-on display with something living on it: spiders that hunt, a boxer, a campfire, bats, a jellyfish and more.",
+    meta: "Version 1.2 · Android 7 and up · under 1 MB",
+    text: "An always-on display that appears by itself when you lock your phone. 54 characters: spiders that hunt, a kickboxer, a campfire, bats, a jellyfish and more.",
     points: [
+      "Lights around your front camera: ring, pulse, smile and more",
       "Charging effects, or your own GIF or video",
       "Night mode with a schedule",
       "Set the position, size and brightness",
       "New scenes arrive by themselves (needs internet the first time)",
     ],
-    file: "PulseDeck-AOD-1.1.apk",
+    file: "PulseDeck-AOD-1.2.apk",
     more: { href: "/aod/", label: "Try it in the browser" },
     phone: (
       <Phone>
@@ -381,6 +383,7 @@ const AppsPage = () => (
         <li>Open this page on your Android phone and tap Download APK.</li>
         <li>Open the file. If Android asks, allow your browser to install unknown apps.</li>
         <li>In PulseDeck, tap Widget animation, choose a look, then Add to home.</li>
+        <li>In PulseDeck AOD, tap Turn on and allow "Show over other apps", so it appears when you lock your phone.</li>
       </ol>
       {CATEGORIES.map((category) => (
       <section key={category} id={slug(category)} aria-label={category} className="scroll-mt-24">

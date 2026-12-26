@@ -24,6 +24,8 @@ public final class WidgetStudio extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private AnimConfig cfg;
     private int widgetId, gen;
+    private String group;
+    private LinearLayout groups;
     private FrameLayout preview;
     private LinearLayout body, options, tiles;
     private TextView remove;
@@ -41,7 +43,10 @@ public final class WidgetStudio extends Activity {
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); recreate(); }
     @Override protected void onDestroy() { ui.removeCallbacksAndMessages(null); work.shutdown(); thumbs.shutdownNow(); super.onDestroy(); }
-    @Override protected void onPause() { super.onPause(); cfg.save(this, widgetId); }
+    @Override protected void onPause() {
+        super.onPause(); cfg.save(this, widgetId);
+        if (PxArt.is(cfg.src)) sendBroadcast(new Intent(this, AnimWidget.class).setAction(PxArt.TICK));      // other live widgets show the new value too
+    }
 
     // ---------------------------------------------------------------- layout
     private void build() {
@@ -76,7 +81,9 @@ public final class WidgetStudio extends Activity {
         body.addView(gap(text("Image, GIF or short video. Pick several PNGs for a frame-by-frame animation.", 12, DIM, false), 6));
 
         HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false);
-        tiles = row(); hs.addView(tiles); body.addView(gap(hs, 12));
+        groups = row(); HorizontalScrollView gs = new HorizontalScrollView(this); gs.setHorizontalScrollBarEnabled(false); gs.addView(groups); body.addView(gap(gs, 14));
+        group = groupOf(cfg.src);
+        tiles = row(); hs.addView(tiles); body.addView(gap(hs, 10));
         options = col(); body.addView(options);
         setContentView(root);
         fillTiles(); fillOptions(); render();
@@ -86,25 +93,69 @@ public final class WidgetStudio extends Activity {
         tiles.removeAllViews();
         List<String[]> all = new ArrayList<>();
         int n = 1;
-        for (String s : AnimEngine.customs(this)) all.add(new String[]{"c:" + s, "Mine " + n++});
-        Collections.addAll(all, AnimEngine.BUILT_IN);
+        groups.removeAllViews();
+        for (String g : new String[]{"Pixel live", "People", "Creatures", "PulseDeck", "Mine"}) {
+            if (g.equals("Mine") && AnimEngine.customs(this).isEmpty()) continue;
+            boolean on = g.equals(group); TextView t = text(g, 13, on ? 0xFF04120D : INK, true); t.setPadding(dp(14), dp(11), dp(14), dp(11)); t.setBackground(box(on ? ACC : CARD, on ? ACC : LINE, 1, 12)); t.setSelected(on);
+            t.setOnClickListener(v -> { group = g; fillTiles(); });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2); p.rightMargin = dp(6); groups.addView(t, p);
+        }
+        ((HorizontalScrollView) tiles.getParent()).scrollTo(0, 0);
+        if (group.equals("Mine")) for (String s : AnimEngine.customs(this)) all.add(new String[]{"c:" + s, "Mine " + n++});
+        else Collections.addAll(all, group.equals("Pixel live") ? AnimEngine.PIXEL : group.equals("People") ? AnimEngine.PEOPLE : group.equals("Creatures") ? AnimEngine.PETS : AnimEngine.BUILT_IN);
         for (String[] a : all) {
             LinearLayout t = col(); t.setGravity(Gravity.CENTER); t.setPadding(dp(6), dp(8), dp(6), dp(8));
             ImageView im = new ImageView(this); im.setScaleType(ImageView.ScaleType.FIT_CENTER);
             t.addView(im, new LinearLayout.LayoutParams(dp(76), dp(76)));
             TextView l = text(a[1], 11, INK, false); l.setGravity(Gravity.CENTER); l.setSingleLine(); t.addView(l);
             t.setTag(a[0]); t.setContentDescription(a[1]);
-            t.setOnClickListener(v -> { cfg.src = a[0]; mark(); fillOptions(); changed(); });
+            t.setOnClickListener(v -> { if (PxArt.is(a[0]) && !PxArt.is(cfg.src)) cfg.stats = false; cfg.src = a[0]; mark(); fillOptions(); changed(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(92), -2); p.rightMargin = dp(8);
             tiles.addView(t, p);
             thumbs.execute(() -> {
-                AnimEngine.Clip c = AnimEngine.load(this, a[0], dp(60));
+                AnimEngine.Clip c = AnimEngine.load(this, PxArt.is(a[0]) ? a[0] + "#" : a[0], dp(60));
                 AnimationDrawable d = new AnimationDrawable();
                 for (Bitmap b : c.frames) d.addFrame(new BitmapDrawable(getResources(), b), c.interval);
                 ui.post(() -> { im.setImageDrawable(d); d.start(); });
             });
         }
         mark();
+    }
+
+    private static String groupOf(String src) {
+        if (src.startsWith("c:")) return "Mine";
+        if (PxArt.is(src)) return "Pixel live";
+        for (String[] a : AnimEngine.PEOPLE) if (a[0].equals(src)) return "People";
+        for (String[] a : AnimEngine.PETS) if (a[0].equals(src)) return "Creatures";
+        return "PulseDeck";
+    }
+
+    /** The one setting each live character needs. */
+    private void live() {
+        final android.content.Context c = getApplicationContext();
+        switch (cfg.src) {
+            case "px_tank": {
+                LinearLayout k = card("Glasses today: " + PxArt.glass(this) + " of 8"), r = row();
+                r.addView(button("− 1", false, () -> { PxArt.glass(c, PxArt.glass(c) - 1); fillOptions(); changed(); })); View s = new View(this); r.addView(s, new LinearLayout.LayoutParams(dp(8), 1));
+                r.addView(button("+ 1 glass", true, () -> { PxArt.glass(c, PxArt.glass(c) + 1); fillOptions(); changed(); })); k.addView(r); k.addView(gap(text("On the home screen, tap the tank to add a glass. It empties each morning.", 12, DIM, false), 8)); break; }
+            case "px_tree": {
+                int n = PxArt.streak(this); LinearLayout k = card("Streak: " + n + (n == 1 ? " day" : " days"));
+                k.addView(button(PxArt.doneToday(this) ? "Done today ✓" : "Mark today done", !PxArt.doneToday(this), () -> { PxArt.markDone(c); fillOptions(); changed(); })); k.addView(gap(text("On the home screen, tap the tree once a day. Miss a day and it starts again from a seed.", 12, DIM, false), 8)); break; }
+            case "px_mine": chips("Focus minutes", new String[]{"15", "25", "45", "60", "90"}, new String[]{"15", "25", "45", "60", "90"}, "" + PxArt.minutes(this), v -> PxArt.p(c).edit().putInt("mins", Integer.parseInt(v)).apply());
+                options.addView(gap(text("On the home screen, tap him to start. Tap again to stop.", 12, DIM, false), 8)); break;
+            case "px_rocket": {
+                LinearLayout k = card("Exam date");
+                k.addView(button(PxArt.exam(this).isEmpty() ? "Choose the date" : PxArt.exam(this) + "   (" + PxArt.daysLeft(this) + " days left)", PxArt.exam(this).isEmpty(), () -> {
+                    java.time.LocalDate d = java.time.LocalDate.now().plusDays(30); try { if (!PxArt.exam(c).isEmpty()) d = java.time.LocalDate.parse(PxArt.exam(c)); } catch (RuntimeException ignored) { }
+                    new android.app.DatePickerDialog(this, android.R.style.Theme_DeviceDefault_Dialog_Alert, (v, y, m, q) -> { PxArt.exam(c, String.format(Locale.US, "%04d-%02d-%02d", y, m + 1, q)); fillOptions(); changed(); }, d.getYear(), d.getMonthValue() - 1, d.getDayOfMonth()).show(); })); break; }
+            case "px_home": {
+                LinearLayout k = card("Your city"), r = row(); EditText e = new EditText(this); e.setText(PxArt.p(this).getString("city", "")); e.setHint("Coimbatore"); e.setTextColor(INK); e.setHintTextColor(DIM); e.setTextSize(16); e.setSingleLine(); e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+                r.addView(e, new LinearLayout.LayoutParams(0, -2, 1));
+                r.addView(button("Set", true, () -> { String q = e.getText().toString().trim(); if (q.isEmpty()) return; Toast.makeText(this, "Getting the weather…", Toast.LENGTH_SHORT).show();
+                    work.execute(() -> { String m; try { String f = PxArt.setCity(c, q); m = f == null ? "City not found. Check the spelling." : "Weather for " + f; } catch (Exception x) { m = "Couldn't get the weather. Check your internet."; } final String z = m; ui.post(() -> { Toast.makeText(this, z, Toast.LENGTH_LONG).show(); if (!isFinishing()) { fillOptions(); changed(); } }); }); }));
+                k.addView(r); k.addView(gap(text("Only the city is sent, to Open-Meteo, to read the weather.", 12, DIM, false), 6)); break; }
+            default: break;
+        }
     }
 
     private void mark() {
@@ -114,6 +165,7 @@ public final class WidgetStudio extends Activity {
 
     private void fillOptions() {
         options.removeAllViews();
+        live();
         LinearLayout place = card("Position");
         GridLayout g = new GridLayout(this); g.setColumnCount(3);
         String[] names = {"Top left", "Top", "Top right", "Left", "Centre", "Right", "Bottom left", "Bottom", "Bottom right"};
@@ -193,7 +245,7 @@ public final class WidgetStudio extends Activity {
         work.execute(() -> {
             try {
                 String n = AnimEngine.importMedia(getApplicationContext(), u);
-                ui.post(() -> { cfg.src = "c:" + n; fillTiles(); fillOptions(); changed(); });
+                ui.post(() -> { cfg.src = "c:" + n; group = "Mine"; fillTiles(); fillOptions(); changed(); });
             } catch (Exception e) { ui.post(() -> Toast.makeText(this, "Couldn't read that file. Try a PNG, JPG, GIF or MP4.", Toast.LENGTH_LONG).show()); }
         });
     }
@@ -201,7 +253,7 @@ public final class WidgetStudio extends Activity {
     private void removeCustom() {
         if (!cfg.custom()) return;
         AnimEngine.deleteDir(new File(AnimEngine.customDir(this), cfg.src.substring(2)));
-        cfg.src = "pulse"; fillTiles(); fillOptions(); changed();
+        cfg.src = "pulse"; group = "PulseDeck"; fillTiles(); fillOptions(); changed();
     }
 
     // ---------------------------------------------------------------- small view helpers
