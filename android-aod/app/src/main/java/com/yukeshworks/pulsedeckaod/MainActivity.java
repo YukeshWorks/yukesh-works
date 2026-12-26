@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
   static final String URL = "https://your-profile-showcase.vercel.app/aod/";
   private WebView web;
   private android.widget.TextView bar;
+  private boolean asked, loaded;          // asked: the page was requested; loaded: it finished
 
   static boolean ours(Uri u) { return "https".equals(u.getScheme()) && "your-profile-showcase.vercel.app".equals(u.getHost()); }
   private ValueCallback<Uri[]> pick;
@@ -41,7 +42,7 @@ public class MainActivity extends Activity {
         if (ours(r.getUrl())) return false;
         try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (RuntimeException ignored) { } return true;
       }
-      @Override public void onPageFinished(WebView v, String u) {      // hide the bar while the AOD itself is running
+      @Override public void onPageFinished(WebView v, String u) { loaded = true;      // hide the bar while the AOD itself is running
         v.evaluateJavascript("(function(){if(window.__pb)return;window.__pb=1;var l=null;setInterval(function(){try{if(l!==running){l=running;PD.menu(!l)}}catch(e){}},300)})()", null);
       }
     });
@@ -53,15 +54,18 @@ public class MainActivity extends Activity {
         return true;
       }
     });
-    web.addJavascriptInterface(new Object() { @android.webkit.JavascriptInterface public void menu(boolean on) { runOnUiThread(() -> bar.setVisibility(on ? View.VISIBLE : View.GONE)); } }, "PD");
+    web.addJavascriptInterface(new Object() {
+      @android.webkit.JavascriptInterface public String cam() { return Camera.find(MainActivity.this); }
+      @android.webkit.JavascriptInterface public void menu(boolean on) { runOnUiThread(() -> bar.setVisibility(on ? View.VISIBLE : View.GONE)); } }, "PD");
     float d = getResources().getDisplayMetrics().density;
     bar = new android.widget.TextView(this); bar.setTextSize(15); bar.setGravity(android.view.Gravity.CENTER); bar.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
     bar.setPadding((int) (12 * d), (int) (40 * d), (int) (12 * d), (int) (13 * d)); bar.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class)));
     android.widget.LinearLayout root = new android.widget.LinearLayout(this); root.setOrientation(android.widget.LinearLayout.VERTICAL); root.setBackgroundColor(Color.BLACK);
     root.addView(bar, new android.widget.LinearLayout.LayoutParams(-1, -2)); root.addView(web, new android.widget.LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
-    if (b == null && !Prefs.p(this).getBoolean("seen", false)) startActivity(new Intent(this, SetupActivity.class));
+    if (b == null && !(Prefs.on(this) && Prefs.allowed(this)) && Prefs.p(this).getInt("asked", 0) < 5) {      // the whole point of the app, so ask until it is on
+      Prefs.p(this).edit().putInt("asked", Prefs.p(this).getInt("asked", 0) + 1).apply(); startActivity(new Intent(this, SetupActivity.class)); }
     immersive();
-    if (b != null) web.restoreState(b); else web.loadUrl(URL);
+    if (b != null && web.restoreState(b) != null) asked = true;      // otherwise it loads once this screen is really visible
   }
 
   @Override protected void onActivityResult(int req, int res, Intent data) {
@@ -78,10 +82,10 @@ public class MainActivity extends Activity {
   @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
   @Override protected void onResume() {
-    super.onResume(); web.onResume(); LockService.sync(this);
+    super.onResume(); web.onResume(); if (!asked || !loaded) { asked = true; web.loadUrl(URL); } LockService.sync(this);
     boolean on = Prefs.on(this) && Prefs.allowed(this);
     bar.setText(on ? "Shows when you lock the phone  ✓   Change ›" : "Show when I lock my phone: turn on ›");
     bar.setTextColor(on ? 0xFF2BE3C4 : 0xFF04120D); bar.setBackgroundColor(on ? 0xFF0B1916 : 0xFF2BE3C4);
   }
-  @Override protected void onPause() { web.onPause(); super.onPause(); }
+  @Override protected void onPause() { if (loaded) web.onPause(); super.onPause(); }
 }

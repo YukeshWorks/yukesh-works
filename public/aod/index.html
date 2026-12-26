@@ -76,6 +76,11 @@ input[type=time]{background:#0f141c;color:#eef3f8;border:1px solid var(--line);b
 .cols{display:flex;justify-content:space-between;margin:12px 0 4px}.cols button{width:40px;height:40px;border:0;background:transparent;border-radius:50%;padding:7px}.cols button:before{content:"";display:block;width:26px;height:26px;border-radius:50%;background:var(--c)}.cols .on{box-shadow:0 0 0 2px var(--acc) inset}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;margin-top:10px}.two label{color:var(--dim);font-size:13px}.two output{color:var(--acc);font-weight:700;float:right}.two input{margin-top:2px}details{margin-top:8px}summary{color:#cdd5e0;font:600 14px system-ui;padding:10px 0}
 .grp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}.grp button{min-height:44px;border:1px solid var(--line);background:#0a0d13;color:#cdd5e0;border-radius:12px;font:600 14px system-ui}.grp .on{background:var(--acc);border-color:var(--acc);color:#04120d}
+#menu>a.getapp{background:var(--acc)}.getapp{display:block;text-decoration:none;color:#04120d;background:var(--acc);border-radius:16px;padding:13px 16px;margin-bottom:12px}.getapp[hidden]{display:none}.getapp b,.getapp span{display:block}.getapp span{font-size:13px;margin-top:2px}
+#menu.lit .hero{display:none}.cam{position:sticky;top:48px;z-index:2;margin-bottom:10px;border:1px solid #2a3344;border-radius:18px;overflow:hidden;background:#000}#camBig{position:static;display:block;width:100%;height:190px;touch-action:auto}
+#camReal{display:block;width:100%;min-height:48px;border:0;background:#121a26;color:var(--acc);font:700 15px system-ui}
+#fit{position:fixed;inset:0;z-index:8;background:#000}#fit[hidden]{display:none}#fitCv{position:absolute;inset:0;width:100%;height:100%}.fitBox{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;background:#0a0d13;border:1px solid var(--line);border-radius:18px;padding:16px}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:14px}.pad button,.fitEnd button{min-height:52px;border:0;border-radius:12px;background:#1b2533;color:#fff;font:700 20px system-ui;touch-action:none;user-select:none}.fitEnd{display:flex;gap:8px;margin-top:10px}.fitEnd button{flex:1;font-size:16px;touch-action:auto}.fitEnd button[hidden]{display:none}#fitDone{background:var(--acc);color:#04120d}
 .help ol{margin:10px 0 8px 18px;color:#cdd5e0;font-size:14px;line-height:1.7}
 .status{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .chip{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:var(--dim)}
@@ -93,6 +98,10 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
 <canvas id="c"></canvas>
 <div id="cm" style="position:fixed;pointer-events:none;z-index:40;display:none;overflow:hidden"><div id="cmBox" style="position:absolute;transition:opacity .6s;opacity:0"></div></div>
 <svg id="hold" viewBox="0 0 84 84"><circle cx="42" cy="42" r="38" fill="none" stroke="#2be3c4" stroke-width="3" stroke-dasharray="239" stroke-dashoffset="239" stroke-linecap="round" transform="rotate(-90 42 42)"/></svg>
+<div id="fit" hidden><canvas id="fitCv"></canvas>
+  <div class="fitBox"><b class="ct">Is the light on your camera?</b><p class="sub2">The dashed circle should sit right on it. If not, move it here.</p>
+    <div class="pad"><button data-m="l" aria-label="Move left">←</button><button data-m="r" aria-label="Move right">→</button><button data-m="u" aria-label="Move up">↑</button><button data-m="d" aria-label="Move down">↓</button><button data-m="s" aria-label="Smaller camera">−</button><button data-m="b" aria-label="Bigger camera">+</button></div>
+    <div class="fitEnd"><button id="fitAuto">Find it for me</button><button id="fitDone">Done</button></div></div></div>
 <div id="toast"></div>
 <div id="areaLayer" style="position:fixed;inset:0;z-index:30;display:none;background:rgba(0,0,0,.6);touch-action:none">
   <div style="position:absolute;top:calc(20px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#eef3f8;font:600 15px system-ui">Drag on the screen to draw the area</div>
@@ -104,6 +113,7 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
 <div id="menu">
   <header class="hd"><div><h1>PulseDeck <span>AOD</span></h1><p>A tiny living creature for your black screen</p></div></header>
 
+  <a class="getapp" id="getApp" hidden href="https://github.com/YukeshWorks/yukesh-works/raw/main/public/downloads/pulsedeck/PulseDeck-AOD-1.3.apk"><b>Show it when you lock your phone</b><span>This needs the app, version 1.3. Tap to download.</span></a>
   <section class="hero">
     <div class="phone" id="pv"></div>
     <div class="info">
@@ -146,13 +156,12 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   </section>
 
   <section class="tab" data-p="n" hidden>
-    <div class="card"><b class="ct">Light around your camera</b><p class="sub2">Tap one. It glows around the front camera while the AOD is on.</p>
+    <div class="cam"><canvas id="camBig" role="img" aria-label="Close-up of the light around your camera"></canvas><button id="camReal">See it on my real camera</button></div>
+    <div class="card"><b class="ct">Light around your camera</b><p class="sub2">Tap one and watch it in the close-up.</p>
       <div class="lights" id="lights"></div>
       <div class="cols" id="lightCols"></div>
       <div class="seg wide" id="nlWhen"><button data-v="always">Always</button><button data-v="alert">Only alerts and charging</button></div>
-      <div class="two"><label>Size <output id="nlSizeOut"></output><input type="range" id="nlSize" min="60" max="180"></label><label>Brightness <output id="nlBrightOut"></output><input type="range" id="nlBright" min="20" max="100"></label></div>
-      <details><summary>Fit it to my camera</summary><p class="sub2">Start the AOD, see where the light sits, then nudge it here.</p>
-        <div class="two"><label>Left / right <output id="notchXOut"></output><input type="range" id="notchX" min="4" max="96" step="0.5"></label><label>Up / down <output id="notchYOut"></output><input type="range" id="notchY" min="6" max="60"></label><label>Camera size <output id="holeROut"></output><input type="range" id="holeR" min="6" max="22"></label></div></details></div>
+      <div class="two"><label>Size <output id="nlSizeOut"></output><input type="range" id="nlSize" min="60" max="180"></label><label>Brightness <output id="nlBrightOut"></output><input type="range" id="nlBright" min="20" max="100"></label></div></div>
   </section>
 
   <section class="tab" data-p="l" hidden>
@@ -215,12 +224,12 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   <div class="dock"><button class="go" id="start">Start Always-On</button></div>
 </div>
 
-<script src="/aod/px.js?43"></script>
-<script src="/aod/light.js?43"></script>
+<script src="/aod/px.js?44"></script>
+<script src="/aod/light.js?44"></script>
 <script>
 "use strict";
 // ---------- settings ----------
-const DEF={webType:"corner",webSize:100,spSize:100,boxMin:10,campMin:10,smkMin:10,pxMin:25,nl:"ring",nlCol:"auto",nlSize:100,nlBright:90,nlWhen:"always",notchY:18,holeR:11,ramMin:10,winMin:10,look:{},notchX:50,awayMin:20,deepMin:120,ntfyOn:false,cStyle:"rings",cmWhen:"plug",cmDur:8,cmEvery:5,cmPos:"c",cmSize:45,cmOp:90,cmHide:false,cmRings:false,webSp:{pulse:true,hex:false,mechspider:false,glitch:false},size:100,pos:"br",scene:"ghost",autoCharge:true,intro:true,bright:80,charge:true,night:true,nFrom:"23:00",nTo:"06:30",guard:true,radius:110};
+const DEF={webType:"corner",webSize:100,spSize:100,boxMin:10,campMin:10,smkMin:10,pxMin:25,nl:"ring",nlCol:"auto",nlSize:100,nlBright:90,nlWhen:"always",notchY:18,camFit:"auto",holeR:11,ramMin:10,winMin:10,look:{},notchX:50,awayMin:20,deepMin:120,ntfyOn:false,cStyle:"rings",cmWhen:"plug",cmDur:8,cmEvery:5,cmPos:"c",cmSize:45,cmOp:90,cmHide:false,cmRings:false,webSp:{pulse:true,hex:false,mechspider:false,glitch:false},size:100,pos:"br",scene:"ghost",autoCharge:true,intro:true,bright:80,charge:true,night:true,nFrom:"23:00",nTo:"06:30",guard:true,radius:110};
 let S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem("pdaod")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("pdaod",JSON.stringify(S))}catch(e){}};
@@ -302,7 +311,7 @@ function buildMenu(){
   lightMenu();
   for(const k of ["cmHide","cmRings"]){$(k).checked=!!S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
   for(const k of ["autoCharge","intro","charge","night","guard"]){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
-  for(const k of ["bright","radius","nFrom","nTo","size","webSize","spSize","notchX","notchY","holeR","nlSize","nlBright","awayMin","deepMin","cmDur","cmEvery","cmSize","cmOp"]){if(S[k]==null)S[k]=DEF[k];$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.type==="range"?+e.target.value:e.target.value;save();outs();if(k.startsWith("cm"))cmPrevUntil=performance.now()+2500;if(k==="size"||k==="webSize"||k==="spSize")drawn=null}}
+  for(const k of ["bright","radius","nFrom","nTo","size","webSize","spSize","nlSize","nlBright","awayMin","deepMin","cmDur","cmEvery","cmSize","cmOp"]){if(S[k]==null)S[k]=DEF[k];$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.type==="range"?+e.target.value:e.target.value;save();outs();if(k.startsWith("cm"))cmPrevUntil=performance.now()+2500;if(k==="size"||k==="webSize"||k==="spSize")drawn=null}}
   outs();
 }
 // every light is shown live in its own little circle
@@ -319,19 +328,37 @@ let nlLove=0,nlA=0,LL=null;
 function lightLayer(r,pv){const d=DPR*(pv?1.5:1),n=Math.ceil(r*2*d);if(!LL||LL.n!==n){const c=document.createElement("canvas");c.width=c.height=n;LL={c,g:c.getContext("2d"),n,d}}return LL}
 function drawLight(dt,pv,tapped){lightThumbs();if(tapped&&running)nlLove=2.2;nlLove=Math.max(0,nlLove-dt);
   const on=S.nl!=="off"&&(S.nlWhen!=="alert"||notchGlow>0||st.charging||!!pv);nlA=clamp(nlA+(on?dt*2.5:-dt*1.5),0,1);
-  const x=NX(),y=pv?15:S.notchY,R=S.holeR*(pv?.52:1);
+  const x=NX(),y=pv?15:NY(),R=CAM().r*(pv?.52:1);
   if(nlA>0&&S.nl!=="off"){const f=S.nlSize/100,L=lightLayer(R*f*5.6,pv);L.g.setTransform(1,0,0,1,0,0);L.g.clearRect(0,0,L.n,L.n);L.g.setTransform(L.d,0,0,L.d,L.n/2,L.n/2);
     Light.draw(L.g,S.nl,R*f,{t:st.t,col:notchGlow>.1?notchCol:S.nlCol,lvl:st.level??1,chg:st.charging,night:!!st.sleepy,love:nlLove});
     ctx.save();ctx.globalAlpha=S.nlBright/100*nlA*(st.sleepy?.6:1);const z=L.n/L.d;ctx.drawImage(L.c,x-z/2,y-z/2,z,z);ctx.restore()}
   if(pv){ctx.fillStyle="#141923";ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill()}}
+// a camera drawn in close-up, with the chosen light at its true proportion
+function lens(g,R,dash){g.fillStyle="#020306";g.beginPath();g.arc(0,0,R,0,7);g.fill();g.strokeStyle="#2a3344";g.lineWidth=Math.max(1,R*.08);g.stroke();
+  if(!dash){g.fillStyle="#0d1524";g.beginPath();g.arc(0,0,R*.55,0,7);g.fill();g.fillStyle="#3d5b8a";g.beginPath();g.arc(-R*.2,-R*.22,R*.13,0,7);g.fill()}
+  else{g.setLineDash([4,4]);g.strokeStyle="#ffffffcc";g.lineWidth=1.5;g.beginPath();g.arc(0,0,R+1,0,7);g.stroke();g.setLineDash([])}}
+function fitCanvas(c){const d=Math.min(3,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const g=c.getContext("2d");g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return[g,w,h]}
+let bigLove=0,fitOn=false;
+function lit(g,R){Light.draw(g,S.nl,R*S.nlSize/100,{t:st.t,col:S.nlCol,lvl:.72,chg:false,night:false,love:bigLove})}
+function camBig(dt){const c=$("camBig");if(running||fitOn||c.offsetParent===null)return;bigLove=Math.max(0,bigLove-dt);const [g,w,h]=fitCanvas(c),R=25*Math.min(1,120/S.nlSize);
+  g.save();g.translate(w/2,h*.5+(S.nl==="ufo"?-40:S.nl==="cat"||S.nl==="wings"?16:0));if(S.nl==="battery")g.translate(-R*1.4*S.nlSize/100,0);
+  if(S.nl!=="off"){g.globalAlpha=S.nlBright/100;lit(g,R);g.globalAlpha=1}lens(g,R);g.restore()}
+function fitDraw(){if(!fitOn)return;const [g]=fitCanvas($("fitCv")),k=CAM();g.save();g.translate(k.x*innerWidth,k.y);if(S.nl!=="off"){g.globalAlpha=S.nlBright/100;lit(g,k.r);g.globalAlpha=1}lens(g,k.r,true);g.restore()}
+async function fitOpen(on){fitOn=on;$("fit").hidden=!on;$("menu").style.visibility=on?"hidden":"";try{window.PD&&PD.menu&&PD.menu(!on)}catch(e){}camAt=-1e9;
+  try{if(on)await document.documentElement.requestFullscreen({navigationUI:"hide"});else if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}camAt=-1e9;$("fitAuto").hidden=!(window.PD&&PD.cam)}
+function fitMove(m){const k=CAM();if(S.camFit!=="mine"){S.camFit="mine";S.notchX=k.x*100;S.notchY=k.y;S.holeR=k.r}const px=100/innerWidth;
+  if(m==="l")S.notchX=clamp(S.notchX-px,2,98);if(m==="r")S.notchX=clamp(S.notchX+px,2,98);if(m==="u")S.notchY=clamp(S.notchY-1,4,120);if(m==="d")S.notchY=clamp(S.notchY+1,4,120);if(m==="s")S.holeR=clamp(S.holeR-.5,5,30);if(m==="b")S.holeR=clamp(S.holeR+.5,5,30);save()}
+{let rep=null;const end=()=>{clearInterval(rep);rep=null};document.querySelectorAll("#fit .pad button").forEach(b=>{b.onpointerdown=e=>{e.preventDefault();end();fitMove(b.dataset.m);let n=0;rep=setInterval(()=>{if(++n>5)fitMove(b.dataset.m)},60)};b.onpointerup=b.onpointerleave=b.onpointercancel=end;b.onclick=e=>{if(e.detail===0)fitMove(b.dataset.m)}});
+  $("camReal").onclick=()=>fitOpen(true);$("fitDone").onclick=()=>fitOpen(false);$("camBig").onclick=()=>bigLove=2.2;
+  $("fitAuto").onclick=()=>{S.camFit="auto";camAt=-1e9;save();toast(CAM()===camAuto?"Placed on your camera":"Your phone didn't say where it is. Use the arrows.")}}
 function pxFields(){const b=$("pxOpts"),k=S.scene,d=PX.st;b.style.display=/^px_(tank|tree|rocket|home)$/.test(k)?"block":"none";
   if(k==="px_rocket"){b.innerHTML='<label class="ct">Exam date <input type="date" id="pxDate"></label>';$("pxDate").value=d.exam;$("pxDate").onchange=e=>{if(e.target.value){d.exam=e.target.value;d.from=PX.day();PX.save();toast("Countdown set")}}}
   else if(k==="px_tank"){b.innerHTML='<b class="ct">Glasses today</b><div class="step"><button aria-label="One less">−</button><output></output><button aria-label="One more">+</button></div>';const o=b.querySelector("output"),[m,p]=b.querySelectorAll("button"),u=()=>o.textContent=d.glass+" of 8";u();m.onclick=()=>{d.glass=Math.max(0,d.glass-1);PX.save();u()};p.onclick=()=>{PX.W.tank.tap();u()}}
   else if(k==="px_tree"){b.innerHTML='<b class="ct"></b><button class="mbtn"></button>';const u=()=>{const n=d.last===PX.day();b.querySelector("b").textContent="Streak: "+PX.streak()+(PX.streak()===1?" day":" days");const q=b.querySelector("button");q.textContent=n?"Done today ✓":"Mark today done";q.disabled=n};u();b.querySelector("button").onclick=()=>{PX.W.tree.tap();u()}}
   else if(k==="px_home"){b.innerHTML='<label class="ct" for="pxCity">Your city</label><div class="step"><input id="pxCity" placeholder="Coimbatore"><button>Set</button></div>';$("pxCity").value=d.city||"";const go=async()=>{const q=$("pxCity").value.trim();if(!q)return;try{const n=await PX.setCity(q);toast(n?"Weather for "+n:"City not found. Check the spelling.")}catch(e){toast("Couldn't get the weather. Check your internet.")}};b.querySelector("button").onclick=go;$("pxCity").onkeydown=e=>{if(e.key==="Enter")go()}}}
-function outs(){$("cmDurOut").textContent=S.cmDur+" s";$("cmEveryOut").textContent=S.cmEvery+" min";$("cmSizeOut").textContent=S.cmSize+"%";$("cmOpOut").textContent=S.cmOp+"%";$("notchXOut").textContent=S.notchX+"%";$("notchYOut").textContent=S.notchY;$("holeROut").textContent=S.holeR;$("nlSizeOut").textContent=S.nlSize+"%";$("nlBrightOut").textContent=S.nlBright+"%";$("awayMinOut").textContent=S.awayMin+" min";$("deepMinOut").textContent=(S.deepMin/60).toFixed(S.deepMin%60?1:0)+" h";$("sizeOut").textContent=S.size+"%";$("webSizeOut").textContent=S.webSize+"%";$("spSizeOut").textContent=S.spSize+"%";$("brightOut").textContent=S.bright+"%"}
+function outs(){$("cmDurOut").textContent=S.cmDur+" s";$("cmEveryOut").textContent=S.cmEvery+" min";$("cmSizeOut").textContent=S.cmSize+"%";$("cmOpOut").textContent=S.cmOp+"%";$("nlSizeOut").textContent=S.nlSize+"%";$("nlBrightOut").textContent=S.nlBright+"%";$("awayMinOut").textContent=S.awayMin+" min";$("deepMinOut").textContent=(S.deepMin/60).toFixed(S.deepMin%60?1:0)+" h";$("sizeOut").textContent=S.size+"%";$("webSizeOut").textContent=S.webSize+"%";$("spSizeOut").textContent=S.spSize+"%";$("brightOut").textContent=S.bright+"%"}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  document.querySelectorAll(".tab").forEach(p=>p.hidden=p.dataset.p!==b.dataset.t)});
+  document.querySelectorAll(".tab").forEach(p=>p.hidden=p.dataset.p!==b.dataset.t);$("menu").classList.toggle("lit",b.dataset.t==="n");$("menu").scrollTop=0});
 document.querySelectorAll("#pvMode button").forEach(b=>b.onclick=()=>{pvMode=b.dataset.m;document.querySelectorAll("#pvMode button").forEach(x=>x.classList.toggle("on",x===b));drawn=null});
 
 // ---------- custom image ----------
@@ -1613,7 +1640,7 @@ function silkFx(dt,cx,cy,z,t){const R=z*.5,N=12,lv=st.full?1:(st.level||0),pp=t-
   if(shine>0){const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,`rgba(180,255,240,${.18*shine})`);g.addColorStop(1,"rgba(180,255,240,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill()}
   ctx.restore()}
 // Power line: a cable drops from the camera hole to the creature; light pulses run down it; at 100% it unplugs and pulls back up.
-function lineFx(dt,cx,cy,z,t){const nx=NX(),ny=(S.notchY||18)+6,pp=t-cfx.plug,fp=t-cfx.fullAt;let ext=Math.min(1,pp/1.1);if(cfx.full)ext=Math.max(0,1-(fp-1)/1.2);if(ext<=0)return;
+function lineFx(dt,cx,cy,z,t){const nx=NX(),ny=NY()+6,pp=t-cfx.plug,fp=t-cfx.fullAt;let ext=Math.min(1,pp/1.1);if(cfx.full)ext=Math.max(0,1-(fp-1)/1.2);if(ext<=0)return;
   const ty=cy-z*.12,P=u=>{const x0=nx,y0=ny,x3=cx,y3=ty,x1=nx+(cx-nx)*.2+z*.1,y1=ny+(ty-ny)*.35,x2=cx-z*.08,y2=ny+(ty-ny)*.7;const v=1-u;return[v*v*v*x0+3*v*v*u*x1+3*v*u*u*x2+u*u*u*x3,v*v*v*y0+3*v*v*u*y1+3*v*u*u*y2+u*u*u*y3]};
   ctx.save();ctx.lineCap="round";ctx.strokeStyle="rgba(95,240,255,.28)";ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=40;i++){const u=i/40*ext,[x,y]=P(u);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
   ctx.globalCompositeOperation="lighter";
@@ -1636,7 +1663,7 @@ function chargingFx(dt){const [cx,cy]=cur.center(),z=SZ(),t=st.t;
   if(cfx.full)fxImg("fx_ring",cx,cy,R*(1+.03*br),ringA*Math.min(1,fp),t*.15+Math.PI/3);
   // plug-in: one ground shockwave + one spark at the camera hole
   if(pp<1.4){const k=pp/1.4;fxImg("fx_wave",cx,cy+R*.42,R*(.4+1.4*k),(1-k)*.9,0,1,1+k*.3)}
-  if(pp<.9){const k=pp/.9;fxImg("fx_spark",NX(),(S.notchY||18)+4,z*.07,Math.sin(Math.PI*k)*1.2,.2);notchGlow=Math.max(notchGlow,.8);notchCol="#5ff0ff"}
+  if(pp<.9){const k=pp/.9;fxImg("fx_spark",NX(),NY()+4,z*.07,Math.sin(Math.PI*k)*1.2,.2);notchGlow=Math.max(notchGlow,.8);notchCol="#5ff0ff"}
   if(cfx.full&&fp<1.6){const k=fp/1.6;fxImg("fx_wave",cx,cy+R*.42,R*(.5+1.3*k),(1-k)*.7)}
   if(!cfx.full){
     // rising orbs that leave a short streak
@@ -1681,8 +1708,9 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.max(0,Math.min(.05,
   // burn-in shift every 60s
   shiftT-=dt;if(shiftT<0){shiftT=60;shift.tx=rnd(-10,10);shift.ty=rnd(-10,10)}shift.x=lerp(shift.x,shift.tx,dt*.5);shift.y=lerp(shift.y,shift.ty,dt*.5);
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+  camBig(dt);fitDraw();if(fitOn){lightThumbs();return}
   let pv=null;
-  if(!running){const r=$("pv").getBoundingClientRect();if(r.bottom<0||r.top>H){$("cm").style.display="none";return}pv={W,H,r};
+  if(!running){const r=$("pv").getBoundingClientRect();if(!r.width||r.bottom<0||r.top>H){lightThumbs();$("cm").style.display="none";return}pv={W,H,r};
     const liveC=st.charging,liveN=st.night;pv.c=liveC;pv.n=liveN;
     st.charging=pvMode==="charge"||(pvMode==="normal"&&false);if(pvMode==="charge"){st.level=S.scene==="smith"?Math.min(1,(st.t*.045)%1.25):.72;st.full=S.scene==="smith"&&st.level>=1}st.night=pvMode==="night";st.sleepy=st.night?1:0;
     ctx.save();ctx.beginPath();ctx.roundRect(r.left+2,r.top+2,r.width-4,r.height-4,26);ctx.clip();ctx.translate(r.left+2,r.top+2);W=r.width-4;H=r.height-4}
@@ -1706,13 +1734,18 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.max(0,Math.min(.05,
 }
 let drawn=null,curSc=null,regOff={x:0,y:0},runStart=0;
 // ---- life: the creatures notice you, your notifications, your battery and the camera hole ----
-const NX=()=>W*((S.notchX??50)/100);let notchGlow=0,notchCol="#5ff0ff",hungry=false,wasHungry=false;
+// Where the front camera is. The phone app tells us exactly; a hand-made fit wins over it.
+let camAuto=null,camAt=-1e9;
+function CAM(){const now=performance.now();if(now-camAt>3000){camAt=now;try{const v=window.PD&&PD.cam?PD.cam().split(",").map(Number):null;camAuto=v&&v.length===3&&v[2]>0?{x:v[0]/v2w(),y:v[1],r:v[2]}:null}catch(e){camAuto=null}}
+  return S.camFit!=="mine"&&camAuto?camAuto:{x:(S.notchX??50)/100,y:S.notchY||18,r:S.holeR||11}}
+const v2w=()=>Math.max(1,innerWidth);
+const NX=()=>W*CAM().x,NY=()=>CAM().y;let notchGlow=0,notchCol="#5ff0ff",hungry=false,wasHungry=false;
 let lastSeen=+(localStorage.getItem("pdSeen")||Date.now());
 function seen(){const away=(Date.now()-lastSeen)/1000;lastSeen=Date.now();try{localStorage.setItem("pdSeen",lastSeen)}catch(e){}
   if(running&&away>(S.awayMin||20)*60){curSc&&curSc.greet?curSc.greet(away):(st.picked=6);notchGlow=1.2;notchCol="#ffd36a"}}
 function notify(app){const a=(app||"").toLowerCase();notchCol=a.includes("whatsapp")?"#3dff8a":a.includes("gmail")||a.includes("mail")?"#ff5a5a":a.includes("instagram")?"#ff4fd8":"#5ff0ff";
   notchGlow=2.2;if(curSc&&curSc.notify)curSc.notify(a);else st.picked=6}
-function drawNotch(dt){notchGlow=Math.max(0,notchGlow-dt*.6);if(notchGlow<=0)return;const a=Math.min(1,notchGlow),x=NX(),y=running?S.notchY||18:15,t=st.t;
+function drawNotch(dt){notchGlow=Math.max(0,notchGlow-dt*.6);if(notchGlow<=0)return;const a=Math.min(1,notchGlow),x=NX(),y=running?NY():15,t=st.t;
   ctx.save();ctx.globalCompositeOperation="lighter";for(let i=0;i<3;i++){const k=((t*.7+i/3)%1);ctx.strokeStyle=notchCol;ctx.globalAlpha=a*(1-k)*.55;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,10+k*26,0,7);ctx.stroke()}
   ctx.globalAlpha=a*.5;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.stroke();ctx.restore()}
 const OWNNIGHT=()=>[...PXS.map(p=>scene[p[0]]),scene.kick,scene.smk,scene.ramen,scene.roof,scene.smith,scene.box,scene.camp,scene.rift,scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch];
@@ -1743,6 +1776,7 @@ function stopAOD(){running=false;drawn=null;$("menu").classList.remove("off");tr
   try{wakeLock&&wakeLock.release()}catch(e){}wakeLock=null;status()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&running)lock()});
 $("start").onclick=startAOD;
+$("getApp").hidden=!(/Android/.test(navigator.userAgent)&&!(window.PD&&PD.cam));
 let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3000)}
 
 // ---------- battery ----------
@@ -1786,7 +1820,7 @@ $("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.n
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="43";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="44";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>

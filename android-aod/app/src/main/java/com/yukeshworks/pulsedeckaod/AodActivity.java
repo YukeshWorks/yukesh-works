@@ -12,7 +12,7 @@ import android.widget.*;
 /** The AOD over the lock screen. It never shows the menu, only the chosen creature. */
 public class AodActivity extends Activity {
   static AodActivity live;
-  boolean shown, ended;
+  boolean shown, ended, up;
   final long born = SystemClock.elapsedRealtime();
   private final Handler ui = new Handler(Looper.getMainLooper());
   private FrameLayout root;
@@ -22,7 +22,7 @@ public class AodActivity extends Activity {
   private GestureDetector taps;
 
   private static final String START = "(function(){if(window.__pd)return;window.__pd=1;var n=0,t=setInterval(function(){n++;try{if(typeof startAOD!=='function'||typeof scene==='undefined'||!scene[S.scene]){if(n>80)clearInterval(t);return}"
-    + "clearInterval(t);stopAOD=function(){PD.exit()};if(!running)startAOD();setTimeout(function(){PD.ready();toast('Double-tap or swipe up to unlock')},60)}catch(e){if(n>80)clearInterval(t)}},100)})()";
+    + "clearInterval(t);stopAOD=function(){PD.exit()};var T=toast;toast=function(m){T(/^Hold the/.test(m)?'Double-tap or swipe up to unlock':m)};if(!running)startAOD();setTimeout(function(){PD.ready()},60)}catch(e){if(n>80)clearInterval(t)}},100)})()";
 
   @SuppressLint("SetJavaScriptEnabled")
   @Override protected void onCreate(Bundle b) {
@@ -41,6 +41,7 @@ public class AodActivity extends Activity {
     web = new WebView(this); web.setBackgroundColor(Color.BLACK); web.setAlpha(0f);
     WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
     web.addJavascriptInterface(new Object() {
+      @JavascriptInterface public String cam() { return Camera.find(AodActivity.this); }
       @JavascriptInterface public void exit() { ui.post(() -> unlock()); }
       @JavascriptInterface public void ready() { ui.post(() -> { if (web != null) { clock.setVisibility(View.GONE); web.setAlpha(1f); } }); }
     }, "PD");
@@ -103,12 +104,12 @@ public class AodActivity extends Activity {
   @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); }
 
   @Override protected void onResume() {
-    super.onResume(); if (web != null) web.onResume();
+    super.onResume(); up = true; if (web != null) web.onResume();
     if (pocket != null && !pocket.isHeld()) pocket.acquire();
     final PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
     ui.postDelayed(() -> { if (isFinishing()) return; if (!pm.isInteractive()) LockService.wake(pm); shown = true; }, 500);       // some phones ignore "turn screen on"
   }
-  @Override protected void onPause() { if (web != null) web.onPause(); if (pocket != null && pocket.isHeld()) pocket.release(); super.onPause(); }
+  @Override protected void onPause() { up = false; if (web != null) web.onPause(); if (pocket != null && pocket.isHeld()) pocket.release(); super.onPause(); }
   @Override protected void onDestroy() {
     ui.removeCallbacksAndMessages(null); if (live == this) live = null;
     if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy();

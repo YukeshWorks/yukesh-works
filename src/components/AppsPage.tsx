@@ -295,7 +295,7 @@ const featured = [
   },
   {
     name: "PulseDeck AOD",
-    meta: "Version 1.2 · Android 7 and up · under 1 MB",
+    meta: "Version 1.3 · Android 7 and up · under 1 MB",
     text: "An always-on display that appears by itself when you lock your phone. 54 characters: spiders that hunt, a kickboxer, a campfire, bats, a jellyfish and more.",
     points: [
       "Lights around your front camera: ring, pulse, smile and more",
@@ -304,7 +304,7 @@ const featured = [
       "Set the position, size and brightness",
       "New scenes arrive by themselves (needs internet the first time)",
     ],
-    file: "PulseDeck-AOD-1.2.apk",
+    file: "PulseDeck-AOD-1.3.apk",
     more: { href: "/aod/", label: "Try it in the browser" },
     phone: (
       <Phone>
