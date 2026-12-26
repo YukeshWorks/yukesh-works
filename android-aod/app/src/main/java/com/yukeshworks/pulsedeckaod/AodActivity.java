@@ -111,17 +111,16 @@ public class AodActivity extends Activity {
     root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
       | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
   }
-  @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) { pulls = 0; immersive(); } else ui.postDelayed(this::closeBar, 60); }
+  @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) { pulls = 0; immersive(); } else ui.postDelayed(this::closeBar, 30); }
 
   private int pulls;
   /** Something slid over the AOD while it is still the open screen: that is the notification bar. Put it away. */
   private void closeBar() {
     if (!up || isFinishing() || hasWindowFocus() || pulls > 6) return;
     pulls++;
-    try { Object b = getSystemService("statusbar"); if (b != null) b.getClass().getMethod("collapsePanels").invoke(b); } catch (ReflectiveOperationException | RuntimeException e) { android.util.Log.i("PulseDeckAOD", "bar " + e.getCause()); }
-    ui.postDelayed(() -> { if (up && !isFinishing() && !hasWindowFocus()) { android.util.Log.i("PulseDeckAOD", "bar still open, " + pulls); startActivity(new Intent(this, ShutActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)); ui.postDelayed(this::closeBar, 500); } }, 180);
+    startActivity(new Intent(this, ShutActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
+    ui.postDelayed(this::closeBar, 500);
   }
-  @Override public void finish() { android.util.Log.i("PulseDeckAOD", "close: " + new Throwable().getStackTrace()[1]); super.finish(); }
 
   /** The notification bar stays shut: the first pull only brings the bar out, and it is put away again before a second pull can open it. */
   private void shutBar() {

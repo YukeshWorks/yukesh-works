@@ -37,7 +37,7 @@ public class NoteService extends NotificationListenerService {
 
   private boolean counts(StatusBarNotification s) {
     Notification n = s.getNotification();
-    if (s.getPackageName().equals(getPackageName()) || s.isOngoing() || !s.isClearable() || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return false;
+    if (s.getPackageName().equals(getPackageName()) || s.getPackageName().equals("android") || s.getPackageName().equals("com.android.systemui") || s.isOngoing() || !s.isClearable() || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return false;
     Ranking r = new Ranking(); RankingMap m = getCurrentRanking();
     return Build.VERSION.SDK_INT < 24 || m == null || !m.getRanking(s.getKey(), r) || r.getImportance() > 1;      // skips silent background notices
   }
@@ -59,7 +59,7 @@ public class NoteService extends NotificationListenerService {
       List<StatusBarNotification> l = new ArrayList<>(Arrays.asList(all)); l.sort((x, y) -> Long.compare(y.getPostTime(), x.getPostTime()));
       LinkedHashMap<String, Integer> n = new LinkedHashMap<>(); for (StatusBarNotification x : l) if (s.counts(x)) n.merge(x.getPackageName(), 1, Integer::sum);
       for (Map.Entry<String, Integer> e : n.entrySet()) out.put(new JSONObject().put("a", s.name(e.getKey())).put("n", e.getValue()).put("i", s.icon(e.getKey())));
-      android.util.Log.i("PulseDeckAOD", "notes: " + l.size() + " waiting, shown " + n);
+      android.util.Log.i("PulseDeckAOD", "notes " + n.values());
     } catch (JSONException | RuntimeException e) { android.util.Log.w("PulseDeckAOD", "notes " + e); }
     return out.toString();
   }
