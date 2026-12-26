@@ -1,10 +1,11 @@
 import { useContext } from "react";
-import { PieceSetContext, type PieceSet } from "./chessPieceSet";
+import { EYES, INK, INK_COLORS, PieceSetContext, type Mood, type PieceSet } from "./chessPieceSet";
 import type { Color, PieceType } from "@/lib/chess";
 
 /*
- * Original vector chess pieces (100×100) in three styles:
- *  - royal:   detailed tournament-style silhouettes, ivory and ebony (default)
+ * Original vector chess pieces (100×100) in four styles:
+ *  - ink:     anime style with eyes that look around and show how the piece feels (default)
+ *  - royal:   detailed tournament-style silhouettes, ivory and ebony
  *  - classic: the simpler first set
  *  - neon:    the classic shapes as glowing outlines on dark glass
  * Fills come from shared gradients declared once in <ChessDefs />. The active style
@@ -128,9 +129,53 @@ const ROYAL: Record<PieceType, (detail: string) => JSX.Element> = {
   ),
 };
 
-export const PieceSvg = ({ t, c, className, style, set: forced }: { t: PieceType; c: Color; className?: string; style?: React.CSSProperties; set?: PieceSet }) => {
+/** Eyes only, no mouth: calm, angry (heavy lids) or scared (wide, tiny pupils, a drop of sweat). They look toward lx, ly. */
+const Eyes = ({ t, c, mood, lx, ly }: { t: PieceType; c: Color; mood: Mood; lx: number; ly: number }) => {
+  const e = EYES[t], k = INK_COLORS[c], r = e.r * (mood === "scared" ? 1.22 : 1), pr = e.r * (mood === "scared" ? 0.3 : 0.56);
+  return (
+    <g className="chess-eyes" style={{ transformBox: "fill-box", transformOrigin: "center" }}>
+      {(e.gap ? [-1, 1] : [0]).map(side => {
+        const x = e.x + side * e.gap, tilt = mood === "angry" ? (side || -1) * -1 : 0;
+        return (
+          <g key={side}>
+            <ellipse cx={x} cy={e.y} rx={r * 0.92} ry={r * 1.12} fill="#fff" stroke={INK} strokeWidth="1.9" />
+            <circle cx={x + lx * r * 0.36} cy={e.y + ly * r * 0.42} r={pr} fill={mood === "angry" ? k.eye : INK} />
+            {mood !== "scared" && <circle cx={x + lx * r * 0.36 - pr * 0.3} cy={e.y + ly * r * 0.42 - pr * 0.4} r={pr * 0.32} fill="#fff" />}
+            {mood === "angry" && <path d={`M${x - r * 1.35} ${e.y - r * 1.5} h${r * 2.7} v${r * (1.05 - tilt * 0.42)} L${x - r * 1.35} ${e.y - r * 1.5 + r * (1.05 + tilt * 0.42)} Z`} fill={k.shade} stroke={INK} strokeWidth="1.4" />}
+          </g>
+        );
+      })}
+      {mood === "scared" && <path d={`M${e.x + e.gap + 11} ${e.y - 9} q4.5 6 0 8.5 q-4.5 -2.5 0 -8.5 Z`} fill="#7cf0ff" stroke={INK} strokeWidth="1.4" />}
+    </g>
+  );
+};
+
+/** Body of a living piece. The nested svg clips the shadow side without needing an id, so it can be copied into a canvas. */
+export const InkBody = ({ t, c }: { t: PieceType; c: Color }) => {
+  const k = INK_COLORS[c];
+  return (
+    <>
+      <g fill={k.rim} stroke={k.rim} strokeWidth="11" strokeLinejoin="round">{ROYAL[t](k.rim)}</g>
+      <g fill={INK} stroke={INK} strokeWidth="7.5" strokeLinejoin="round">{ROYAL[t](INK)}</g>
+      <g fill={k.fill} stroke={INK} strokeWidth="1.6" strokeLinejoin="round">{ROYAL[t](k.line)}</g>
+      <svg x="55" y="0" width="45" height="100" viewBox="55 0 45 100"><g fill={k.shade} stroke={INK} strokeWidth="1.6" strokeLinejoin="round">{ROYAL[t](k.line)}</g></svg>
+    </>
+  );
+};
+
+interface PieceSvgProps { t: PieceType; c: Color; className?: string; style?: React.CSSProperties; set?: PieceSet; mood?: Mood; lx?: number; ly?: number }
+
+export const PieceSvg = ({ t, c, className, style, set: forced, mood = "calm", lx = 0, ly = 0.2 }: PieceSvgProps) => {
   const ctx = useContext(PieceSetContext);
   const set = forced ?? ctx;
+  if (set === "ink") {
+    return (
+      <svg viewBox="0 0 100 100" className={className} style={{ overflow: "visible", ...style }} aria-hidden="true">
+        <InkBody t={t} c={c} />
+        <Eyes t={t} c={c} mood={mood} lx={lx} ly={ly} />
+      </svg>
+    );
+  }
   if (set === "neon") {
     const col = NEON[c];
     return (
