@@ -56,12 +56,12 @@ public class LockService extends Service {
       if (!dark) wake(pm);                      // power button: go to the lock screen
       return;                                   // time was up: stay dark
     }
-    if (!Prefs.on(this) || !Prefs.allowed(this) || !Prefs.powerOk(this)) return;
+    if (!Prefs.on(this) || !Prefs.allowed(this) || !Prefs.powerOk(this)) { android.util.Log.i("PulseDeckAOD", "skip: on " + Prefs.on(this) + ", allowed " + Prefs.allowed(this) + ", power " + Prefs.powerOk(this)); return; }
     if (((AudioManager) getSystemService(AUDIO_SERVICE)).getMode() != AudioManager.MODE_NORMAL) return;   // on a call
     pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pulsedeck:open").acquire(4000);
     ui.removeCallbacksAndMessages(null);
     ui.postDelayed(() -> {
-      if (pm.isInteractive()) return;           // already awake again (camera shortcut, a call, he unlocked)
+      if (pm.isInteractive()) { android.util.Log.i("PulseDeckAOD", "skip: awake again"); return; }           // already awake again (camera shortcut, a call, he unlocked)
       try { startActivity(new Intent(this, AodActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_CLEAR_TOP)); }
       catch (RuntimeException e) { android.util.Log.w("PulseDeckAOD", "open " + e); }
     }, 600);

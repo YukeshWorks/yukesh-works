@@ -35,7 +35,7 @@ public class SetupActivity extends Activity {
 
     if (on) {
       body.addView(gap(text("Allow these", 17, INK, true), 26));
-      body.addView(gap(step("Show over other apps", "Needed. Lets the AOD open on the lock screen.", ok, this::overlay), 10));
+      body.addView(gap(step("Show over other apps", "Needed. Find PulseDeck AOD in the list and turn it on.", ok, this::overlay), 10));
       if (!ok && Build.VERSION.SDK_INT >= 33) body.addView(gap(text("If the switch is grey: open App info, tap ⋮ at the top, then \"Allow restricted settings\", and try again.", 13, DIM, false), 8));
       boolean free = Build.VERSION.SDK_INT < 23 || ((PowerManager) getSystemService(POWER_SERVICE)).isIgnoringBatteryOptimizations(getPackageName());
       body.addView(gap(step("Don't let the phone close it", "Stops battery saving from switching it off.", free, () -> open(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())))), 10));
