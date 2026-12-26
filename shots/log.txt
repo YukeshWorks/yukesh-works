@@ -1,0 +1,24 @@
+Performing Streamed Install
+Success
+1.2 over 1.1 Performing Streamed Install
+Success
+6_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+9_doubletap | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+10_after_pin | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+11_AOD | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+12_swipe | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+12b_after_pin | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+13_AOD_by_timeout | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+13b_still_on | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+13c_lockscreen | screen ['Awake'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+14_low_battery_dark | screen ['Asleep'] | top ['com.google.android.apps.nexuslauncher/.NexusLauncherActivity'] | locked ['true', 'true']
+allowed before restart SYSTEM_ALERT_WINDOW: allow; time=+1m16s45ms ago
+ours 12-26 04:47:55.521  5413  5413 I PulseDeckAOD: skip: on true, allowed true, power false
+crash 
+allowed after restart SYSTEM_ALERT_WINDOW: allow; time=+3m11s409ms ago
+15_after_restart | screen ['Asleep'] | top ['com.android.settings/.FallbackHome'] | locked ['true', 'true']
+16_AOD_after_restart | screen ['Asleep'] | top ['com.android.settings/.FallbackHome'] | locked ['true', 'true']
+17_AOD_limit | screen ['Dozing'] | top ['com.android.settings/.FallbackHome'] | locked ['true', 'true']
+18_dark_after_limit | screen ['Asleep'] | top ['com.android.settings/.FallbackHome'] | locked ['true', 'true']
+ours 
+crash 
