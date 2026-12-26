@@ -22,7 +22,7 @@ public class AodActivity extends Activity {
   private GestureDetector taps;
 
   private static final String START = "(function(){if(window.__pd)return;window.__pd=1;var n=0,t=setInterval(function(){n++;try{if(typeof startAOD!=='function'||typeof scene==='undefined'||!scene[S.scene]){if(n>80)clearInterval(t);return}"
-    + "clearInterval(t);stopAOD=function(){PD.exit()};if(!running)startAOD();setTimeout(function(){PD.ready();toast('Double-tap or swipe up to unlock')},60)}catch(e){if(n>80)clearInterval(t)}},100)})()";
+    + "clearInterval(t);stopAOD=function(){PD.exit()};var T=toast;toast=function(m){T(/^Hold the/.test(m)?'Double-tap or swipe up to unlock':m)};if(!running)startAOD();setTimeout(function(){PD.ready()},60)}catch(e){if(n>80)clearInterval(t)}},100)})()";
 
   @SuppressLint("SetJavaScriptEnabled")
   @Override protected void onCreate(Bundle b) {
