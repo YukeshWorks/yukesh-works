@@ -1,0 +1,23 @@
+Performing Streamed Install
+Success
+1.3 over old Performing Streamed Install
+Success
+restarting adbd as root
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="asked" value="1" />
+    <boolean name="seen" value="true" />
+    <boolean name="on" value="true" />
+</map>
+[ ] com.android.internal.display.cutout.emulation.corner
+[ ] com.android.internal.display.cutout.emulation.double
+[ ] com.android.internal.display.cutout.emulation.tall
+[ ] com.android.internal.display.cutout.emulation.emu01
+[ ] com.android.internal.display.cutout.emulation.waterfall
+[x] com.android.internal.display.cutout.emulation.hole
+2_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+3_end | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+Unable to find package: app.x
+    versionCode=5 minSdk=24 targetSdk=34
+    versionName=1.4
+crash []
