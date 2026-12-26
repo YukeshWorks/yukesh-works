@@ -60,15 +60,39 @@ public class LockService extends Service {
       if (!dark) wake(pm);                      // power button: go to the lock screen
       return;                                   // time was up: stay dark
     }
-    if (!Prefs.on(this) || !Prefs.allowed(this) || !Prefs.powerOk(this)) { android.util.Log.i("PulseDeckAOD", "skip: on " + Prefs.on(this) + ", allowed " + Prefs.allowed(this) + ", power " + Prefs.powerOk(this)); return; }
-    if (((AudioManager) getSystemService(AUDIO_SERVICE)).getMode() != AudioManager.MODE_NORMAL) return;   // on a call
-    pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pulsedeck:open").acquire(4000);
+    if (!Prefs.on(this)) return;
+    if (!Prefs.allowed(this)) { Prefs.last(this, "permission"); return; }
+    if (!Prefs.powerOk(this)) { Prefs.last(this, "battery"); return; }
+    if (((AudioManager) getSystemService(AUDIO_SERVICE)).getMode() != AudioManager.MODE_NORMAL) { Prefs.last(this, "call"); return; }
+    pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pulsedeck:open").acquire(9000);
     ui.removeCallbacksAndMessages(null);
-    ui.postDelayed(() -> {
-      if (pm.isInteractive()) { android.util.Log.i("PulseDeckAOD", "skip: awake again"); return; }           // already awake again (camera shortcut, a call, he unlocked)
-      try { startActivity(new Intent(this, AodActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_CLEAR_TOP)); }
-      catch (RuntimeException e) { android.util.Log.w("PulseDeckAOD", "open " + e); }
-    }, 600);
+    ui.postDelayed(() -> open(pm, 1), 500);
+  }
+
+  /** Opens the AOD and makes sure it really came up: some phones ignore the first request, or block it. */
+  private void open(PowerManager pm, int n) {
+    if (AodActivity.live != null && AodActivity.live.up) { Prefs.last(this, "ok"); alert(false); return; }
+    if (pm.isInteractive()) { if (n == 1) Prefs.last(this, "awake"); alert(false); return; }      // he woke the phone, a call came in, or the camera opened
+    if (n > 4) { Prefs.last(this, "blocked"); alert(false); return; }
+    if (n < 4) try { startActivity(aod()); } catch (RuntimeException e) { android.util.Log.w("PulseDeckAOD", "open " + e); }
+    else alert(true);                                                                              // last way in: the one alarm clocks use
+    ui.postDelayed(() -> open(pm, n + 1), n == 1 ? 1300 : 1600);
+  }
+
+  private Intent aod() { return new Intent(this, AodActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_CLEAR_TOP); }
+
+  private void alert(boolean on) {
+    NotificationManager m = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+    if (!on) { m.cancel(2); return; }
+    try {
+      Notification.Builder b;
+      if (Build.VERSION.SDK_INT >= 26) {
+        NotificationChannel ch = new NotificationChannel("open", "Open the AOD", NotificationManager.IMPORTANCE_HIGH); ch.setSound(null, null); ch.enableVibration(false); ch.setShowBadge(false); m.createNotificationChannel(ch);
+        b = new Notification.Builder(this, "open");
+      } else b = new Notification.Builder(this).setPriority(Notification.PRIORITY_HIGH);
+      PendingIntent p = PendingIntent.getActivity(this, 5, aod(), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+      m.notify(2, b.setSmallIcon(R.drawable.ic_moon).setContentTitle("AOD").setCategory(Notification.CATEGORY_ALARM).setContentIntent(p).setFullScreenIntent(p, true).setAutoCancel(true).build());
+    } catch (RuntimeException e) { android.util.Log.w("PulseDeckAOD", "alert " + e); }
   }
 
   @SuppressWarnings("deprecation")

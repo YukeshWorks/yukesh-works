@@ -27,12 +27,13 @@ public class SetupActivity extends Activity {
   private void draw() {
     body.removeAllViews(); final boolean on = Prefs.on(this), ok = Prefs.allowed(this);
     TextView h = text("Show when I lock my phone", 24, INK, true); body.addView(h);
-    body.addView(gap(text("Press the power button and your AOD appears by itself.", 15, DIM, false), 6));
+    body.addView(gap(text("Lock your phone with the power button and your AOD appears by itself.", 15, DIM, false), 6));
     boolean ready = on && ok;
     TextView go = button(ready ? "On. Tap to turn off" : on ? "One step left: allow it below" : "Turn on", !ready);
     go.setOnClickListener(v -> { if (on && !ok) { overlay(); return; } Prefs.p(this).edit().putBoolean("on", !on).apply(); LockService.sync(this); if (!on && !ok) overlay(); draw(); });
     body.addView(gap(go, 18));
 
+    if (ready) body.addView(gap(result(), 14));
     if (on) {
       body.addView(gap(text("Allow these", 17, INK, true), 26));
       body.addView(gap(step("Show over other apps", "Needed. Find PulseDeck AOD in the list and turn it on.", ok, this::overlay), 10));
@@ -53,6 +54,22 @@ public class SetupActivity extends Activity {
       body.addView(gap(text("• Double-tap, swipe up or press power to reach your lock screen.\n• It goes dark in your pocket, and stops at 15% battery.\n• It stays away during phone calls.", 14, DIM, false), 8));
     }
     TextView c = button("Choose my creature", false); c.setOnClickListener(v -> { startActivity(new Intent(this, MainActivity.class)); finish(); }); body.addView(gap(c, 26));
+  }
+
+  /** Says in plain words what happened at the last lock. */
+  private View result() {
+    String l = Prefs.p(this).getString("last", ""), a, d; int c = 0xFFFFC46B;
+    long at = Prefs.p(this).getLong("lastAt", 0); String when = at == 0 ? "" : " (" + android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(at)) + ")";
+    switch (l) {
+      case "ok": a = "Working ✓"; d = "It opened the last time you locked the phone" + when + "."; c = ACC; break;
+      case "blocked": a = "Your phone blocked it" + when; d = "Tap here, then allow Autostart and anything about pop-ups or opening in the background."; break;
+      case "battery": a = "Skipped last time" + when; d = Prefs.chargeOnly(this) ? "The phone wasn't charging, and you chose Only while charging." : "The battery was at 15% or less."; break;
+      case "call": a = "Skipped last time" + when; d = "You were on a call."; break;
+      case "awake": a = "Skipped last time" + when; d = "The screen came on again too quickly."; break;
+      default: a = "Try it now"; d = "Press the power button to lock your phone. The AOD comes up about a second later.";
+    }
+    LinearLayout r = new LinearLayout(this); r.setOrientation(LinearLayout.VERTICAL); r.setPadding(dp(14), dp(13), dp(14), dp(13)); r.setBackground(box(CARD, (c & 0xFFFFFF) | 0x88000000));
+    r.addView(text(a, 16, c, true)); r.addView(gap(text(d, 13, DIM, false), 3)); if (l.equals("blocked")) r.setOnClickListener(v -> info()); return r;
   }
 
   private void overlay() { open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }

@@ -53,13 +53,16 @@ public class MainActivity extends Activity {
         return true;
       }
     });
-    web.addJavascriptInterface(new Object() { @android.webkit.JavascriptInterface public void menu(boolean on) { runOnUiThread(() -> bar.setVisibility(on ? View.VISIBLE : View.GONE)); } }, "PD");
+    web.addJavascriptInterface(new Object() {
+      @android.webkit.JavascriptInterface public String cam() { return Camera.find(MainActivity.this); }
+      @android.webkit.JavascriptInterface public void menu(boolean on) { runOnUiThread(() -> bar.setVisibility(on ? View.VISIBLE : View.GONE)); } }, "PD");
     float d = getResources().getDisplayMetrics().density;
     bar = new android.widget.TextView(this); bar.setTextSize(15); bar.setGravity(android.view.Gravity.CENTER); bar.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
     bar.setPadding((int) (12 * d), (int) (40 * d), (int) (12 * d), (int) (13 * d)); bar.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class)));
     android.widget.LinearLayout root = new android.widget.LinearLayout(this); root.setOrientation(android.widget.LinearLayout.VERTICAL); root.setBackgroundColor(Color.BLACK);
     root.addView(bar, new android.widget.LinearLayout.LayoutParams(-1, -2)); root.addView(web, new android.widget.LinearLayout.LayoutParams(-1, 0, 1)); setContentView(root);
-    if (b == null && !Prefs.p(this).getBoolean("seen", false)) startActivity(new Intent(this, SetupActivity.class));
+    if (b == null && !(Prefs.on(this) && Prefs.allowed(this)) && Prefs.p(this).getInt("asked", 0) < 5) {      // the whole point of the app, so ask until it is on
+      Prefs.p(this).edit().putInt("asked", Prefs.p(this).getInt("asked", 0) + 1).apply(); startActivity(new Intent(this, SetupActivity.class)); }
     immersive();
     if (b != null) web.restoreState(b); else web.loadUrl(URL);
   }

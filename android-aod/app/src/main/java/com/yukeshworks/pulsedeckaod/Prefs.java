@@ -16,6 +16,9 @@ final class Prefs {
   static int light(Context c) { return p(c).getInt("light", 25); }
   static boolean allowed(Context c) { return Settings.canDrawOverlays(c); }
 
+  /** What happened the last time the phone was locked, so a problem can be seen without tools. */
+  static void last(Context c, String code) { p(c).edit().putString("last", code).putLong("lastAt", System.currentTimeMillis()).apply(); android.util.Log.i("PulseDeckAOD", "lock: " + code); }
+
   /** {level 0-100, plugged 0/1} */
   static int[] power(Context c) {
     Intent i = c.getApplicationContext().registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
