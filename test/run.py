@@ -28,7 +28,15 @@ def unlock_all():
         if (top() or [''])[0].endswith('AodActivity'): sh('input keyevent 4');time.sleep(3)
         if 'mKeyguardShowing=true' not in sh('dumpsys activity activities'): return
         sh('wm dismiss-keyguard');time.sleep(2);pin()
-sh(f'am start -n {A}/.MainActivity');time.sleep(12);tap('Turn on')
+time.sleep(25)
+P=f'/data/data/{A}/shared_prefs/lock.xml';log(sh('!adb root'));time.sleep(5);sh('!adb wait-for-device')
+sh(f'am start -n {A}/.MainActivity');time.sleep(12)
+for k in range(6):
+    tap('Wait') if 'responding' in sh('uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml') else None
+    if 'name="on" value="true"' in sh('cat '+P): break
+    if not (top() or [''])[0].endswith('SetupActivity'): sh(f'am start -n {A}/.SetupActivity');time.sleep(4)
+    tap('Turn on')
+log(sh('cat '+P))
 sh(f'appops set {A} SYSTEM_ALERT_WINDOW allow');sh('input keyevent 4');time.sleep(3)
 tap('Choose my creature')
 time.sleep(12);shot('4_menu')
