@@ -16,7 +16,7 @@ final class Stats {
   static synchronized String json(Activity a) {
     if (Build.VERSION.SDK_INT >= 31 && watched != a) { watched = a; a.runOnUiThread(() -> { try {
       a.getWindow().addOnFrameMetricsAvailableListener((w, m, d) -> { long g = m.getMetric(FrameMetrics.GPU_DURATION); if (g > 0) gpu = gpu < 0 ? g / 1e6 : gpu * .9 + g / 1e7; }, new Handler(Looper.getMainLooper())); } catch (RuntimeException ignored) { } }); }
-    StringBuilder b = new StringBuilder("{\"cpu\":").append(Process.getElapsedCpuTime()).append(",\"mem\":").append(Debug.getPss() / 1024).append(",\"hz\":").append(Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate())).append(",\"bat\":").append(Prefs.power(a)[0]);
+    StringBuilder b = new StringBuilder("{\"cpu\":").append(android.os.Process.getElapsedCpuTime()).append(",\"mem\":").append(Debug.getPss() / 1024).append(",\"hz\":").append(Math.round(a.getWindowManager().getDefaultDisplay().getRefreshRate())).append(",\"bat\":").append(Prefs.power(a)[0]);
     if (gpu >= 0) b.append(",\"gpu\":").append(Math.round(gpu * 10) / 10.0);
     long i = Math.abs(((BatteryManager) a.getSystemService(Context.BATTERY_SERVICE)).getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW));
     Intent s = a.getApplicationContext().registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED)); int v = s == null ? 0 : s.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0);
