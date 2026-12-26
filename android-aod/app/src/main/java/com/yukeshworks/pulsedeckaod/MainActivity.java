@@ -17,12 +17,12 @@ import android.webkit.WebResourceRequest;
 
 // PulseDeck AOD — full-screen, always-on black screen that runs the PulseDeck AOD web app.
 public class MainActivity extends Activity {
-  static final String URL = "http://localhost:4180/aod/";
+  static final String URL = "https://your-profile-showcase.vercel.app/aod/";
   private WebView web;
   private android.widget.TextView bar;
   private boolean asked, loaded;          // asked: the page was requested; loaded: it finished
 
-  static boolean ours(Uri u) { return "localhost".equals(u.getHost()); }
+  static boolean ours(Uri u) { return "https".equals(u.getScheme()) && "your-profile-showcase.vercel.app".equals(u.getHost()); }
   private ValueCallback<Uri[]> pick;
 
   @Override protected void onCreate(Bundle b) {

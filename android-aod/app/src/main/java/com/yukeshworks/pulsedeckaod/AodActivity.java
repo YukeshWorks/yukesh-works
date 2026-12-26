@@ -111,7 +111,7 @@ public class AodActivity extends Activity {
     root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
       | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
   }
-  @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) { pulls = 0; immersive(); } else ui.postDelayed(this::closeBar, 30); }
+  @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) { pulls = 0; immersive(); for (int t : new int[]{400, 1200, 2500}) ui.postDelayed(() -> { if (!isFinishing()) immersive(); }, t); } else ui.postDelayed(this::closeBar, 30); }
 
   private int pulls;
   /** Something slid over the AOD while it is still the open screen: that is the notification bar. Put it away. */
