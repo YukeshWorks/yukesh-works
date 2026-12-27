@@ -12,6 +12,13 @@ jobs:
           pip install -q websocket-client
           curl -fsSLo old.apk https://yukeshworks.github.io/yukesh-works/docuflow/DocuFlow-1.2.0.apk
           curl -fsSLo new.apk https://raw.githubusercontent.com/${{ github.repository }}/claude/docuflow-1.3.0/web-tools/docuflow/DocuFlow-1.3.0.apk
+          curl -fsSLo /tmp/apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.12.1/apktool_2.12.1.jar
+          java -jar /tmp/apktool.jar d -q -s -f new.apk -o /tmp/u
+          sed -i 's/<application /<application android:debuggable="true" /' /tmp/u/AndroidManifest.xml
+          java -jar /tmp/apktool.jar b -q /tmp/u -o /tmp/u.apk
+          B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); $B/zipalign -p 4 /tmp/u.apk unlocked.apk
+          keytool -genkeypair -keystore /tmp/t.jks -storepass testtest -alias t -keyalg RSA -dname CN=test
+          $B/apksigner sign --ks /tmp/t.jks --ks-pass pass:testtest unlocked.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
