@@ -49,11 +49,11 @@ def widgetpage():
     return False
 def timeout_wake(gap):
     """the screen goes off by itself and is woken again before the phone locks: no unlock happens"""
-    sh('settings put system screen_off_timeout 5000');sh('input swipe 540 1300 540 1300 50')
+    sh('dumpsys battery unplug');sh('settings put global stay_on_while_plugged_in 0');sh('settings put system screen_off_timeout 5000');sh('input swipe 540 1300 540 1300 50')
     for i in range(60):
         if 'mWakefulness=Awake' not in sh('dumpsys power | grep mWakefulness='): break
         time.sleep(.5)
-    time.sleep(gap);sh('settings put system screen_off_timeout 1800000');sh('input keyevent WAKEUP');time.sleep(1.5)
+    log('   screen:',sh('dumpsys power | grep mWakefulness=').strip());time.sleep(gap);sh('settings put system screen_off_timeout 1800000');sh('input keyevent WAKEUP');time.sleep(1.5)
     log('   keyguard:',re.findall(r'mKeyguardShowing=\w+|isKeyguardShowing=\w+|showing=\w+',sh('dumpsys window policy') )[:2])
 sh('settings put global hide_error_dialogs 1');sh('settings put system screen_off_timeout 1800000');sh('settings put secure lock_screen_lock_after_timeout 30000')
 log('2.2',sh('!adb install test/pd22.apk')[-10:].strip());time.sleep(40);sh('wm dismiss-keyguard');sh('input keyevent HOME');time.sleep(4)
@@ -65,5 +65,5 @@ for g in(2,8):
 sh('input keyevent HOME');time.sleep(1);widgetpage();sh('am kill app.pulsedeck');log('pid after kill',sh('pidof app.pulsedeck').strip())
 timeout_wake(2);log('2.3 app not running, woken:',moving());time.sleep(65);log('   65 s later:',moving())
 sh('input keyevent SLEEP');time.sleep(75);sh('input keyevent WAKEUP');time.sleep(1);sh('wm dismiss-keyguard');time.sleep(3);log('2.3 long sleep and unlock:',moving());shot('b_after23')
-for i in range(3):time.sleep(60);log('   minute',i+1,moving())
+for i in range(6):time.sleep(60);log('   minute',i+1,moving())
 log('pd',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap" | tail'));log('crash',sh('logcat -d -b crash')[-2000:])
