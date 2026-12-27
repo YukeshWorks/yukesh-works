@@ -28,7 +28,7 @@ sh('settings put global hide_error_dialogs 1');time.sleep(45);sh('input keyevent
 sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(9)
 def T(x,y,w=2.5): sh(f'input tap {x} {y}');time.sleep(w)
 T(122,1259,4);shot('bugs');T(308,1259,4);shot('spiders');T(308,1475);sh('input swipe 950 1475 350 1475 500');time.sleep(2);shot('spiders2')
-T(530,1259,4);T(430,1475,4);shot('jelly');T(950,1475,3);shot('mecha1');time.sleep(3);shot('mecha2')
+T(530,1259,4);T(430,1475,4);shot('jelly');T(694,1475);sh('input swipe 800 1475 440 1475 600');time.sleep(2);T(860,1475,3);shot('mecha1');time.sleep(3);shot('mecha2')
 sh('input swipe 950 1475 150 1475 500');time.sleep(2);shot('creatures2')
 T(530,1259,4);sh('input swipe 700 1475 440 1475 600');time.sleep(2);shot('cr3');T(950,1475,3);shot('yumi1');time.sleep(2);shot('yumi2')
 T(888,218,5);p=find('Add to home screen');log('pin',p)
