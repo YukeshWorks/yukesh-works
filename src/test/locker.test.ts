@@ -15,7 +15,7 @@ describe("locker", () => {
 
   it("opens with the right code, however it is typed", async () => {
     const box = make("abcd2345efgh");
-    expect(await openLocker(" ABCD-2345 efgh ", box)).toEqual([{ title: "A", note: "b" }]);
+    expect(await openLocker(" .ABCD-2345 efgh. ", box)).toEqual([{ title: "A", note: "b" }]);
     expect(cleanCode(" ABCD-2345 efgh ")).toBe("abcd2345efgh");
   });
   it("stays shut for a wrong code or altered data", async () => {

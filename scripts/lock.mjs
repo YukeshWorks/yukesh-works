@@ -9,7 +9,7 @@
 import { createCipheriv, pbkdf2Sync, randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 
-const code = (process.env.LOCKER_CODE ?? "").normalize("NFKC").toLowerCase().replace(/[\s-]/g, "");
+const code = (process.env.LOCKER_CODE ?? "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 if (code.length < 16) throw new Error("LOCKER_CODE must have at least 16 letters or digits: anyone can download the locker and guess at it offline.");
 const items = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const seal = (key, iv, data) => { const c = createCipheriv("aes-256-gcm", key, iv); return Buffer.concat([c.update(data), c.final(), c.getAuthTag()]); };

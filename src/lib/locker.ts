@@ -21,8 +21,8 @@ export type SealedLocker = { v: number; iterations: number; salt: string; iv: st
 
 const bytes = (b64: string) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 
-/** Capitals, spaces and dashes don't matter, so the code is easy to type on a phone. Keep in step with scripts/lock.mjs. */
-export const cleanCode = (code: string) => code.normalize("NFKC").toLowerCase().replace(/[\s-]/g, "");
+/** Only letters and digits count: capitals, spaces, dots and dashes don't matter, so the code is easy to type on a phone. Keep in step with scripts/lock.mjs. */
+export const cleanCode = (code: string) => code.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 /** Returns the contents, or null when the code is wrong. */
 export const openLocker = async (code: string, sealed: SealedLocker): Promise<LockerItem[] | null> => {
