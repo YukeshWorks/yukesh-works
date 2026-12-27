@@ -24,14 +24,13 @@ import java.util.*;
 final class AnimEngine {
     /** The same creatures, names and groups as the Windows, Chrome and AOD versions. */
     static final String[][] BUGS = {{"lumen", "Lumen"}, {"volt", "Volt"}, {"beetle", "Tank"}};
-    static final String[][] SPIDERS = {{"pulse_spider", "Pulse"}, {"hex_spider", "Hex"}, {"mech_spider", "Mech spider"}, {"glitch", "Glitch Phantom"}, {"nox", "Nox"}, {"centi", "Cyber Centipede"}, {"mech_wire", "Mech wire"}, {"web", "Spider web"}};
-    static final String[][] PETS = {{"ghost", "Ghost"}, {"jelly", "Jellyfish"}, {"ink", "Living ink"}, {"heart", "Dragon heart"}, {"mecha", "Mecha core"}, {"yumi", "Yumi"}, {"nyx", "Nyx"}, {"rift", "Rift bat"}, {"bat", "Vesper bat"}, {"paws", "Paw trail"}};
-    static final String[][] PEOPLE = {{"kick_a", "Kickboxer"}, {"kick_b", "Kickboxer 2"}, {"boxer", "Boxer"}, {"smoke_a", "Last light"}, {"smoke_b", "Last light 2"}, {"campfire", "Campfire"}, {"ramen", "Night ramen"}, {"guitar", "Rooftop"}, {"smith", "Swordsmith"}, {"guardian", "Sleep guardian"}};
-    static final String[][] MOODS = {{"pulse", "Pulse music"}, {"pulsehappy", "Pulse happy"}, {"pulsetired", "Pulse tired"}, {"pulseback", "Pulse is back"}, {"pulsecrawl", "Pulse crawl"}, {"hexidle", "Hex calm"}, {"hextaunt", "Hex rises"}, {"hexangry", "Hex angry"}, {"hexwake", "Hex awakens"}, {"hexreturn", "Hex returns"}, {"hexcrawl", "Hex crawl"}, {"fight", "Fight"}};
+    static final String[][] SPIDERS = {{"pulse_spider", "Pulse"}, {"hex_spider", "Hex"}, {"m_pulse", "Pulse moods"}, {"m_hex", "Hex moods"}, {"mech_spider", "Mech spider"}, {"glitch", "Glitch Phantom"}, {"nox", "Nox"}, {"centi", "Cyber Centipede"}, {"mech_wire", "Mech wire"}, {"web", "Spider web"}};
+    static final String[][] PETS = {{"ghost", "Ghost"}, {"jelly", "Jellyfish"}, {"heart", "Dragon heart"}, {"mecha", "Mecha core"}, {"yumi", "Yumi"}, {"rift", "Rift bat"}, {"bat", "Vesper bat"}, {"paws", "Paw trail"}};
+    static final String[][] PEOPLE = {{"kick_a", "Kickboxer"}, {"kick_b", "Kickboxer 2"}, {"boxer", "Boxer"}, {"smoke_a", "Last light"}, {"smoke_b", "Last light 2"}, {"campfire", "Campfire"}, {"ramen", "Night ramen"}, {"guitar", "Rooftop"}, {"smith", "Swordsmith"}};
     static final String[][] PIXEL = {{"px_run", "Day runner"}, {"px_sand", "Sand clock"}, {"px_fire", "Battery fire"}, {"px_tank", "Water tank"}, {"px_mine", "Focus miner"}, {"px_tree", "Streak tree"}, {"px_rocket", "Exam rocket"}, {"px_home", "Weather house"}};
     static final String[][] MORE = {{"spider", "Thread spider"}, {"signal", "Signal spirit"}, {"sweeper", "Sweeper"}, {"battery_eye", "Eye left"}, {"motion_eye", "Eye right"}, {"motion_rack", "RAM rack"}, {"motion_relay", "Relay"}, {"motion_archive", "Archive"}, {"motion_buds", "Buds"}};
-    static final String[] GROUPS = {"Bugs", "Spiders", "Creatures", "People", "Moods", "Pixel", "More"};
-    static final String[][][] SETS = {BUGS, SPIDERS, PETS, PEOPLE, MOODS, PIXEL, MORE};
+    static final String[] GROUPS = {"Bugs", "Spiders", "Creatures", "People", "Pixel", "More"};
+    static final String[][][] SETS = {BUGS, SPIDERS, PETS, PEOPLE, PIXEL, MORE};
     static String[][] set(String g) { for (int i = 0; i < GROUPS.length; i++) if (GROUPS[i].equals(g)) return SETS[i]; return BUGS; }
     static final int MAX_FRAMES = 30, IMPORT_SIDE = 420;
 
@@ -231,7 +230,7 @@ final class AnimEngine {
     /** boxPx: longest side the animation is shown at. budget: bytes all frames together may use. */
     static Clip bake(Context c, AnimConfig a, int boxPx, long budget) {
         Clip in = load(c, a.src, IMPORT_SIDE);
-        if (in.frames.isEmpty()) { in = load(c, "pulse", IMPORT_SIDE); }
+        if (in.frames.isEmpty()) { in = load(c, "m_pulse", IMPORT_SIDE); }
         Clip out = new Clip();
         int n = in.frames.size();
         if (n == 0) return out;

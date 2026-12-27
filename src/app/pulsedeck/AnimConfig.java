@@ -6,7 +6,7 @@ import org.json.JSONObject;
 
 /** Everything the user can choose for one animated widget. */
 final class AnimConfig {
-    String src = "pulse";      // built-in key, or "c:<folder>" for the user's own media
+    String src = "m_pulse";      // built-in key, or "c:<folder>" for the user's own media
     int pos = 4;               // 0..8, 3x3 grid
     int size = 80;             // % of the widget
     int speed = 100;           // %
@@ -42,7 +42,8 @@ final class AnimConfig {
         if (s == null) return a;
         try {
             JSONObject o = new JSONObject(s);
-            a.src = o.optString("src", a.src); a.pos = o.optInt("pos", a.pos); a.size = o.optInt("size", a.size);
+            a.src = o.optString("src", a.src); a.src = a.src.matches("pulse|pulse(happy|tired|back|crawl)|fight") ? "m_pulse" : a.src.matches("hex(idle|taunt|angry|wake|return|crawl)") ? "m_hex" : a.src.equals("ink") ? "jelly" : a.src.equals("nyx") ? "yumi" : a.src.equals("guardian") ? "ghost" : a.src;   // joined or removed in 2.2
+            a.pos = o.optInt("pos", a.pos); a.size = o.optInt("size", a.size);
             a.speed = o.optInt("speed", a.speed); a.opacity = o.optInt("op", a.opacity); a.rotate = o.optInt("rot", a.rotate);
             a.motion = o.optString("mo", a.motion); a.glow = o.optString("gl", a.glow); a.key = o.optString("key", a.key);
             a.shape = o.optString("sh", a.shape); a.cut = o.optInt("cut", a.cut); a.flip = o.optBoolean("flip", a.flip);

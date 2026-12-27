@@ -94,7 +94,7 @@ public final class WidgetStudio extends Activity {
         List<String[]> all = new ArrayList<>();
         int n = 1;
         groups.removeAllViews();
-        for (String g : new String[]{"Bugs", "Spiders", "Creatures", "People", "Moods", "Pixel", "More", "Mine"}) {
+        for (String g : new String[]{"Bugs", "Spiders", "Creatures", "People", "Pixel", "More", "Mine"}) {
             if (g.equals("Mine") && AnimEngine.customs(this).isEmpty()) continue;
             boolean on = g.equals(group); TextView t = text(g, 13, on ? 0xFF04120D : INK, true); t.setPadding(dp(14), dp(11), dp(14), dp(11)); t.setBackground(box(on ? ACC : CARD, on ? ACC : LINE, 1, 12)); t.setSelected(on);
             t.setOnClickListener(v -> { group = g; fillTiles(); });
@@ -251,7 +251,7 @@ public final class WidgetStudio extends Activity {
     private void removeCustom() {
         if (!cfg.custom()) return;
         AnimEngine.deleteDir(new File(AnimEngine.customDir(this), cfg.src.substring(2)));
-        cfg.src = "pulse"; group = groupOf(cfg.src); fillTiles(); fillOptions(); changed();
+        cfg.src = "m_pulse"; group = groupOf(cfg.src); fillTiles(); fillOptions(); changed();
     }
 
     // ---------------------------------------------------------------- small view helpers
