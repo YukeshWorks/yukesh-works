@@ -1,53 +1,55 @@
-import subprocess as S,time,os,json,re
-os.makedirs('shots',exist_ok=True);L=open('shots/log.txt','w')
+import subprocess as S,time,json,base64,re,urllib.request,websocket
+import os;os.makedirs('shots',exist_ok=True);L=open('shots/log.txt','w');bad=[]
 def log(*a): print(*a,flush=True);print(*a,file=L,flush=True)
-def adb(c,t=90):
-    try:return S.run('adb '+c,shell=True,capture_output=True,text=True,timeout=t).stdout
-    except Exception as e:return 'ERR '+str(e)
-sh=lambda c:adb('shell '+c)
+def adb(c,t=120): 
+    r=S.run('adb '+c,shell=True,capture_output=True,text=True,timeout=t);return (r.stdout+r.stderr).strip()
+def sh(c): return adb(f"shell '{c}'")
+def ok(n,v,x=''):
+    log('ok  ' if v else 'FAIL',n,x)
+    if not v: bad.append(n)
+P='app.docuflow.suite'
+class Page:
+    def __init__(s):
+        for _ in range(30):
+            pid=sh('pidof '+P)
+            if pid:
+                adb(f'forward tcp:9333 localabstract:webview_devtools_remote_{pid.split()[0]}')
+                try:
+                    t=json.load(urllib.request.urlopen('http://localhost:9333/json',timeout=5));t=[x for x in t if x['type']=='page']
+                    if t: s.w=websocket.create_connection(t[0]['webSocketDebuggerUrl'],suppress_origin=True,timeout=90);s.i=0;return
+                except Exception as e: s.e=e
+            time.sleep(1)
+        raise SystemExit('no web page: '+str(getattr(s,'e','not running')))
+    def js(s,e):
+        s.i+=1;s.w.send(json.dumps({'id':s.i,'method':'Runtime.evaluate','params':{'expression':e,'awaitPromise':True,'returnByValue':True}}))
+        while True:
+            r=json.loads(s.w.recv())
+            if r.get('id')==s.i: r=r['result'];return r['result'].get('value') if 'exceptionDetails' not in r else 'ERR '+json.dumps(r['exceptionDetails'])[:600]
+def start():
+    sh(f'monkey -p {P} -c android.intent.category.LAUNCHER 1');time.sleep(5);p=Page()
+    for _ in range(40):
+        if p.js('!!window.__ready') is True: break
+        time.sleep(1)
+    return p
 def shot(n): S.run(f'adb exec-out screencap -p > shots/{n}.png',shell=True)
-def rec(n,sec=8): sh(f'screenrecord --time-limit {sec} --bit-rate 12000000 /sdcard/{n}.mp4');adb(f'pull /sdcard/{n}.mp4 shots/{n}.mp4')
-def draft(**k):
-    j=json.dumps(k,separators=(',',':')).replace('"','&quot;')
-    open('p.xml','w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n<string name=\"draft\">{j}</string>\n</map>\n")
-    sh('am force-stop app.pulsedeck');d='/data/data/app.pulsedeck/shared_prefs';u=sh('stat -c %u /data/data/app.pulsedeck').strip()
-    sh(f'mkdir -p {d}');adb(f'push p.xml {d}/anim_widgets.xml');sh(f'chown -R {u}:{u} {d}');sh(f'restorecon -R {d}')
-def T(x,y,w=2): sh(f'input tap {x} {y}');time.sleep(w)
-
-adb('root');time.sleep(4);adb('wait-for-device');sh('settings put global hide_error_dialogs 1');time.sleep(30);sh('logcat -c')
-def find(t):
-    sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml')
-    m=re.search(r'<node [^>]*text="'+t+r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
-    return m and ((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2)
-H='com.google.android.apps.nexuslauncher'
-def measure(n):
-    sh('dumpsys gfxinfo '+H+' reset');t=time.time();time.sleep(10);g=sh('dumpsys gfxinfo '+H);d=time.time()-t
-    log(n,round(d,1),'s',re.findall(r'(Total frames rendered: \d+|Janky frames: [^\n]+|50th percentile: \w+|90th percentile: \w+)',g)[:4])
-def burst(n,k=26):
-    os.makedirs('shots/'+n,exist_ok=True)
-    S.run(['adb','shell','mkdir -p /sdcard/b; for i in `seq 1 %d`; do screencap -p /sdcard/b/$i.png; done'%k],timeout=200)
-    log('burst',n,adb('pull /sdcard/b shots/'+n,120).strip()[-90:]);sh('rm -r /sdcard/b')
-
-def oversize(when):
-    x=sh('logcat -d -v threadtime');ps={l.split()[1]:l.split()[-1] for l in sh('ps -A').splitlines()[1:] if len(l.split())>2}
-    for l in x.splitlines():
-        if re.search('FAILED BINDER|exceeds maximum bitmap|TransactionTooLarge|OutOfMemory',l): log(when,ps.get(l.split()[2],'?'),l[:260])
-    k=[i for i,l in enumerate(x.splitlines()) if 'FAILED BINDER' in l]
-    if k: L_=x.splitlines();open('shots/around.txt','a').write(when+'\n'+'\n'.join(L_[max(0,k[0]-25):k[0]+40])+'\n')
-    sh('logcat -c')
-oversize('before install')
-log(adb('install test/pd.apk').split());sh('am start -n app.pulsedeck/.Dashboard');time.sleep(6);oversize('dashboard')
-for n in 'ab':
-    draft(src='kick_'+n,stats=False,size=100);sh('am start -W -n app.pulsedeck/.WidgetStudio');time.sleep(6);oversize('studio '+n);T(888,218,5)
-    p=find('Add to home screen') or find('Add automatically') or find('Add')
-    if p: T(*p,6)
-    oversize('pin '+n);sh('input keyevent HOME');time.sleep(8);oversize('home '+n)
-
-def look(tag):
-    log(tag,'hosted',[l.strip()[:110] for l in sh('dumpsys appwidget').splitlines() if 'app.pulsedeck' in l and 'provider=' in l][-4:])
-    shot(tag+'-home');sh('input swipe 950 1200 100 1200 250');time.sleep(3)
-    for k in range(4): shot(f'{tag}-next{k}');time.sleep(.6)
-    measure(tag+' fighters page');sh('input keyevent HOME');time.sleep(3)
-look('before')
-sh('am force-stop com.google.android.apps.nexuslauncher');time.sleep(2);sh('input keyevent HOME');time.sleep(12)
-look('after');oversize('end')
+adb('root');time.sleep(3);adb('wait-for-device');time.sleep(5);sh('logcat -c')
+r=adb('install old.apk');ok('1.2.0 installs','Success' in r,r[-80:])
+p=start();b=base64.b64encode(open('test/fx/scan.pdf','rb').read()).decode()
+log('save',p.js(f"__app.store.write('kept file.pdf',Uint8Array.from(atob('{b}'),c=>c.charCodeAt(0))).then(()=>'saved')"));p.w.close()
+r=adb('install -r new.apk');ok('1.3.0 installs over 1.2.0','Success' in r,r[-80:])
+v=sh(f'dumpsys package {P} | grep -E versionName');ok('version','1.3.0' in v,v)
+p=start();ok('file saved in 1.2.0 is still there',p.js("__app.store.read('kept file.pdf').then(u=>u.length)")==os.path.getsize('test/fx/scan.pdf'))
+ok('phone text reader present',p.js("typeof window.PaperBridge?.ocr")=='function');shot('home')
+for f,w in dict([('mixed.pdf','zebrafish'),('scan.pdf','marigold'),('photo.jpg','marigold'),('report.docx','zebrafish'),('talk.pptx','penguin'),('book.xlsx','penguin')]).items():
+    b=base64.b64encode(open('test/fx/'+f,'rb').read()).decode()
+    t=p.js(f"(async()=>{{const B=await __app.mods.B();return (await B.readBlocks({{name:'{f}',data:Uint8Array.from(atob('{b}'),c=>c.charCodeAt(0))}},async()=>{{}})).blocks.map(x=>x.t).join(' | ')}})()")
+    ok('words in '+f,w in str(t).lower(),str(t)[:300])
+p.w.close()
+adb('push test/fx/photo.jpg /sdcard/Pictures/photo.jpg');sh('content call --uri content://media --method scan_file --arg /sdcard/Pictures/photo.jpg');time.sleep(2)
+q=sh('content query --uri content://media/external/images/media --projection _id:_display_name');m=re.search(r'_id=(\d+), _display_name=photo',q);log(q[:200])
+if m:
+    u='content://media/external/images/media/'+m[1];log(sh(f'cmd package query-activities --brief -a android.intent.action.VIEW -d {u} -t image/jpeg')[:600])
+    r=sh(f'am start -W -a android.intent.action.VIEW -d {u} -t image/jpeg --grant-read-uri-permission -n {P}/app.docuflow.MainActivity');log(r[-200:]);time.sleep(6);shot('picture')
+    p=Page();t=p.js('document.body.innerText');ok('opened picture shows','photo' in str(t).lower(),str(t)[:200].replace('\n',' / '))
+c=sh('logcat -d | grep -A12 -E "FATAL EXCEPTION|ANR in"');ok('no crash','docuflow' not in c,c[:800])
+log('RESULT','ALL PASSED' if not bad else bad)
