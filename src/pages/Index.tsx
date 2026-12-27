@@ -102,7 +102,9 @@ const Index = () => {
   const [isLoading, setIsLoading] = useState(true);
   // /pulsedeck (shared from the PulseDeck apps and extension) opens straight on the PulseDeck page
   const [activeTab, setActiveTab] = useState<Tab>(() => {
-    const path = window.location.pathname.replace(/\/+$/, "");
+    // the GitHub copy of the site lives under /yukesh-works/, so compare the part after the base address
+    const base = import.meta.env.BASE_URL.replace(/\/+$/, "");
+    const path = window.location.pathname.replace(/\/+$/, "").slice(base.length);
     return path === "/pulsedeck" ? "pulsedeck" : path === "/apps" ? "apps" : "home";
   });
   const [isTransitioning, setIsTransitioning] = useState(false);

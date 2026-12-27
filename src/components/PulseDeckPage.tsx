@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Download, Monitor, Chrome, Smartphone, Apple, Heart, Copy, Check, Sparkles, MousePointerClick, Bug, Music, Timer, Clipboard } from "lucide-react";
 import firefly from "@/assets/pulsedeck/firefly.webp";
-import mantis from "@/assets/pulsedeck/mantis.webp";
-import scorpion from "@/assets/pulsedeck/scorpion.webp";
-import dragonfly from "@/assets/pulsedeck/dragonfly.webp";
+import pulse from "@/assets/pulsedeck/pulse.webp";
+import hex from "@/assets/pulsedeck/hex.webp";
+import mech from "@/assets/pulsedeck/mechspider.webp";
+import glitch from "@/assets/pulsedeck/glitch.webp";
 import volt from "@/assets/pulsedeck/volt.webp";
 import popup from "@/assets/pulsedeck/popup.webp";
 import bugs from "@/assets/pulsedeck/bugs.webp";
@@ -21,19 +22,20 @@ const UPI_LINK = `upi://pay?pa=${UPI_ID}&pn=Yukesh%20Kumar&tn=Support%20PulseDec
 
 const creatures = [
   { img: firefly, name: "Lumen", kind: "Firefly", text: "Flies with a pulsing lantern. Loops, spirals and blinks in code." },
-  { img: mantis, name: "Blade", kind: "Mantis", text: "Stalks slowly, prays, then strikes. Flashes the eye-spots on its wings." },
-  { img: scorpion, name: "Venom", kind: "Scorpion", text: "Scuttles, snaps its claws, stings, and glows cyan under UV." },
-  { img: dragonfly, name: "Zephyr", kind: "Dragonfly", text: "Hovers on blurred wings and darts across your screen." },
   { img: volt, name: "Volt", kind: "Centipede", text: "A long electric crawler. Rears up, waves and burrows." },
+  { img: pulse, name: "Pulse", kind: "Street spider", text: "Headphones on, spins its own web and rebuilds it when you break it." },
+  { img: hex, name: "Hex", kind: "Void spider", text: "A galaxy inside and flames on top. The evil twin." },
+  { img: mech, name: "Mech", kind: "Armoured spider", text: "Steel legs around a glowing reactor core." },
+  { img: glitch, name: "Glitch Phantom", kind: "Phantom spider", text: "Still body, glitching legs, never fully here." },
 ];
 
-const SHOW = [scorpion, firefly, mantis, dragonfly];
+const SHOW = [hex, firefly, mech, glitch];
 
 const downloads = [
   { icon: Monitor, title: "Windows", sub: "Windows 10 / 11 installer", file: "PulseDeck-Windows-Setup.exe", note: "Run it, pick a creature, done." },
-  { icon: Chrome, title: "Browser extension", sub: "Chrome, Edge, Brave", file: "PulseDeck-Extension.zip", note: "A creature walks along every web page.", href: "/extension/" },
-  { icon: Smartphone, title: "Always-On Display", sub: "Android phone app", file: "PulseDeck AOD", note: "Ghost, jellyfish, dragon heart and more, alive on your black screen.", href: "/aod/" },
-  { icon: Smartphone, title: "Android", sub: "APK · version 2.1", file: "PulseDeck-Android-2.1.apk", note: "Animated widgets, your own GIFs and images, edge panel and RAM tools." },
+  { icon: Chrome, title: "Browser extension", sub: "Chrome, Edge, Brave", file: "PulseDeck-Extension.zip", note: "A creature walks along every web page.", href: `${import.meta.env.BASE_URL}extension/` },
+  { icon: Smartphone, title: "Always-On Display", sub: "Android phone app", file: "PulseDeck AOD", note: "Ghost, jellyfish, dragon heart and more, alive on your black screen.", href: `${import.meta.env.BASE_URL}aod/` },
+  { icon: Smartphone, title: "Android", sub: "APK · version 2.2", file: "PulseDeck-Android-2.2.apk", note: "Animated widgets, your own GIFs and images, edge panel and RAM tools." },
   { icon: Apple, title: "Mac & Linux", sub: "Source + build script", file: "PulseDeck-Source.zip", note: "Unzip and run build_mac.sh (Mac) or run.sh (Linux)." },
 ];
 
@@ -75,6 +77,7 @@ const PulseDeckPage = () => {
 
         {/* creatures */}
         <h2 className="section-title">Pick your creature</h2>
+        <p className="mt-2 text-sm text-foreground/70">47 to choose from, and the same set in Chrome and on Android.</p>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {creatures.map((c) => (
             <div key={c.name} className="panel p-5">
@@ -83,10 +86,6 @@ const PulseDeckPage = () => {
               <p className="mt-1 text-sm text-foreground/70">{c.text}</p>
             </div>
           ))}
-          <div className="panel p-5">
-            <h3 className="font-display text-base font-semibold text-foreground">And the originals</h3>
-            <p className="mt-1 text-sm text-foreground/70">Pulse the street spider, Hex the void spider, the mech spider, Glitch Phantom and the cyber centipede, in the Windows app.</p>
-          </div>
         </div>
 
         {/* features */}

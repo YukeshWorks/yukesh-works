@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>PulseDeck AOD</title>
-<link rel="manifest" href="/aod/manifest.json">
-<link rel="icon" href="/aod/icon-192.png">
-<link rel="apple-touch-icon" href="/aod/icon-192.png">
+<link rel="manifest" href="../aod/manifest.json">
+<link rel="icon" href="../aod/icon-192.png">
+<link rel="apple-touch-icon" href="../aod/icon-192.png">
 <style>
 :root{--acc:#2be3c4;--acc2:#8a5cff;--line:#1c2230;--dim:#8892a3}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -187,13 +187,12 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
     <div class="card"><div class="rowc"><div><b class="ct">Start when I plug in</b><p class="sub2">Keep the app open, plug in, it turns on by itself</p></div><div class="sw"><input type="checkbox" id="autoCharge"><span></span></div></div></div>
     <div class="card"><div class="rowc"><div><b class="ct">Night mode</b><p class="sub2">Soft red, slower, sleepy</p></div><div class="sw"><input type="checkbox" id="night"><span></span></div></div>
       <div class="times"><label>From<input type="time" id="nFrom"></label><label>To<input type="time" id="nTo"></label></div>
-      <div class="rowc" style="margin-top:12px"><div><b class="ct">Sleep guardian at night</b><p class="sub2">A ghost watches you sleep; lift the phone and it wakes</p></div><div class="sw"><input type="checkbox" id="guard"><span></span></div></div>
     </div>
   </section>
 
   <section class="tab" data-p="m" hidden>
-    <div class="card"><b class="ct">Charging animation</b><p class="sub2">Pick a style, or use your own GIF, video or image.</p>
-      <p class="lbl">Style</p><div class="chips" id="cStyle"><button data-v="lotus">Storm lotus</button><button data-v="dragon">Thunder dragon</button><button data-v="cloud">Storm cloud</button><button data-v="line">Power line</button><button data-v="custom">My GIF / video / image</button><button data-v="none">Off</button></div>
+    <div class="card"><b class="ct">Charging animation</b><p class="sub2">Each creature reacts to the charger in its own way. You can also show your own GIF, video or image.</p>
+      <p class="lbl">Style</p><div class="chips" id="cStyle"><button data-v="none">Just the creature</button><button data-v="custom">My GIF / video / image</button></div>
       <div id="cmOpts">
         <label class="go" style="display:block;text-align:center;margin-top:10px;padding:12px;font-size:15px"><span id="cmPick">Choose GIF, video or image</span><input type="file" id="cmFile" accept="image/*,video/*" hidden></label>
         <p class="lbl">When to show</p><div class="chips" id="cmWhen"><button data-v="plug">When I plug in</button><button data-v="always">Whole time charging</button><button data-v="every">Every few minutes</button><button data-v="full">When full</button></div>
@@ -226,24 +225,24 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   <div class="dock"><button class="go" id="start">Start Always-On</button></div>
 </div>
 
-<script src="/aod/px.js?46"></script>
-<script src="/aod/light.js?46"></script>
+<script src="../aod/px.js?48"></script>
+<script src="../aod/light.js?48"></script>
+<script src="../aod/bugs.js?48"></script>
+<script src="../aod/crew.js?48"></script>
 <script>
 "use strict";
 // ---------- settings ----------
-const DEF={webType:"corner",webSize:100,spSize:100,boxMin:10,campMin:10,smkMin:10,pxMin:25,nl:"ring",nlCol:"auto",nlSize:100,nlBright:90,nlWhen:"always",notchY:18,camFit:"auto",holeR:11,ramMin:10,winMin:10,look:{},notchX:50,awayMin:20,deepMin:120,ntfyOn:false,cStyle:"lotus",cmWhen:"plug",cmDur:8,cmEvery:5,cmPos:"c",cmSize:45,cmOp:90,cmHide:false,webSp:{pulse:true,hex:false,mechspider:false,glitch:false},size:100,pos:"br",scene:"ghost",autoCharge:true,intro:true,bright:80,charge:true,night:true,nFrom:"23:00",nTo:"06:30",guard:true,radius:110};
+const DEF={webType:"corner",webSize:100,spSize:100,boxMin:10,campMin:10,smkMin:10,pxMin:25,nl:"ring",nlCol:"auto",nlSize:100,nlBright:90,nlWhen:"always",notchY:18,camFit:"auto",holeR:11,ramMin:10,winMin:10,look:{},notchX:50,awayMin:20,deepMin:120,ntfyOn:false,cStyle:"none",cmWhen:"plug",cmDur:8,cmEvery:5,cmPos:"c",cmSize:45,cmOp:90,cmHide:false,webSp:{pulse:true,hex:false,mechspider:false,glitch:false},size:100,pos:"br",scene:"ghost",autoCharge:true,intro:true,bright:80,charge:true,night:true,nFrom:"23:00",nTo:"06:30",radius:110};
 let S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem("pdaod")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("pdaod",JSON.stringify(S))}catch(e){}};
 
 const SCENES=[
- ["ghost","👻","Ghost in the glass","Trapped behind your screen. Follows your finger, sometimes tries to escape."],
- ["jelly","🪼","Glow jellyfish","Floats and pulses in the dark. Drifts to your touch."],
- ["ink","🖋️","Living ink","Morphs: spider, moth, firefly. Tap to splash."],
+ ["ghost","👻","Ghost","Trapped behind your screen. Follows your finger, sometimes tries to escape."],
+ ["jelly","🪼","Jellyfish","A neon jellyfish and her little one. She swims with every squeeze. Tap to send her off."],
  ["heart","❤️‍🔥","Dragon heart","Cracked heart beating fire waves out to its radius."],
- ["mecha","⚙️","Mecha core","Robot heart with spinning rings and sparks."],
- ["yumi","🐰","Yumi","A tiny bunny spirit with 15 moods. Charging pool, moonlit nights, and she reacts to you."],
- ["nyx","🦊","Nyx","A tiny void fox. Wakes up, pounces, curls up to charge, sleeps under the stars."],
+ ["mecha","⚙️","Mecha core","Seven moves: scans, unfolds, overdrives, sends shock waves, comes apart and rebuilds. Tap it."],
+ ["yumi","🐰","Yumi","A tiny bunny spirit with 26 moves: dances, chases butterflies, jumps, runs, sleeps on the moon."],
  ["box","🥊","Boxer","Punches a heavy bag until it tears and pours out its sand. One bag every few minutes (you choose); the torn ones pile up on the floor until you turn the screen on."],
  ["camp","🔥","Campfire","Ink-brush night: a calm guy by the fire sips his beer, warms his hands, pokes the fire and dozes off at night."],
  ["kick","🦵","Kickboxer","Fast kicks and punch combos against a spring robot that bounces back dizzy. Tap for a kick."],
@@ -252,42 +251,37 @@ const SCENES=[
  ["roof","🎸","Rooftop","A guitarist and his sleeping cat. Behind them the city goes dark, one window at a time."],
  ["smith","⚒️","Swordsmith","The sword takes shape with your battery: raw iron when it is low, a finished blade at 100%."],
  ...PXS.map(p=>[p[0],p[2],p[3],p[4]]),
- ["rift","🦇","Rift","Long-winged glitch bat. Every wing joint flaps, ears twitch, tail swishes, glitch-teleports, hangs from the notch at night."],
- ["bat","🦇","Vesper","A night bat. Hovers, swoops, flies around, and sleeps hanging from a branch."],
+ ["rift","🦇","Rift bat","Long-winged glitch bat. Every wing joint flaps, ears twitch, tail swishes, glitch-teleports, hangs from the notch at night."],
+ ["bat","🦇","Vesper bat","A night bat. Hovers, swoops, flies around, and sleeps hanging from a branch."],
  ["custom","🖼️","Your image","Upload your own picture or GIF and it lives on your AOD."],
+ ["lumen","✨","Lumen","A firefly with a pulsing lantern. Loops, spirals and blinks."],
+ ["volt","⚡","Volt","A long electric crawler. Rears up, waves and flicks its tail."],
+ ["beetle","🪲","Tank","A small armoured beetle on patrol."],
+ ["centi","🐛","Cyber Centipede","Armoured plates and too many legs."],
+ ["mech_wire","🕸️","Mech wire","A spider drawn in red neon wire."],
  ["web","🕸️","Spider web","A glowing web with 1 to 4 spiders living on it."],
  ["nox","🕷️","Nox","Long-legged rune spider. Drops from the notch, weaves a real web, hangs and swings."],
  ["pulse","🕷️","Pulse","The street spider. Walks its little patrol."],
  ["hex","🔥","Hex","The void spider, galaxy and flames inside."],
  ["mechspider","🤖","Mech spider","Armored spider with a living reactor core."],
  ["glitch","👾","Glitch Phantom","Rock-still body, glitching legs."],
- ["w_pulse","🎧","Pulse","Headphones on, listening. Tap for a hop."],
- ["w_hexidle","🌀","Hex","The galaxy spider, breathing."],
- ["w_hextaunt","😈","Hex rises","Hex shows off."],
- ["w_hexangry","💢","Hex angry","Flames up."],
- ["w_hexwake","✨","Hex awakens","Hex forms out of nothing."],
- ["w_hexreturn","🔥","Hex returns","Hex comes back in flames."],
- ["w_fight","⚔️","Fight","Pulse against Hex."],
- ["w_pulsehappy","💚","Pulse happy","A happy little dance."],
- ["w_pulsetired","😮","Pulse tired","Worn out after a long day."],
- ["w_pulseback","👋","Pulse is back","Pops back in to say hello."],
- ["w_pulsecrawl","🕷️","Pulse crawl","Seen from above, legs walking."],
- ["w_hexcrawl","🕷️","Hex crawl","Seen from above, legs walking."],
- ["w_spider","🧵","Spider","Hangs on a thread."],
+ ["m_pulse","💚","Pulse moods","Listens to music, gets happy, gets tired when the battery is low, and fights Hex now and then."],
+ ["m_hex","🌀","Hex moods","Wakes, rises, gets angry if you poke him, crawls about, and fights Pulse now and then."],
+ ["w_spider","🧵","Thread spider","Hangs on a thread."],
  ["w_signal","📡","Signal spirit","A small spirit that listens."],
  ["w_sweeper","🧹","Sweeper","Keeps your screen tidy."],
- ["w_battery_eye","👁️","Battery eye","A golden eye that looks left."],
+ ["w_battery_eye","👁️","Eye left","A golden eye that looks left."],
  ["w_motion_rack","🏙️","RAM rack","Dotted towers."],
  ["w_motion_relay","🛰️","Relay","Dotted signal station."],
  ["w_motion_archive","🗄️","Archive","A dotted stack."],
- ["w_motion_eye","👁️","Eye","A golden eye that looks right."],
+ ["w_motion_eye","👁️","Eye right","A golden eye that looks right."],
  ["w_motion_buds","🎵","Buds","Dotted earbuds."],
- ["paws","🐾","Paw trail","Chalky glowing paw prints wander across the dark."],
- ["guard","🛏️","Sleep guardian","Watches over you while you sleep."],
+ ["paws","🐾","Paw trail","An invisible cat hunting a moth of light. You see its steps, its pounce and its eyes."],
 ];
 const $=id=>document.getElementById(id);
 let pvMode="normal",grp=null;
-const GRP=[["Pixel",k=>k.startsWith("px_")],["People",k=>/^(kick|box|smk|camp|ramen|roof|smith|guard)$/.test(k)],["Creatures",k=>/^(ghost|jelly|ink|heart|mecha|yumi|nyx|rift|bat|paws)$/.test(k)],["Spiders",k=>/^(web|nox|pulse|hex|mechspider|glitch)$/.test(k)],["PulseDeck",k=>k.startsWith("w_")],["Yours",k=>k==="custom"]];
+// Same groups as the Windows, Chrome and widget versions.
+const GRP=[["Bugs",k=>/^(lumen|volt|beetle)$/.test(k)],["Spiders",k=>/^(pulse|hex|m_pulse|m_hex|mechspider|glitch|nox|centi|mech_wire|web)$/.test(k)],["Creatures",k=>/^(ghost|jelly|heart|mecha|yumi|rift|bat|paws)$/.test(k)],["People",k=>/^(kick|box|smk|camp|ramen|roof|smith)$/.test(k)],["Pixel",k=>k.startsWith("px_")],["More",k=>k.startsWith("w_")],["Yours",k=>k==="custom"]];
 function buildMenu(){
   const box=$("scenes");box.innerHTML="";
   grp=grp??GRP.findIndex(g=>g[1](S.scene));if(grp<0)grp=0;
@@ -312,7 +306,7 @@ function buildMenu(){
   $("cmOpts").style.display=S.cStyle==="custom"?"block":"none";$("cmEveryBox").style.display=S.cmWhen==="every"?"block":"none";$("cmDur").parentElement&&($("cmDur").style.display=$("cmDurOut").parentElement.style.display=(S.cmWhen==="always"||S.cmWhen==="full")?"none":"");
   lightMenu();
   for(const k of ["cmHide"]){$(k).checked=!!S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
-  for(const k of ["autoCharge","intro","charge","night","guard"]){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
+  for(const k of ["autoCharge","intro","charge","night"]){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
   for(const k of ["bright","radius","nFrom","nTo","size","webSize","spSize","nlSize","nlBright","awayMin","deepMin","cmDur","cmEvery","cmSize","cmOp"]){if(S[k]==null)S[k]=DEF[k];$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.type==="range"?+e.target.value:e.target.value;save();outs();if(k.startsWith("cm"))cmPrevUntil=performance.now()+2500;if(k==="size"||k==="webSize"||k==="spSize")drawn=null}}
   outs();
 }
@@ -406,13 +400,13 @@ function noise1(t,s=0){return Math.sin(t*1.3+s)*.5+Math.sin(t*2.7+s*1.7)*.3+Math
 
 // ---------- art ----------
 const IMG={};let META={};
-const ARTOF={ghost:/^ghost/,jelly:/^jelly/,ink:/^$/,heart:/^heart/,mecha:/^mecha/,yumi:/^yumi/,nyx:/^nyx/,box:/^box/,camp:/^ink/,rift:/^rift/,bat:/^bat/,nox:/^(nox|rig|fly)/,pulse:/^(rig|fly)/,hex:/^(rig|fly)/,mechspider:/^(rig|fly)/,glitch:/^(rig|fly)/,web:/^(rig|nox|fly)/,guard:/^guard/,kick:/^(kb|rob)/,smk:/^cig/,ramen:/^(ramen|bowl)/,roof:/^guitar/,smith:/^(smith|sword)/};
+const ARTOF={lumen:/^ff_/,volt:/^cs_/,beetle:/^walk_beetle$/,centi:/^walk_centi$/,mech_wire:/^walk_mech_wire$/,ghost:/^ghost/,jelly:/^sky_jelly$/,m_pulse:/^$/,m_hex:/^$/,heart:/^heart/,mecha:/^mecha/,yumi:/^yumi/,box:/^box/,camp:/^ink/,rift:/^rift/,bat:/^bat/,nox:/^(nox|rig|fly)/,pulse:/^(rig|fly)/,hex:/^(rig|fly)/,mechspider:/^(rig|fly)/,glitch:/^(rig|fly)/,web:/^(rig|nox|fly)/,kick:/^(kb|rob)/,smk:/^cig/,ramen:/^(ramen|bowl)/,roof:/^guitar/,smith:/^(smith|sword)/};
 let artRe=/^$/;
-function need(k){let i=IMG[k];if(!i){i=IMG[k]=new Image();i.decoding="async";i.src="/aod/art/"+k+".webp";i.decode&&i.decode().catch(()=>{})}return i}
-function artFor(k){const a=ARTOF[k]||(k.startsWith("w_")?new RegExp("^"+k+"$"):/^$/),g=S.night&&S.guard?/^guard/:/^$/;artRe=a;
-  for(const n in IMG)if(!a.test(n)&&!g.test(n)&&n!=="chg_"+S.cStyle){IMG[n].src="";delete IMG[n]}
+function need(k){let i=IMG[k];if(!i){i=IMG[k]=new Image();i.decoding="async";i.src="../aod/art/"+k+".webp";i.decode&&i.decode().catch(()=>{})}return i}
+function artFor(k){const a=ARTOF[k]||(k.startsWith("w_")?new RegExp("^"+k+"$"):/^$/),g=k==="m_pulse"?/^w_(pulse|pulsehappy|pulsetired|pulseback|fight)$/:k==="m_hex"?/^w_(hexidle|hextaunt|hexangry|hexwake|hexreturn|hexcrawl|fight)$/:/^$/;artRe=a;
+  for(const n in IMG)if(!a.test(n)&&!g.test(n)){IMG[n].src="";delete IMG[n]}
   for(const n in META)if(a.test(n)||g.test(n))need(n);if(k.startsWith("w_"))need(k)}
-fetch("/aod/art/meta.json").then(r=>r.json()).then(m=>{META=m;artFor(S.scene)}).catch(()=>{});
+fetch("../aod/art/meta.json").then(r=>r.json()).then(m=>{META=m;artFor(S.scene)}).catch(()=>{});
 const ok=k=>{const i=IMG[k]||(META[k]?need(k):null);return i&&i.complete&&i.naturalWidth};
 function spr(k,x,y,h,rot=0,a=1,sx=1,sy=1,ax=.5,ay=.5){const im=IMG[k];if(!ok(k))return false;const w=h*im.naturalWidth/im.naturalHeight;
   ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.rotate(rot);ctx.scale(sx,sy);ctx.drawImage(im,-w*ax,-h*ay,w,h);ctx.restore();return true}
@@ -487,55 +481,6 @@ scene.ghost=(()=>{let x,y,vx=0,vy=0,prints=[],esc=null,nextEsc=14,blink=0,off;
   }
   return{init,draw,center}})();
 
-// JELLYFISH (art)
-scene.jelly=(()=>{let x,y,vx=0,vy=0,ph=0,blink=0;
-  function init(){const a=anc(SZ()*.12);x=a[0];y=a[1]}
-  function center(){return[x,y]}
-  function draw(dt,t){const s=SZ()*.11;const [ax,ay]=anc(s*1.3);
-    ph+=dt/2.6;const pf=ph%1,pulse=pf<.25?Math.sin(pf/.25*Math.PI):0;
-    let tx=ax+noise1(t*.15)*s*roam()*2.5,ty=ay+noise1(t*.12,5)*s*roam()*2;if(st.touch){tx=st.touch.x;ty=st.touch.y}
-    tx=clamp(tx,s*1.2,W-s*1.2);ty=clamp(ty,s*1.4,H-s*2.2);vx+=(tx-x)*dt*.5;vy+=((ty-y)*.5-pulse*s*.6)*dt;vx*=.96;vy*=.96;x=clamp(x+vx*dt,s*.9,W-s*.9);y=clamp(y+vy*dt,s*1.1,H-s*2);
-    const bh=s*1.15;
-    // tentacles: art hanging under the bell, swaying
-    const tk=["t0","t1","t2","t3","t4","t5"],offs=[-.42,-.25,-.08,.08,.25,.42];
-    for(let i=0;i<6;i++){const sway=Math.sin(t*1.6+i*1.1)*.18+vx*.002;
-      if(!spr("jelly_"+tk[i],x+offs[i]*s*1.4,y+bh*.18,s*(1.5+(i%2)*.25),sway,.9,1,1+pulse*.12,.5,.03))break}
-    const sx=1-pulse*.12,sy=1+pulse*.1;
-    if(!spr("jelly_bell",x,y-bh*.1,bh,0,1,sx,sy,.5,.6)){ctx.fillStyle="#a070ff55";ctx.beginPath();ctx.arc(x,y,s*.6,Math.PI,0);ctx.fill()}
-    dot(x,y-bh*.3,s*1.4,"#8a5cff",.18);
-    blink-=dt;let open=1;if(blink<0){if(blink<-.15)blink=rnd(3,7);open=0}
-    const ey=y-bh*.32,ex=s*.22,eh=s*.2;
-    if(st.full||st.sleepy||open===0){spr("jelly_eyeClosed",x-ex,ey,eh*.3);spr("jelly_eyeClosed",x+ex,ey,eh*.3)}
-    else if(st.charging){spr("jelly_eyeHappy",x-ex,ey,eh*.5);spr("jelly_eyeHappy",x+ex,ey,eh*.5)}
-    else{spr("jelly_eyeL",x-ex,ey,eh);spr("jelly_eyeR",x+ex,ey,eh)}
-  }return{init,draw,center}})();
-
-// LIVING INK (morphing particles)
-scene.ink=(()=>{const N=170;let P=[],shapes=[],cur=0,tNext=7,splash=0,word=null;
-  function shape(fn){const pts=[];for(let i=0;i<N;i++)pts.push(fn(i/N,i));return pts}
-  function init(){const s=SZ()*.15,[cx,cy]=anc(s*1.9);
-    const spider=shape((u,i)=>{if(i<50){const a=u*N/50*Math.PI*2;return[cx+Math.cos(a)*s*.32,cy+Math.sin(a)*s*.4]}
-      if(i<70){const a=(i-50)/20*Math.PI*2;return[cx+Math.cos(a)*s*.18,cy-s*.55+Math.sin(a)*s*.18]}
-      const l=(i-70)%8,k=((i-70)/8|0)/12,side=l<4?-1:1,j=l%4,ang=(-.9+j*.55);return[cx+side*(s*.3+Math.cos(ang)*k*s*1.1),cy+Math.sin(ang)*k*s*1.0-Math.sin(k*3)*s*.25+s*.05]});
-    const moth=shape((u,i)=>{const a=u*Math.PI*2*3;const r=Math.abs(Math.sin(a))*s*(.9+.2*Math.cos(a*2));if(i<26)return[cx,cy-s*.4+(i/26)*s*.9];return[cx+Math.sin(a)*r*1.1,cy+Math.cos(a)*r*.6]});
-    const fire=shape((u,i)=>{if(i<70){const a=u*N/70*Math.PI*2;return[cx+Math.cos(a)*s*.25,cy+s*.35+Math.sin(a)*s*.35]}
-      if(i<100){const a=(i-70)/30*Math.PI*2;return[cx+Math.cos(a)*s*.17,cy-s*.15+Math.sin(a)*s*.2]}
-      const a=(i-100)/(N-100)*Math.PI*2;return[cx+Math.sin(a)*s*.75,cy-s*.2+Math.cos(a)*s*.22-Math.abs(Math.sin(a))*s*.15]});
-    shapes=[spider,moth,fire];P=shapes[0].map(p=>({x:rnd(0,W),y:rnd(0,H),vx:0,vy:0}));cur=0;tNext=st.t+7}
-  function center(){return anc(SZ()*.15*1.9)}
-  function draw(dt,t){if(t>tNext){cur=(cur+1)%shapes.length;tNext=t+8}
-    if(st.tap){splash=1;word={x:st.tap.x,y:st.tap.y,a:1};for(const p of P){const a=Math.atan2(p.y-st.tap.y,p.x-st.tap.x);p.vx+=Math.cos(a)*rnd(200,500);p.vy+=Math.sin(a)*rnd(200,500)}}
-    const tg=shapes[cur];ctx.globalCompositeOperation="lighter";
-    for(let i=0;i<N;i++){const p=P[i],q=tg[i];const wob=Math.sin(t*2+i)*3;
-      p.vx+=((q[0]+wob)-p.x)*dt*3;p.vy+=((q[1]+Math.cos(t*1.7+i)*3)-p.y)*dt*3;p.vx*=.9;p.vy*=.9;p.x+=p.vx*dt;p.y+=p.vy*dt;
-      dot(p.x,p.y,7*(S.size||100)/100,i%3?"#5be1ff":"#8a5cff",.5)}
-    ctx.globalCompositeOperation="source-over";
-    if(word){word.a-=dt*1.2;ctx.save();ctx.globalAlpha=Math.max(0,word.a);ctx.font="italic 900 34px system-ui";ctx.fillStyle="#fff";ctx.strokeStyle="#8a5cff";ctx.lineWidth=5;ctx.textAlign="center";
-      ctx.translate(word.x,word.y-30-(1-word.a)*20);ctx.rotate(-.12);ctx.strokeText("ピチャ!",0,0);ctx.fillText("ピチャ!",0,0);ctx.restore();if(word.a<=0)word=null}
-    const c=center();const open=(st.full||st.sleepy)?.08:(Math.sin(t*.7)>.97?.1:1);
-    if(cur===0)eyes(c[0],c[1]-SZ()*.15*.55,SZ()*.014,"#5be1ff",open);
-  }return{init,draw,center}})();
-
 // DRAGON HEART (art)
 scene.heart=(()=>{let waves=[],embers=[],lastBeat=-1;
   function init(){embers=[...Array(14)].map((_,i)=>({a:rnd(0,7),sp:rnd(.2,.5)*(i%2?-1:1),o:rnd(-.08,.08),k:"heart_e"+(i%6),r:rnd(-1,1)}))}
@@ -553,51 +498,6 @@ scene.heart=(()=>{let waves=[],embers=[],lastBeat=-1;
     spr("heart_beat",cx,cy,hs,0,.3+beat*.7);
     ctx.globalCompositeOperation="lighter";spr("heart_cracks",cx,cy+hs*.06,hs*.82,0,beat*.6);ctx.globalCompositeOperation="source-over";
   }return{init,draw,center}})();
-
-// MECHA CORE (art)
-scene.mecha=(()=>{let sparks=[],open=0,blink=0;
-  function init(){sparks=[]}
-  function center(){return anc(SZ()*.2)}
-  function draw(dt,t){const s=SZ()*.2;const [cx,cy]=anc(s*1.15);
-    open=lerp(open,st.charging?1:0,dt*2);
-    const spin=st.charging?1.8:1;
-    spr("mecha_r0",cx,cy,s*1.55,t*.25*spin);
-    spr("mecha_r1",cx,cy,s*1.2,-t*.5*spin);
-    spr("mecha_r2",cx,cy,s*.95,t*.9*spin);
-    const beat=.5+.5*Math.sin(t*(st.charging?5:2.4));
-    dot(cx,cy,s*(.7+beat*.2+open*.3),"#2be3c4",.25+open*.25);
-    spr("mecha_core",cx,cy,s*.72*(1+beat*.04));
-    const d=s*(.5+open*.28);const P=[["p0",-1,-1],["p1",1,-1],["p2",-1,1],["p3",1,1]];
-    for(const [k,ix,iy] of P)spr("mecha_"+k,cx+ix*d,cy+iy*d,s*.62);
-    blink-=dt;let mode="eye";if(blink<0){if(blink<-.15)blink=rnd(3,7);mode="c"}
-    if(st.full||st.sleepy)mode="c";else if(st.charging&&mode!=="c")mode="n";
-    const k=mode==="eye"?["eyeL","eyeR",s*.11]:mode==="n"?["nL","nR",s*.06]:["cL","cR",s*.05];
-    spr("mecha_"+k[0],cx-s*.13,cy-s*.02,k[2]);spr("mecha_"+k[1],cx+s*.13,cy-s*.02,k[2]);
-    if(Math.random()<dt*(st.charging?6:1.2)){const a=rnd(0,7);for(let i=0;i<5;i++)sparks.push({x:cx+Math.cos(a)*s*.7,y:cy+Math.sin(a)*s*.7,vx:Math.cos(a)*rnd(20,90)+rnd(-30,30),vy:Math.sin(a)*rnd(20,90)+rnd(-30,30),a:1})}
-    for(const p of sparks){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=50*dt;p.a-=dt*1.6;dot(p.x,p.y,3.5,"#bffcf2",Math.max(0,p.a))}
-    sparks=sparks.filter(p=>p.a>0);
-  }return{init,draw,center}})();
-
-// SLEEP GUARDIAN (art bed + ghost watching, eyes facing you)
-scene.guard=(()=>{let zs=[],gx=0,gy=0,awake=0,blink=0;
-  function init(){zs=[]}
-  function center(){return[gx,gy]}
-  function draw(dt,t){const s=SZ()*.16;const bw=s*3.2,bh=bw*.4;const [ax,ay]=anc(bw*.62);
-    const bx=clamp(ax-bw*.1,bw*.45+10,W-bw*.62-10),by=ay;
-    if(!spr("guard_bed",bx-s*.3,by,bh)){ctx.fillStyle="#0e1420";ctx.fillRect(bx-bw/2,by-bh/3,bw*.8,bh*.6)}
-    if(Math.random()<dt*.5)zs.push({x:bx-bw*.25,y:by-bh*.45,a:1,k:"guard_z"+(Math.random()*3|0)});
-    for(const z of zs){z.y-=dt*s*.12;z.x+=Math.sin(z.y*.05)*.3;z.a-=dt*.22;if(!spr(z.k,z.x,z.y,s*.18,-.1,Math.max(0,z.a)*.8)){}}zs=zs.filter(z=>z.a>0);
-    // ghost guardian sitting at the foot of the bed
-    awake=Math.max(awake-dt*.35,st.picked>0?1:0);
-    gx=bx+bw*.46;gy=by-bh*.12+Math.sin(t*1.1)*s*.06;const gs=s*.5;
-    dot(gx,gy,gs*2.6,"#7ee8ff",.1+awake*.15);
-    const g=ctx.createRadialGradient(gx,gy-gs*.3,1,gx,gy,gs*1.3);g.addColorStop(0,"#dffcffcc");g.addColorStop(.6,"#5fd8ff55");g.addColorStop(1,"#5fd8ff00");
-    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(gx-gs*.7,gy);ctx.arc(gx,gy-gs*.1,gs*.7,Math.PI,0);
-    for(let i=0;i<=6;i++)ctx.lineTo(gx+gs*.7-i*gs*.233,gy+gs*.65+(i%2?gs*.12:0)+Math.sin(t*4+i)*2);ctx.closePath();ctx.fill();
-    blink-=dt;let open=.22+.1*Math.sin(t*.6);if(awake>0)open=Math.max(open,awake);if(blink<0){if(blink<-.15)blink=rnd(3,6);open=Math.min(open,.06)}
-    eyes(gx,gy-gs*.12,gs*.13,"#7ee8ff",open,awake>.3?[0,.2]:[-1,.25]);
-  }return{init,draw,center}})();
-
 
 // SPIDERS (desktop PulseDeck rigs, 8 legs with 2-bone IK)
 const RIGS={
@@ -742,66 +642,22 @@ function spiderScene(key){
 
 
 // YUMI — 15 hand-drawn reactions (yumi66 + yumi99, 11 frames each, 240px cells).
-// Every reaction: quick build-up -> LONG hold on its main moment -> quick settle.
+// Every move plays in plain order at an even speed, and she changes move every few seconds.
 // Charging and night are full scenes of their own, not tints.
 scene.yumi=(()=>{
   const SRC={idle:["yumi66",0],happy:["yumi66",1],sleep:["yumi66",2],surprise:["yumi66",3],touch:["yumi66",4],wake:["yumi66",5],
     charging:["yumimore",10],climbdown:["yumimore",4],moon:["yumimore",11],walk:["yumimore",0],run:["yumimore",1],jump:["yumimore",2],fall:["yumimore",3],climb:["yumimore",4],sitlook:["yumimore",5],tailwag:["yumimore",6],earwiggle:["yumimore",7],earflick:["yumimore",8],earperk:["yumimore",9],love:["yumi99",1],angry:["yumi99",2],cry:["yumi99",3],dance:["yumi99",4],butterfly:["yumi99",5],shy:["yumi99",6],stretch:["yumi99",7],curious:["yumi99",8]};
-  const T={  // ms per frame (11 frames); the big numbers are the main moments
-    idle:     [1600,180,520,560,120,320,260,900,1000,300,1400],
-    happy:    [300,140,140,170,220,750,950,320,230,230,450],
-    surprise: [260,150,200,200,260,850,950,320,240,240,320],
-    touch:    [200,240,200,200,260,800,1000,850,320,250,320],
-    wake:     [450,450,260,260,260,800,1000,420,260,300,450],
-    sleep:    [300,300,450,520,480,480,1800,2000,2000,2400],
-    charging: [300,300,300,320,340,400,800,1100,800,400,320,300],      // battery hug: ★ 6-8 crystal shines brightest
-    moon:     [700,700,700,800,800,1300,1600,1300,800,700,700,700],    // asleep on the moon: ★ 5-7 snuggles the star
-    walk:     [90,90,90,90,90,90,90,90,90,90,90,90],
-    run:      [65,65,65,65,65,65,65,65,65,65,65],
-    jump:     [220,120,110,110,140,300,340,120,120,170,260],         // ★ 5-6 top of the jump
-    fall:     [160,160,110,110,130,450,550,420,300,250,320],         // ★ 5-7 squish landing
-    climb:    [260,260,260,300,300,320,320,380,420,520,1800],
-    sitlook:  [800,300,500,800,600,400,400,400,400,500,700],          // ★ 3 looks up
-    tailwag:  [400,180,160,160,650,300,650,300,200,200,400],          // ★ 4,6 happy wags
-    earwiggle:[300,160,160,200,750,220,200,200,200,200,300],          // ★ 4 both ears up
-    earflick: [300,200,180,220,650,200,220,220,200,200,300],
-    earperk:  [300,200,200,220,850,250,220,220,200,200,300],
-    climbdown:[110,110,110,110,110,110,110,110,110,110,110],
-    love:     [220,200,240,220,260,800,1100,800,320,260,320],
-    angry:    [260,200,220,260,320,800,1000,700,360,320,300],
-    cry:      [300,420,420,380,420,900,1200,900,500,420,350],
-    dance:    [200,160,160,160,180,380,420,180,160,160,240],
-    butterfly:[300,220,220,240,260,600,700,600,320,280,320],
-    shy:      [260,240,260,280,360,800,1100,700,360,300,320],
-    stretch:  [400,450,520,600,700,700,1000,900,360,320,360],
-    curious:  [260,220,240,300,500,800,1000,500,300,260,320]
-  };
-  const PEAK={climbdown:[],moon:[5,6,7],jump:[5,6],fall:[5,6],tailwag:[4,6],earwiggle:[4],earflick:[4],earperk:[4],sitlook:[3],walk:[],run:[],climb:[10],happy:[5,6],surprise:[5,6],touch:[5,6,7],wake:[5,6],charging:[6,7],love:[5,6],angry:[5,6],cry:[5,6],dance:[5,6],butterfly:[5,6],shy:[5,6],stretch:[6],curious:[5,6],idle:[7,8],sleep:[]};
+  // every move plays its drawings once, 1 2 3 4 ..., at an even speed: [drawings, ms each]
+  const N={walk:[12,85],run:[11,60],jump:[11,95],fall:[11,95],climb:[11,150],climbdown:[11,100],charging:[12,120],moon:[12,330],sleep:[11,280],idle:[11,125],stretch:[11,140],cry:[11,125],sitlook:[11,125]},T={};
+  for(const k in SRC){const[n,ms]=N[k]||[11,105];T[k]=Array(n).fill(ms)}
+  T.idle[0]=900;
   const LOOPS=["idle","charging","sleep","moon"];
-  // NORMAL-speed reactions: play through once, but bounce on the main frames
-  // e.g. peaks 6,7 -> 1 2 3 4 5 6 7 6 7 6 7 8 9 ...  (frame numbers 1-based)
-  const PP={ // [peak frames (0-based), ms per frame, bounces]
-    happy:[[5,6],105,3],surprise:[[5,6],105,3],touch:[[5,6,7],105,2],wake:[[5,6],120,3],love:[[5,6],105,3],
-    angry:[[5,6],95,4],cry:[[5,6],140,4],dance:[[5,6],105,4],butterfly:[[5,6,7],115,2],shy:[[5,6],130,3],
-    stretch:[[6,7],140,2],curious:[[5,6],130,3],charging:[[6,7,8],120,2],fall:[[5,6,7],105,2],
-    tailwag:[[4,5,6],100,3],earwiggle:[[3,4],105,3],earflick:[[3,4],105,3],earperk:[[3,4],110,3],sitlook:[[2,3],150,2],
-    idle:[[7,8],150,3],moon:[[5,6,7],480,2]
-  };
-  const SEQ={};
-  for(const k in PP){const [p,ms,n]=PP[k],len=T[k].length,seq=[];
-    for(let i=0;i<=p[0];i++)seq.push(i);
-    for(let r=0;r<n;r++){if(p.length===2)seq.push(p[1],p[0]);else seq.push(p[1],p[2],p[1],p[0])}
-    for(let i=p[1];i<len;i++)seq.push(i);
-    SEQ[k]=seq;T[k]=seq.map((c,i)=>ms);
-    if(k==="idle"){T[k][0]=1400;T[k][T[k].length-1]=900}      // calm rests at the start/end of idle
-    if(k==="moon"){T[k][0]=900}}
-  const colOf=(s_,i)=>SEQ[s_]?SEQ[s_][i]:i;
-  let afterFall="happy",ox=0,dir=1,tox=0,nextMicro=0,climbBack=false,moonC=null,state="happy",f=0,acc=0,prev=null,fade=1,pop=0,x,y,nextFun=0,taps=[],lastTap=0,cryAt=0,wasNight=false,stars=[];
+  let bag=[],afterFall="happy",ox=0,dir=1,tox=0,nextMicro=0,climbBack=false,moonC=null,state="happy",f=0,acc=0,prev=null,fade=1,pop=0,x,y,nextFun=0,taps=[],lastTap=0,cryAt=0,wasNight=false,stars=[];
   function go(s_){if(s_===state)return;prev={s:state,f};fade=0;state=s_;f=0;acc=0}
   function base(){return st.sleepy?"moon":st.full?"sleep":st.charging?"charging":"idle"}
   function init(){
     let first=false;try{const d=new Date().toDateString();first=localStorage.getItem("yumiDay")!==d;localStorage.setItem("yumiDay",d)}catch(e){}
-    state="fall";afterFall=first?"shy":"happy";f=0;acc=0;prev=null;ox=0;tox=0;dir=1;nextFun=st.t+rnd(30,50);nextMicro=st.t+rnd(6,10);
+    state="fall";afterFall=first?"shy":"happy";f=0;acc=0;prev=null;ox=0;tox=0;dir=1;nextFun=st.t+rnd(4,7);nextMicro=st.t+rnd(8,11);
     stars=[...Array(6)].map(()=>({u:Math.random(),v:Math.random()*.55,p:rnd(3,7),o:rnd(0,7),k:rnd(.6,1.2)}))}
   function center(){return[x,y-SZ()*.14]}
   function cell(sn,col,alpha,s){const [im,row]=SRC[sn];if(!ok(im))return;ctx.globalAlpha=alpha;ctx.save();ctx.translate(x,0);ctx.scale(dir,1);ctx.drawImage(IMG[im],col*240,row*240,240,240,-s/2,y-s*226/240,s,s);ctx.restore();ctx.globalAlpha=1}
@@ -838,10 +694,10 @@ scene.yumi=(()=>{
     if(!st.charging&&(st.level||1)<.15&&t>cryAt&&LOOPS.includes(state)&&state!=="sleep"){go("cry");cryAt=t+120}
     // small "alive" moves often, bigger tricks now and then (only while awake and idle)
     if(state==="idle"&&!night&&!st.charging){
-      if(t>nextMicro){go(["earwiggle","earflick","earperk","tailwag","sitlook"][Math.random()*5|0]);nextMicro=t+rnd(8,16)}
-      else if(t>nextFun){const k=["curious","butterfly","dance","shy","happy","jump","walk","walk","run","climb"][Math.random()*10|0];
+      if(t>nextMicro){go(["earwiggle","earflick","earperk","tailwag","sitlook"][Math.random()*5|0]);nextMicro=t+rnd(5,9)}
+      else if(t>nextFun){if(!bag.length)bag=["curious","butterfly","dance","shy","happy","jump","walk","run","climb","love","surprise","stretch"].sort(()=>Math.random()-.5);const k=bag.pop();
         if(k==="walk"||k==="run"){const range=S.pos==="w"?W*.35:s*(S.pos==="c"?1.1:.7);tox=clamp(ox+rnd(-range,range),-ax+s*.4,W-ax-s*.4);if(Math.abs(tox-ox)<s*.25)tox=ox+(ox>0?-1:1)*s*.4}
-        go(k);nextFun=t+rnd(35,70)}}
+        go(k);nextFun=t+rnd(5,10);nextMicro=t+rnd(4,8)}}
     // walking / running towards tox
     if(state==="walk"||state==="run"){const sp=s*(state==="run"?1.5:.55)*dt,d=tox-ox;dir=d<0?-1:1;
       if(Math.abs(d)<=sp){ox=tox;state="idle";f=0;acc=0;prev=null}else ox+=Math.sign(d)*sp}
@@ -851,9 +707,8 @@ scene.yumi=(()=>{
     if(state==="climbdown"){acc+=dt*1000;if(acc>110){acc=0;f--;if(f<0){state=base();f=0;climbBack=false}}}
     else{acc+=dt*1000;
     while(acc>=T[state][f]){acc-=T[state][f];prev={s:state,f};fade=0;f++;
-      if(f<T[state].length&&PP[state]&&colOf(state,f)===PP[state][0][1]&&colOf(state,f-1)===PP[state][0][0]&&f===PP[state][0][0]+1)pop=1;
       if(f>=T[state].length){
-        if(state==="sleep")f=6;
+        if(state==="sleep")f=5;
         else if(state==="moon")f=0;
         else if(state==="walk"||state==="run")f=0;
         else if(state==="fall"){state=afterFall;f=0}
@@ -870,58 +725,10 @@ scene.yumi=(()=>{
     const br=LOOPS.includes(state)?Math.sin(t*Math.PI*2/(state==="sleep"?3.6:2.6)):0;
     const p=Math.sin(pop*Math.PI)*.035;
     ctx.save();ctx.translate(x,y);ctx.scale(1-.008*br+p,1+.018*br-p*.6);ctx.translate(-x,-y);
-    if(fade<1&&prev)cell(prev.s,colOf(prev.s,prev.f),1,s);
-    cell(state,colOf(state,f),fade<1?fade:1,s);
+    if(fade<1&&prev)cell(prev.s,prev.f,1,s);
+    cell(state,f,fade<1?fade:1,s);
     ctx.restore();
   }return{init,draw,center,_go:(k,to)=>{if(to!=null)tox=to;go(k)}}})();
-
-
-// NYX — void fox, 48 frames (nyx48: rows intro / build-up / peak / outro, 12 each, 200px cells)
-scene.nyx=(()=>{
-  const r=(a,b)=>{const o=[];for(let i=a*3;i<=b*3;i++)o.push(i);return o};   // smooth: 2 in-betweens per drawn frame
-  const SEQ={ // plain order, normal speed (no back-and-forth)
-    intro:  r(0,11),
-    idle:   [33],
-    touch:  [...r(12,23),33],
-    pounce: [...r(24,35),33],
-    love:   [...r(36,41),33],
-    angry:  [...r(2,5),33],
-    alert:  r(8,11),
-    charging:r(18,23),
-    sleep:  r(42,47)
-  };
-  const MS={intro:37,idle:240,touch:37,pounce:33,love:40,angry:37,alert:40,charging:57,sleep:140};
-  const LOOP=["idle","charging","sleep"];
-  let state="intro",i=0,acc=0,prev=null,fade=1,x,y,taps=[],lastTap=0,nextFun=0,stars=[];
-  function base(){return st.sleepy||st.full?"sleep":st.charging?"charging":"idle"}
-  function go(k){if(k===state)return;prev=SEQ[state][i];fade=0;state=k;i=0;acc=0}
-  function init(){state="intro";i=0;acc=0;prev=null;nextFun=st.t+rnd(20,40);stars=[...Array(5)].map(()=>({u:Math.random(),v:Math.random(),p:rnd(3,7),o:rnd(0,7)}))}
-  function center(){return[x,y-SZ()*.12]}
-  function cell(k,a,s){if(!ok("nyx144"))return;const rr=Math.floor(k/12),cc=k%12;ctx.globalAlpha=a;ctx.drawImage(IMG.nyx144,cc*200,rr*200,200,200,x-s/2,y-s*188/200,s,s);ctx.globalAlpha=1}
-  function draw(dt,t){const s=SZ()*.42;[x,y]=anc(s*.42);y+=s*.38;
-    const night=!!st.sleepy;
-    if(st.tap){taps=taps.filter(v=>t-v<3);taps.push(t);
-      if(state==="sleep")go("alert");else if(taps.length>=5){go("angry");taps=[]}else if(t-lastTap<.4)go("love");else go("touch");lastTap=t}
-    else if(st.picked>5.9&&!["alert","intro"].includes(state))go("alert");
-    if(state==="idle"&&!night&&t>nextFun){go(["pounce","touch","alert","love"][Math.random()*4|0]);nextFun=t+rnd(30,60)}
-    if((night||st.full)&&["idle","charging"].includes(state))go("sleep");
-    if(!night&&!st.full&&state==="sleep")go("alert");
-    acc+=dt*1000;
-    while(acc>=MS[state]){acc-=MS[state];prev=SEQ[state][i];fade=0;i++;
-      if(i>=SEQ[state].length){i=0;if(!LOOP.includes(state)||base()!==state){state=base()}}}
-    fade=1;   // in-betweens already make it smooth
-    // scene behind: night sky with a few stars, or a charging pool, or a faint aura
-    if(night){const g=ctx.createRadialGradient(x,y-s*.3,0,x,y-s*.3,s*1.3);g.addColorStop(0,"rgba(40,40,120,.22)");g.addColorStop(1,"rgba(40,40,120,0)");ctx.fillStyle=g;ctx.fillRect(x-s*1.4,y-s*1.7,s*2.8,s*2.4);
-      for(const a of stars){const tw=.5+.5*Math.sin(t*Math.PI*2/a.p+a.o);const sx=x-s*.9+a.u*s*1.8,sy=y-s*1.3+a.v*s*.9,rr2=s*.03*(.7+tw*.5);
-        ctx.save();ctx.globalAlpha=.25+tw*.55;ctx.fillStyle="#bfefff";ctx.beginPath();for(let k=0;k<8;k++){const an=k*Math.PI/4,q=k%2?rr2*.22:rr2;ctx.lineTo(sx+Math.cos(an)*q,sy+Math.sin(an)*q)}ctx.fill();ctx.restore()}}
-    else if(st.charging){const lvl=st.level||.5;ctx.save();ctx.translate(x,y-s*.02);ctx.scale(1,.28);
-      const pool=ctx.createRadialGradient(0,0,0,0,0,s*.5);pool.addColorStop(0,`rgba(90,255,240,${.2+lvl*.18})`);pool.addColorStop(1,"rgba(90,255,240,0)");ctx.fillStyle=pool;ctx.beginPath();ctx.arc(0,0,s*.5,0,7);ctx.fill(); ctx.restore()}
-    else dot(x,y-s*.35,s*.5,"#2be3e0",.09);
-    const br=LOOP.includes(state)?Math.sin(t*Math.PI*2/(state==="sleep"?3.6:2.6)):0;
-    ctx.save();ctx.translate(x,y);ctx.scale(1-.008*br,1+.016*br);ctx.translate(-x,-y);
-    if(fade<1&&prev!=null)cell(prev,1,s);
-    cell(SEQ[state][i],fade<1?fade:1,s);ctx.restore();
-  }return{init,draw,center,_go:go}})();
 
 
 // VESPER — bat, 11 animations x 12 drawings, each with 2 generated in-betweens (36 frames per animation)
@@ -1588,41 +1395,16 @@ scene.web=(()=>{let geo=null,sp=[];
       const sc=z/1700*3.2;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.ang-Math.PI/2);ctx.scale(sc,sc);drawRig(RIGS[o.k==="mechspider"?"mech":o.k],o.T,.15+mv*.85);ctx.restore()}
   }return{init,draw,center}})();
 
-// PAW TRAIL (chalky glowing prints)
-scene.paws=(()=>{let sp=null,prints=[],x,y,ang,stepT=0,side=1;
-  function makeSprite(){const n=160,c=document.createElement("canvas");c.width=c.height=n;const g=c.getContext("2d");
-    const blobs=[[0,18,30,25],[-30,-16,10,14],[-11,-34,10,15],[11,-34,10,15],[30,-16,10,14]];
-    // soft glow
-    g.filter="blur(10px)";g.fillStyle="#ffffff";for(const [bx,by,rx,ry] of blobs){g.beginPath();g.ellipse(n/2+bx,n/2+by,rx+6,ry+6,0,0,7);g.globalAlpha=.55;g.fill()}
-    g.filter="none";g.globalAlpha=1;
-    // chalky grain
-    for(const [bx,by,rx,ry] of blobs){const k=rx*ry*3.4;for(let i=0;i<k;i++){const a=Math.random()*7,r=Math.sqrt(Math.random());
-      const px=n/2+bx+Math.cos(a)*r*rx,py=n/2+by+Math.sin(a)*r*ry;if(r>.85&&Math.random()<.5)continue;
-      g.fillStyle=`rgba(255,255,255,${.55+Math.random()*.45})`;g.fillRect(px,py,1.6,1.6)}
-      for(let i=0;i<k*.015;i++){const a=Math.random()*7,r=Math.random()*.7;g.clearRect(n/2+bx+Math.cos(a)*r*rx,n/2+by+Math.sin(a)*r*ry,2,2)}}
-    return c}
-  function init(){if(!sp)sp=makeSprite();prints=[];const a=anc(SZ()*.36);x=a[0];y=a[1];ang=-Math.PI/2;stepT=0}
-  function center(){return[x,y]}
-  function draw(dt,t){const sz=SZ()*.12;const [pax,pay]=anc(sz*3);const box=S.pos==="w"?Math.max(W,H):sz*(S.pos==="c"?5:3);
-    stepT-=dt;if(stepT<0){stepT=st.sleepy?1.6:.75;
-      let tgt=st.touch?Math.atan2(st.touch.y-y,st.touch.x-x):ang+noise1(t*.3)*.5;
-      const L=Math.max(W*.06,pax-box),Rr=Math.min(W*.94,pax+box),T=Math.max(H*.06,pay-box),B=Math.min(H*.94,pay+box);if(x<L)tgt=0;else if(x>Rr)tgt=Math.PI;if(y<T)tgt=Math.PI/2;else if(y>B)tgt=-Math.PI/2;
-      let d=tgt-ang;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;ang+=clamp(d,-.5,.5);
-      x+=Math.cos(ang)*sz*.75;y+=Math.sin(ang)*sz*.75;side=-side;
-      prints.push({x:x+Math.cos(ang+Math.PI/2)*side*sz*.32,y:y+Math.sin(ang+Math.PI/2)*side*sz*.32,a:ang,life:1})}
-    for(const p of prints){p.life-=dt/(st.sleepy?10:7);const al=clamp(p.life*1.4,0,1)*(p.life>.95?(1-p.life)/.05:1);
-      ctx.save();ctx.globalAlpha=al;ctx.translate(p.x,p.y);ctx.rotate(p.a+Math.PI/2);ctx.drawImage(sp,-sz/2,-sz/2,sz,sz);ctx.restore()}
-    ctx.globalAlpha=1;prints=prints.filter(p=>p.life>0);
-  }return{init,draw,center}})();
-
 for(const p of PXS)scene[p[0]]=pxScene(p[1]);
 // frame-by-frame characters from the PulseDeck widget app
 const WCL={"pulse":[20,220,204],"hexidle":[20,220,204],"hextaunt":[20,220,220],"hexangry":[12,220,217],"hexwake":[20,220,220],"hexreturn":[20,218,220],"fight":[20,260,234],"pulsehappy":[12,220,199],"pulsetired":[12,220,168],"pulseback":[12,220,205],"pulsecrawl":[8,260,260],"hexcrawl":[12,260,260],"spider":[12,158,200],"signal":[12,150,200],"sweeper":[12,198,200],"battery_eye":[16,112,65],"motion_rack":[20,420,236],"motion_relay":[20,420,236],"motion_archive":[20,420,236],"motion_eye":[16,112,65],"motion_buds":[18,420,236]};
+Object.assign(scene,WALKERS(),CREW());
 for(const k in WCL){const [n,w,h]=WCL[k];let f=0,hop=0;scene["w_"+k]={init(){f=0;hop=0},center(){return anc(SZ()*(w>h*1.4?.62:.46)*.45)},draw(dt,t){const im=need("w_"+k);if(!im.complete||!im.naturalWidth)return;
   const s=SZ()*(w>h*1.4?.62:.46),z=s/Math.max(w,h),[x,y]=anc(s*.45);if(st.tap)hop=1;hop=Math.max(0,hop-dt*1.8);f=(f+dt*12*(hop>0?1.6:1))%n;const i=f|0,j=hop>0?Math.sin((1-hop)*Math.PI):0;
   if(st.charging&&S.charge)dot(x,y,s*.62,"#4be38a",.10+.05*Math.sin(t*2.4));
   ctx.drawImage(im,i%5*w,(i/5|0)*h,w,h,x-w*z/2,y-h*z/2-j*s*.12,w*z,h*z)}}}
-if(S.chgV!==2){if(S.cStyle!=="custom"&&S.cStyle!=="none")S.cStyle="lotus";S.chgV=2}if(!["lotus","dragon","cloud","line","custom","none"].includes(S.cStyle))S.cStyle="lotus";
+if(S.cStyle!=="custom")S.cStyle="none";
+{const gone={ink:"jelly",nyx:"yumi",guard:"ghost"}[S.scene]||(/^w_(pulse|fight)/.test(S.scene)?"m_pulse":/^w_hex/.test(S.scene)?"m_hex":"");if(gone){S.scene=gone;save()}}
 let cur=scene[S.scene]||scene.ghost;
 function setScene(k){artFor(k);cur=scene[k]||scene.ghost;drawn=null}
 
@@ -1635,40 +1417,14 @@ let chgShow=0,chgNext=0;
 // charging -> a slowly turning, breathing ring, a few orbs rising as fading streaks, a rare star glint;
 // full -> the ring closes into a whole circle, glows mint once, then everything goes quiet.
 let cfx={was:false,full:false,plug:-9,fullAt:-9,orbs:[],nextOrb:0,glint:null,nextGlint:0};
-// Silk battery: a web around the creature; its spiral fills in with the charge, and shines once when full.
-function lineFx(dt,cx,cy,z,t){const nx=NX(),ny=NY()+6,pp=t-cfx.plug,fp=t-cfx.fullAt;let ext=Math.min(1,pp/1.1);if(cfx.full)ext=Math.max(0,1-(fp-1)/1.2);if(ext<=0)return;
-  const ty=cy-z*.12,P=u=>{const x0=nx,y0=ny,x3=cx,y3=ty,x1=nx+(cx-nx)*.2+z*.1,y1=ny+(ty-ny)*.35,x2=cx-z*.08,y2=ny+(ty-ny)*.7;const v=1-u;return[v*v*v*x0+3*v*v*u*x1+3*v*u*u*x2+u*u*u*x3,v*v*v*y0+3*v*v*u*y1+3*v*u*u*y2+u*u*u*y3]};
-  ctx.save();ctx.lineCap="round";ctx.strokeStyle="rgba(95,240,255,.28)";ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=40;i++){const u=i/40*ext,[x,y]=P(u);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
-  ctx.globalCompositeOperation="lighter";
-  if(!cfx.full&&ext>=1){const n=3,sp=.45+.35*(st.level||0);for(let k=0;k<n;k++){const u=(t*sp+k/n)%1,[x,y]=P(u);for(let j=0;j<4;j++){const [tx,ty2]=P(Math.max(0,u-j*.015));ctx.fillStyle=`rgba(95,240,255,${.7-j*.17})`;ctx.beginPath();ctx.arc(tx,ty2,2.6-j*.4,0,7);ctx.fill()}}
-    const [ex,ey]=P(1);const g=ctx.createRadialGradient(ex,ey,0,ex,ey,14);g.addColorStop(0,`rgba(95,240,255,${.35+.2*Math.sin(t*6)})`);g.addColorStop(1,"rgba(95,240,255,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(ex,ey,14,0,7);ctx.fill()}
-  const [hx,hy]=P(ext);ctx.fillStyle="#9ff7ff";ctx.beginPath();ctx.arc(hx,hy,3,0,7);ctx.fill();
-  if(cfx.full&&fp<1){const k=fp;for(let i=0;i<6;i++){const a=i*1.05;ctx.strokeStyle=`rgba(150,255,255,${1-k})`;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+Math.cos(a)*14*k,hy+Math.sin(a)*14*k);ctx.stroke()}}
-  notchGlow=Math.max(notchGlow,.4*ext);notchCol="#5ff0ff";ctx.restore()}
 function fxImg(n,x,y,w,al,rot=0,sx=1,sy=1){if(!ok(n)||al<=0)return;const m=META[n],h=w*m[1]/m[0];ctx.save();ctx.globalAlpha=Math.min(1,al);ctx.translate(x,y);ctx.rotate(rot);ctx.scale(sx,sy);ctx.drawImage(IMG[n],-w/2,-h/2,w,h);ctx.restore()}
-// one small animation beside, under or over the creature, never around it. [cell w, h, anchor x, y]
-const CHG={lotus:[260,190,130,176],dragon:[250,150,125,78],cloud:[236,290,118,270]};
-let chgOpen=0,chgSide=0,chgLY=0;
-function chgCell(i,x,y,k,flip=1,a=1){const m=CHG[S.cStyle],im=need("chg_"+S.cStyle);if(!im.complete||!im.naturalWidth)return;ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.scale(k*flip,k);ctx.drawImage(im,i%5*m[0],(i/5|0)*m[1],m[0],m[1],-m[2],-m[3],m[0],m[1]);ctx.restore()}
-function chgArt(dt,cx,cy,z,t){const pp=t-cfx.plug,fp=cfx.full?t-cfx.fullAt:9,k0=z/330*.62,inn=Math.min(1,pp/.5);chgLY=0;if(pp<=dt*1.5){chgOpen=0;chgSide=0}
-  if(pp<1.2){notchGlow=Math.max(notchGlow,.8);notchCol="#7fe9ff"}
-  if(S.cStyle==="lotus"){ // opens to the battery level
-    const want=st.full?19:Math.max(0,Math.min(18,(st.level||0)*19));chgOpen=want>chgOpen?Math.min(want,chgOpen+dt*13):want;
-    const m=CHG.lotus,k=k0*.82,y=Math.min(H-10,cy+z*.2+104*k),p=.5+.5*Math.sin(t*2.6),x=clamp(cx,m[2]*k+4,W-m[2]*k-4),i=Math.round(chgOpen);
-    chgCell(i,x,y,k,1,inn);chgLY=y+20;ctx.save();ctx.globalCompositeOperation="lighter";chgCell(i,x,y,k,1,inn*(.10+.22*p+(fp<1.4?.7*(1-fp/1.4):0)));ctx.restore()}
-  else if(S.cStyle==="dragon"){ // flies out of the camera, then swims to and fro over the creature (under it when it hangs at the top)
-    const k=k0,hw=125*k,up=cy-z*.62>20,ty=clamp(cy+(up?-z*.4:z*.42)+Math.sin(t*1.7)*z*.025,60*k+4,H-60*k-4),mid=clamp(cx,hw+z*.12+4,W-hw-z*.12-4),w=t*.8,tx=mid+Math.sin(w)*z*.12;
-    const e=Math.min(1,pp/1.6),q=e*e*(3-2*e),nx=NX(),ny=NY(),turn=clamp(Math.cos(w)*4,-1,1);
-    chgCell(Math.floor(t*14)%20,lerp(nx,tx,q),lerp(ny,ty,q),k*(.25+.75*q),q<1?(tx>=nx?1:-1):Math.abs(turn)<.12?.12*(turn<0?-1:1):turn,inn)}
-  else{ // strikes the creature from above; calm once full
-    const k=k0*.86,top=250*k,y=Math.max(top+6,cy-z*.1),x=clamp(cy-z*.1<top+6?cx+(cx>W/2?-1:1)*z*.34:cx,118*k+4,W-118*k-4),n=Math.floor(t*11)%20;chgCell(st.full?[19,18,17,18][Math.floor(t*3)%4]:n,x,y,k,1,inn);if(cy+z*.4>H-40)chgLY=Math.max(24,y-top-26)}}
 function chargingFx(dt){const [cx,cy]=cur.center(),z=SZ(),t=st.t;
   if(!cfx.was){cfx.plug=t;cfx.full=false}cfx.was=true;if(st.full&&!cfx.full){cfx.full=true;cfx.fullAt=t}else if(!st.full)cfx.full=false;
-  if(S.cStyle==="line")lineFx(dt,cx,cy,z,t);else if(CHG[S.cStyle])chgArt(dt,cx,cy,z,t);chgLabel(dt,cx,cy,z)}
+  if(t-cfx.plug<1.2){notchGlow=Math.max(notchGlow,.8);notchCol="#7fe9ff"}chgLabel(dt,cx,cy,z)}
 function chgLabel(dt,cx,cy,z){
   if(st.t>chgNext){chgShow=6;chgNext=st.t+45}
   if(chgShow>0){chgShow-=dt;const a=Math.min(1,chgShow,6-chgShow)*.55;
-    const y=CHG[S.cStyle]&&chgLY&&chgLY<H-22?chgLY:cy+z*.4>H-40?Math.max(24,cy-z*(S.cStyle==="dragon"?.62:.32)):cy+z*.4+(S.cStyle==="dragon"&&cy-z*.62<=20?z*.2:0),x=clamp(cx,70,W-70);
+    const y=cy+z*.4>H-40?Math.max(24,cy-z*.32):cy+z*.4,x=clamp(cx,70,W-70);
     ctx.save();ctx.globalAlpha=a;ctx.textAlign="center";ctx.fillStyle="#cdeee6";
     ctx.font="italic 400 15px Georgia,'Times New Roman',serif";ctx.fillText(st.full?"fully charged":"charging",x,y);
     ctx.font="700 11px system-ui";ctx.letterSpacing="3px";ctx.fillStyle="#8be9d0";ctx.fillText(Math.round(st.level*100)+"%",x,y+16);ctx.restore()}
@@ -1717,7 +1473,7 @@ function paint(dt){
   let rg=null;
   if(S.region){const R0={x:S.region.x*W,y:S.region.y*H,w:S.region.w*W,h:S.region.h*H};ctx.save();ctx.beginPath();ctx.rect(R0.x,R0.y,R0.w,R0.h);ctx.clip();ctx.translate(R0.x,R0.y);
     rg={W,H,R0};regOff=pv?{x:0,y:0}:{x:R0.x,y:R0.y};W=R0.w;H=R0.h}else regOff={x:0,y:0};
-  const sc=(st.night&&S.guard&&!OWNNIGHT().includes(cur))?scene.guard:cur;
+  const sc=cur;
   if(sc!==drawn){drawn=sc;sc.init()}
   curSc=sc;
   if(intro&&drawIntro(dt)){}else{intro=null;drawScene(dt)}
@@ -1758,8 +1514,8 @@ function notify(app){const a=(app||"").toLowerCase();notchCol=a.includes("whatsa
 function drawNotch(dt){notchGlow=Math.max(0,notchGlow-dt*.6);if(notchGlow<=0)return;const a=Math.min(1,notchGlow),x=NX(),y=running?NY():15,t=st.t;
   ctx.save();ctx.globalCompositeOperation="lighter";for(let i=0;i<3;i++){const k=((t*.7+i/3)%1);ctx.strokeStyle=notchCol;ctx.globalAlpha=a*(1-k)*.55;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,10+k*26,0,7);ctx.stroke()}
   ctx.globalAlpha=a*.5;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.stroke();ctx.restore()}
-let ownN=null;const OWNNIGHT=()=>ownN||(ownN=[...PXS.map(p=>scene[p[0]]),scene.kick,scene.smk,scene.ramen,scene.roof,scene.smith,scene.box,scene.camp,scene.rift,scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch]);
-function drawScene(dt){const sc=curSc;if(!sc)return;if(!(S.charge&&st.charging))cfx.was=false;if(wasHungry&&st.charging&&!hungry){wasHungry=false;sc.feed?sc.feed():(st.picked=6);notchGlow=1;notchCol="#8cffd0"}if(hungry)wasHungry=true;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}if(!cmHiding)sc.draw(dt,st.t);}
+let ownN=null;const OWNNIGHT=()=>ownN||(ownN=[...PXS.map(p=>scene[p[0]]),scene.kick,scene.smk,scene.ramen,scene.roof,scene.smith,scene.box,scene.camp,scene.rift,scene.yumi,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch,scene.m_pulse,scene.m_hex,scene.jelly,scene.mecha,scene.paws,scene.lumen,scene.volt,scene.beetle,scene.centi,scene.mech_wire]);
+function drawScene(dt){const sc=curSc;if(!sc)return;if(!(S.charge&&st.charging))cfx.was=false;if(wasHungry&&st.charging&&!hungry){wasHungry=false;sc.feed?sc.feed():(st.picked=6);notchGlow=1;notchCol="#8cffd0"}if(hungry)wasHungry=true;if(S.charge&&st.charging&&!(sc===scene.yumi&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}if(!cmHiding)sc.draw(dt,st.t);}
 let ngAt=-1,ngV=false;const nightNow=()=>{const n=Math.floor(st.t);if(n!==ngAt){ngAt=n;ngV=inNight()}return ngV};
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
   const f=p(S.nFrom),to=p(S.nTo);return f<to?(m>=f&&m<to):(m>=f||m<to)}
@@ -1842,10 +1598,10 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){if(es){es.
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn||document.hidden)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="46";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
-function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());fresh()}}).catch(()=>{})}
+const VER="48";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
+function checkVer(){fetch("../aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());fresh()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
-if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("../aod/sw.js").catch(()=>{});
 </script>
 </body>
 </html>

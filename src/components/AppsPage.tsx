@@ -25,7 +25,7 @@ type AppTile = { id: string; name: string; href: string };
 /** Phone apps: tap to download. */
 const APKS: AppTile[] = [
   { id: "aod", name: "PulseDeck AOD", href: `${BASE}downloads/pulsedeck/PulseDeck-AOD-1.4.apk` },
-  { id: "pulsedeck", name: "PulseDeck", href: `${BASE}downloads/pulsedeck/PulseDeck-Android-2.1.apk` },
+  { id: "pulsedeck", name: "PulseDeck", href: `${BASE}downloads/pulsedeck/PulseDeck-Android-2.2.apk` },
   { id: "bl1nk", name: "BL1NK", href: `${BASE}downloads/BL1NK.apk` },
   { id: "gallery", name: "My Gallery", href: `${WEB_TOOLS_URL}my-gallery/MyGallery-2.1.apk` },
   { id: "docuflow", name: "DocuFlow", href: DOCUFLOW_APK },
@@ -34,7 +34,7 @@ const APKS: AppTile[] = [
 
 /** Everything that opens in the browser. */
 const WEB: AppTile[] = [
-  { id: "extension", name: "PulseDeck for Chrome", href: "/extension/" },
+  { id: "extension", name: "PulseDeck for Chrome", href: `${BASE}extension/` },
   { id: "inkdex", name: "Inkdex", href: `${WEB_TOOLS_URL}inkdex/` },
   { id: "pixelforge", name: "Pixelforge", href: `${WEB_TOOLS_URL}pixelforge/` },
   { id: "biopulse", name: "BioPulse", href: BIOPULSE_URL },
