@@ -23,7 +23,7 @@ type AppTile = { id: string; name: string; href: string };
 /** Phone apps: tap to download. */
 const APKS: AppTile[] = [
   { id: "aod", name: "PulseDeck AOD", href: `${BASE}downloads/pulsedeck/PulseDeck-AOD-1.4.apk` },
-  { id: "pulsedeck", name: "PulseDeck", href: `${BASE}downloads/pulsedeck/PulseDeck-Android-2.5.apk` },
+  { id: "pulsedeck", name: "PulseDeck", href: `${BASE}downloads/pulsedeck/PulseDeck-Android-2.6.apk` },
   { id: "bl1nk", name: "BL1NK", href: `${BASE}downloads/BL1NK.apk` },
   { id: "gallery", name: "My Gallery", href: MY_GALLERY_APK },
   { id: "docuflow", name: "DocuFlow", href: DOCUFLOW_APK },

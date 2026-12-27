@@ -16,3 +16,9 @@ kick, punch combo and freestyle, with the robot's reactions. `Reel.java` plays t
 table in `scene.kick` (`public/aod/index.html`) change:
 
     python3 tools/apk-build/kick_reel.py <unpacked apk>/assets/anim
+
+## Full always-on scenes in the widgets (2.6)
+
+`reel/rec.py` plays every scene of `public/aod` in a square window with a clear background and records it (needs a local server for
+`public` on port 8123). `reel/dec.py` turns each recording into a still layer, moving pieces stored once, and a `reel` text file, small
+enough for the memory Android gives a widget. `reel/view.py` shows the result, `reel/pack.py` puts it into `assets/anim`.
