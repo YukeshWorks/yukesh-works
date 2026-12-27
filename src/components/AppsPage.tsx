@@ -30,6 +30,7 @@ const APKS: AppTile[] = [
   { id: "gallery", name: "My Gallery", href: `${WEB_TOOLS_URL}my-gallery/MyGallery-2.2.apk` },
   { id: "docuflow", name: "DocuFlow", href: DOCUFLOW_APK },
   { id: "ringshift", name: "RingShift", href: `${BASE}downloads/ringshift/RingShift-1.1.0.apk` },
+  { id: "poster", name: "BISCUIT Poster", href: `${WEB_TOOLS_URL}biscuit-poster/BISCUIT-Poster-1.1.apk` },
 ];
 
 /** Everything that opens in the browser. */
