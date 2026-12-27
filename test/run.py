@@ -40,25 +40,30 @@ def pin(cat=None):
     if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(6)
     sh('input keyevent HOME');time.sleep(8)
 def pdlog(): log('  log:',sh('logcat -d | grep -E "PulseDeck *:" | tail -3').strip());
-sh('settings put global hide_error_dialogs 1');sh('locksettings set-disabled true');sh('settings put system screen_off_timeout 1800000')
-log('2.2',sh('!adb install test/pd22.apk')[-30:].strip());time.sleep(40);sh('input keyevent HOME');time.sleep(4)
-pin();log('2.2 fresh moving',moving());shot('a_fresh22')
-for s in(8,75):
-    offon(s);log(f'2.2 after screen off {s}s:',moving());time.sleep(5);log('   later:',moving())
-time.sleep(70);log('2.2 a minute later:',moving())
-sh('logcat -c');log('2.3',sh('!adb install -r test/pd2.apk')[-30:].strip());time.sleep(12);sh('input keyevent HOME');time.sleep(6);log(sh('dumpsys package app.pulsedeck | grep versionName').strip());log('2.3 fresh moving',moving());shot('b_fresh23')
-for s in(8,75,8):
-    offon(s);log(f'2.3 after screen off {s}s:',moving());time.sleep(5);log('   later:',moving());pdlog()
-# the app is thrown out of memory while the screen is off
-sh('input keyevent SLEEP');time.sleep(3);sh('am kill app.pulsedeck');log('pid after kill',sh('pidof app.pulsedeck').strip());time.sleep(20);sh('input keyevent WAKEUP');time.sleep(2);log('2.3 app killed, just woke:',moving());time.sleep(75);log('   within 75 s:',moving());pdlog()
-# long sleep, forced doze
-sh('dumpsys battery unplug');sh('input keyevent SLEEP');time.sleep(2);sh('dumpsys deviceidle force-idle');time.sleep(100);sh('dumpsys deviceidle unforce');sh('input keyevent WAKEUP');time.sleep(4);log('2.3 after doze:',moving());time.sleep(60);log('   a minute later:',moving());pdlog();sh('dumpsys battery reset')
-log('10 min of use');t=0
-for i in range(5):time.sleep(110);log('  ',moving())
-# the new creatures
-sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(9);shot('c_studio')
-def T(x,y,w=2.5): sh(f'input tap {x} {y}');time.sleep(w)
-T(530,1259,4);shot('c_pets');T(430,1475,4);shot('c_pet2')
-for i in range(3): sh('input swipe 950 1259 200 1259 400');time.sleep(2);shot(f'c_tabs{i}')
-x=dump();log(sorted(set(re.findall(r'text="([^"]{2,30})"',x))))
-log('crash',sh('logcat -d -b crash')[-3000:]);log('pd',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap" | tail'))
+
+def widgetpage():
+    sh('input keyevent HOME');time.sleep(3)
+    for i in range(3):
+        if 'RAM ' in dump(): return True
+        sh('input swipe 950 1200 150 1200 250');time.sleep(3)
+    return False
+def timeout_wake(gap):
+    """the screen goes off by itself and is woken again before the phone locks: no unlock happens"""
+    sh('settings put system screen_off_timeout 5000');sh('input swipe 540 1300 540 1300 50')
+    for i in range(60):
+        if 'mWakefulness=Awake' not in sh('dumpsys power | grep mWakefulness='): break
+        time.sleep(.5)
+    time.sleep(gap);sh('settings put system screen_off_timeout 1800000');sh('input keyevent WAKEUP');time.sleep(1.5)
+    log('   keyguard:',re.findall(r'mKeyguardShowing=\w+|isKeyguardShowing=\w+|showing=\w+',sh('dumpsys window policy') )[:2])
+sh('settings put global hide_error_dialogs 1');sh('settings put system screen_off_timeout 1800000');sh('settings put secure lock_screen_lock_after_timeout 30000')
+log('2.2',sh('!adb install test/pd22.apk')[-10:].strip());time.sleep(40);sh('wm dismiss-keyguard');sh('input keyevent HOME');time.sleep(4)
+pin();log('2.2 page',widgetpage(),'moving',moving());shot('a_fresh22')
+timeout_wake(2);log('2.2 screen timed out, woken:',moving());time.sleep(20);log('   20 s later:',moving());time.sleep(70);log('   90 s later:',moving());shot('a_after22')
+sh('logcat -c');log('2.3',sh('!adb install -r test/pd2.apk')[-10:].strip());time.sleep(12);log('page',widgetpage());log(sh('dumpsys package app.pulsedeck | grep versionName').strip());time.sleep(3);log('2.3 fresh moving',moving());shot('b_fresh23')
+for g in(2,8):
+    timeout_wake(g);log('2.3 screen timed out, woken:',moving());time.sleep(4);log('   4 s later:',moving())
+sh('input keyevent HOME');time.sleep(1);widgetpage();sh('am kill app.pulsedeck');log('pid after kill',sh('pidof app.pulsedeck').strip())
+timeout_wake(2);log('2.3 app not running, woken:',moving());time.sleep(65);log('   65 s later:',moving())
+sh('input keyevent SLEEP');time.sleep(75);sh('input keyevent WAKEUP');time.sleep(1);sh('wm dismiss-keyguard');time.sleep(3);log('2.3 long sleep and unlock:',moving());shot('b_after23')
+for i in range(3):time.sleep(60);log('   minute',i+1,moving())
+log('pd',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap" | tail'));log('crash',sh('logcat -d -b crash')[-2000:])
