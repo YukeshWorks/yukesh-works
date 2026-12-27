@@ -1,7 +1,7 @@
 """Sprite versions of the creatures, built from Yukesh's parts sheets (assets/cr/*.png).
 Same tricks + homes as the code-drawn versions in creatures.py; only the body art changes.
 Every part is placed in creature units (1.0 = half the box), facing right; the wrapper flips for left."""
-import json, math, os, sys
+import json, math, os, random, sys
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QPixmap, QPainter, QColor, QPainterPath, QPen
 import creatures as K
@@ -176,18 +176,35 @@ CLIP_TRICKS = {
 
 class ClipArt:
     def __init__(self, key):
-        self.m = CLIPS[key]; self.name = self.m["name"]; self.home_name = "spot"; self.still = self.m["kind"] == "still"
-        self.TRICKS = CLIP_TRICKS[self.m["kind"]]; self.img = QPixmap(os.path.join(CLIPDIR, key + ".webp")); self.ph = 0.0; self.last = 0.0
+        self.m = m = CLIPS[key]; self.name = m["name"]; self.home_name = "spot"; self.still = m["kind"] == "still"
+        self.acts = m.get("acts") or [["", 0, m["n"], m["ms"], 1]]; self.names = [a[0] for a in self.acts]
+        self.TRICKS = {a[0]: (a[2] * a[3] * a[4] / 1000, lambda u, n=a[0]: (0, 0, {"act": n})) for a in self.acts} if len(self.acts) > 1 else CLIP_TRICKS[m["kind"]]
+        self.img = QPixmap(os.path.join(CLIPDIR, key + ".webp")); self.ph = 0.0; self.last = 0.0; self.cur = 0; self.forced = -1; self.prev = 0
+
+    def step(self, t, moving, fx):
+        """Which drawing to show. Creatures with several moves change between them; drawings always play in plain order."""
+        m = self.m; dt = max(0.0, min(0.1, t - self.last)); self.last = t
+        self.ph += dt * (0.18 if m["kind"] == "walk" and not moving and not fx.get("go") else 1.0)
+        mv = self.names.index(m["move"]) if m.get("move") else -1
+        f = self.names.index(fx["act"]) if fx.get("act") in self.names else mv if moving and mv >= 0 else -1
+        a = self.acts[self.cur]
+        if f >= 0:
+            if self.forced != f or self.cur != f: self.cur = f; self.ph = 0.0
+        elif self.forced >= 0 or (len(self.acts) > 1 and self.ph * 1000 >= a[2] * a[3] * a[4]):
+            n = 0
+            if self.cur == 0 and self.forced < 0:
+                n = random.choice([i for i in range(1, len(self.acts)) if i != mv and (i != self.prev or len(self.acts) <= 3)]); self.prev = n
+            self.cur = n; self.ph = 0.0
+        self.forced = f; a = self.acts[self.cur]
+        return a[1] + int(self.ph * 1000 / a[3]) % a[2]
 
     def draw(self, p, t, moving, mood, fx):
         m = self.m; kind = m["kind"]
         if self.img.isNull(): return
-        dt = max(0.0, min(0.1, t - self.last)); self.last = t
-        self.ph += dt * (0.18 if kind == "walk" and not moving and not fx.get("go") else 1.0)
-        i = int(self.ph * 1000 / m["ms"]) % m["n"]; s = 2 * m["z"] * fx.get("sc", 1) / max(m["w"], m["h"]); w, h = m["w"] * s, m["h"] * s
+        i = self.step(t, moving, fx); s = 2 * m["z"] * fx.get("sc", 1) / max(m["w"], m["h"]); w, h = m["w"] * s, m["h"] * s
         y = 0.0
         if kind == "fly": y = math.sin(t * 2.2) * 0.07 - 0.2
-        elif kind == "hop" and moving: y = -0.22 * abs(math.sin(t * 7))
+        elif kind == "hop" and moving and not m.get("move"): y = -0.22 * abs(math.sin(t * 7))
         if kind in ("still", "hop"): y += 0.8 - h / 2
         p.save(); p.setRenderHint(QPainter.SmoothPixmapTransform)
         if not m["flip"] and p.transform().m11() < 0: p.scale(-1, 1)

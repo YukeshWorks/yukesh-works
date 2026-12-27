@@ -36,7 +36,7 @@ jobs:
           Snap a
           $c = Get-ChildItem $env:APPDATA,$env:LOCALAPPDATA -Recurse -Filter settings.json -ErrorAction SilentlyContinue | Where-Object FullName -match PulseDeck | Select-Object -First 1
           "settings: $($c.FullName)"
-          foreach ($k in 'yumi','boxer','volt') {
+          foreach ($k in 'yumi','mecha','m_hex') {
             Stop-Process -Name PulseDeck -Force -ErrorAction SilentlyContinue; Start-Sleep 2
             $f = if ($c) { $c.FullName } else { "$env:APPDATA\PulseDeck\settings.json" }; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
             [IO.File]::WriteAllText($f, "{`"skin`": `"$k`", `"size`": 90}"); Start-Process $x; Start-Sleep 12; Snap $k }

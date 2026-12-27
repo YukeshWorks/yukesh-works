@@ -209,9 +209,9 @@ class Creature:
             from creatures_art import VoltCrawler
             self.c = VoltCrawler(); self.TRICKS = self.c.TRICKS; return
         from creatures_art import CLIPS
-        if key == "m_pulse" or (key in CLIPS and key not in CREATURES):
+        if key in CLIPS and key not in CREATURES:
             from creatures_art import ClipArt
-            self.c = ClipArt("pulse" if key == "m_pulse" else key); self.TRICKS = self.c.TRICKS; return
+            self.c = ClipArt(key); self.TRICKS = self.c.TRICKS; return
         try:
             from creatures_art import art_for
             art = art_for(key)

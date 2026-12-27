@@ -68,7 +68,7 @@ RIG = {
     "c": dict(centi=True, code=True, bw=400, bh=400, LS=1.0, L1=1, L2=1, speed=0.02, st=1, pl=0, bob=0, sw=0, wv=0, f=None, travel=0.8),
     **{k: dict(creature=k, code=True, bw=400, bh=400, LS=1.0, L1=1, L2=1, speed=0.02, st=1, pl=0, bob=0, sw=0, wv=0, f=None,
                travel={"firefly": 0.9, "beetle": 0.7, "volt": 0.9}.get(k, 0.9))
-       for k in ("firefly", "beetle", "volt", "m_pulse") + tuple(c for c in _CL if c not in ("pulse", "glitch", "beetle", "centi", "mech_wire"))},
+       for k in ("firefly", "beetle", "volt") + tuple(c for c in _CL if c not in ("glitch", "beetle", "centi", "mech_wire"))},
     "m": dict(code=True, bw=440, bh=620, LS=1.0, L1=300, L2=330, ay=0.48, ax=0.40, st=175, pl=0.22, bob=4, sw=6,
               wv=0, f=None, speed=0.022),
 }
@@ -76,8 +76,7 @@ RIG = {
 from creatures_art import CLIPS
 RIGS = ("pulse_spider", "hex_spider", "mech_spider", "glitch", "centi", "mech_wire", "beetle")          # Windows draws these live, leg by leg
 SPIDERS = {"auto": "Pulse / Hex (story)", "pulse": "Pulse", "hex": "Hex", "mech2": "Mech spider", "glitch": "Glitch Phantom", "centi": "Cyber Centipede", "mech": "Mech wire"}
-# "pulse" already means the walking spider here, so the headphones mood is stored as "m_pulse"
-CLIP_SKINS = {("m_pulse" if k == "pulse" else k): v for k, v in CLIPS.items() if k not in RIGS}
+CLIP_SKINS = {k: v for k, v in CLIPS.items() if k not in RIGS}
 SKIN_GROUPS = {"Bugs": ["firefly", "volt", "beetle"], "Spiders": list(SPIDERS)}
 for _k, _v in CLIP_SKINS.items(): SKIN_GROUPS.setdefault(_v["group"], []).append(_k)
 SKINS = {**SPIDERS, "firefly": "Lumen", "volt": "Volt", "beetle": "Tank", **{k: v["name"] for k, v in CLIP_SKINS.items()}}
