@@ -5,7 +5,7 @@ window.RONIN=()=>{
   const C={low:[36,403,374,86.2,78.1,7],chg:[36,427,386,72.3,64.2,7],rise:[45,482,440,73.1,14.2,7]},FPS={low:19,chg:24,rise:11};
   const Q=1.3,RISE=34,SWAY=10,GY=343,T=Math.PI*2,sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
   let m,f,old,fade,gust,push,gustT,nextAct,ph,wake,petals,rain,spl,bits,arcs,nextArc,strike,flash,wisps,cx=0,cy=0,shown=0;
-  const im=k=>need("ronin2_"+k),rdy=k=>{const i=im(k);return i.complete&&i.naturalWidth>0};
+  const im=k=>need("ronin2_"+(k==="stand"?"rise":k)),rdy=k=>{const i=im(k);return i.complete&&i.naturalWidth>0};
   const want=()=>st.charging&&!st.full?"chg":!st.charging&&st.level!=null&&st.level<.2?"low":"stand";
   function go(k,mix=.22){if(m===k&&k!=="stand")return;old=m?[m,f]:null;m=k;f=0;fade=old?0:1;fade0=mix}
   let fade0=.22;
