@@ -25,22 +25,15 @@ def tap(t,scroll=0):
 log(sh('getprop ro.build.version.release'));log('2.1',sh('!adb install test/pd21.apk')[-60:]);log('2.2 over 2.1',sh('!adb install -r test/pd2.apk')[-60:])
 log(sh('dumpsys package app.pulsedeck | grep versionName'))
 sh('settings put global hide_error_dialogs 1');time.sleep(45);sh('input keyevent HOME');time.sleep(4);sh('logcat -c')
-sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(8);shot('00')
-for g in('Bugs','Spiders','Creatures','People','Moods','Pixel','More'):
-    p=find(g)
-    if not p: sh('input swipe 900 1259 300 1259 300');time.sleep(1);p=find(g)
-    log(g,p)
-    if p:
-        sh(f'input tap {p[0]} {p[1]}');time.sleep(4);shot('g_'+g)
-        log([m for m in re.findall(r'content-desc="([^"]+)"',dump())][:12])
-for i in range(3): sh('input swipe 200 1259 950 1259 200');time.sleep(.5)
-for g,n in(('Bugs','Lumen'),('Bugs','Volt'),('Spiders','Pulse'),('Spiders','Cyber Centipede')):
-    if not find(g): sh('input swipe 200 1259 950 1259 200');time.sleep(1)
-    tap(g);tap(n);time.sleep(2);shot('s_'+n.split()[0])
-    if n=='Lumen':
-        sh('input tap 888 218');time.sleep(5);shot('pin')
-        for t in('Add to home screen','Add*automatically','Add'):
-            p=find(t)
-            if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(6);log('pinned',t);break
-        sh('input keyevent HOME');time.sleep(8);shot('home1');time.sleep(.5);shot('home2');sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(5)
+sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(9)
+def T(x,y,w=2.5): sh(f'input tap {x} {y}');time.sleep(w)
+T(122,1259,4);T(168,1475);shot('lumen')
+T(888,218,5)
+p=find('Add to home screen');log('pin',p)
+if p: T(*p,6)
+sh('input keyevent HOME');time.sleep(8);shot('home1');time.sleep(.6);shot('home2')
+sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(5);T(122,1259,3);T(430,1475);shot('volt');T(694,1475);shot('tank')
+T(308,1259,4);T(168,1475);shot('pulse');sh('input swipe 950 1475 150 1475 400');time.sleep(2);T(600,1475);shot('spiders2')
+T(530,1259,4);shot('creatures');T(748,1259,4);shot('people')
+sh('input swipe 950 1259 200 1259 300');time.sleep(2);shot('tabs_end')
 log('crash',sh('logcat -d -b crash')[-3000:]);log('pd',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap" | tail'))
