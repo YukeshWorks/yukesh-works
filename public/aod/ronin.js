@@ -1,13 +1,13 @@
 // Ronin-0: the last robot samurai. His story follows the battery: empty, charging, full. By Yukesh Kumar.
 "use strict";
 window.RONIN=()=>{
-  // clip: frames, cell w, cell h, x and y of the cell on the 520 x 400 stage. All frames play in plain order.
-  const C={low:[36,312,284,86,65],chg:[36,331,285,66,63],rise:[26,376,315,68,39],cut:[24,378,330,71,20],stand:[45,403,377,47,0]},FPS={low:19,chg:24,rise:12,cut:15,stand:20};
-  const CALM=20,SWAP=[29,45],GY=343,T=Math.PI*2,sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
-  let m,f,old,fade,dragon,gust,push,gustT,nextAct,petals,rain,spl,bits,arcs,nextArc,strike,flash,wisps,cx=0,cy=0,shown=0;
+  // clip: frames, cell w, cell h, x and y on the stage, columns. All frames play in plain order.
+  const C={low:[36,403,374,86.2,78.1,7],chg:[36,427,386,72.3,64.2,7],rise:[45,482,440,73.1,14.2,7]},FPS={low:19,chg:24,rise:11};
+  const Q=1.3,RISE=34,SWAY=10,GY=343,T=Math.PI*2,sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+  let m,f,old,fade,gust,push,gustT,nextAct,ph,wake,petals,rain,spl,bits,arcs,nextArc,strike,flash,wisps,cx=0,cy=0,shown=0;
   const im=k=>need("ronin_"+k),rdy=k=>{const i=im(k);return i.complete&&i.naturalWidth>0};
   const want=()=>st.charging&&!st.full?"chg":!st.charging&&st.level!=null&&st.level<.2?"low":"stand";
-  function go(k,mix=.22){if(m===k&&k!=="stand")return;old=m?[m,f]:null;m=k;f=0;fade=old?0:1;fade0=mix;dragon=false}
+  function go(k,mix=.22){if(m===k&&k!=="stand")return;old=m?[m,f]:null;m=k;f=0;fade=old?0:1;fade0=mix}
   let fade0=.22;
   // light and weather fade out softly towards the edges, so there is never a box around him
   const edge=(x,y)=>sm((1-Math.hypot((x-255)/290,(y-205)/235))*3.2);
@@ -16,12 +16,11 @@ window.RONIN=()=>{
   function bolt(g,x0,y0,x1,y1,r,w,al){const pts=[[x0,y0]],n=9;for(let i=1;i<n;i++){const u=i/n;pts.push([x0+(x1-x0)*u+rnd(-r,r),y0+(y1-y0)*u+rnd(-r,r)*(Math.abs(y1-y0)<30?.45:.5)])}pts.push([x1,y1]);
     g.lineJoin="round";g.lineCap="round";for(const[c,q,o]of[["#12d8e6",w*4,.22],["#4df3ff",w*1.7,.6],["#f2ffff",w*.7,1]]){g.globalAlpha=al*o;g.strokeStyle=c;g.lineWidth=q;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()}g.globalAlpha=1}
   const burst=(x,y,n,c,v=150)=>{for(let i=0;i<n;i++){const a=rnd(0,T),q=rnd(v*.2,v);bits.push({x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q*.7-20,t:0,d:rnd(.4,1.1),c,k:1})}};
-  function init(){for(const k in C)im(k);m=null;f=0;old=null;fade=1;dragon=false;gust=.3;push=0;gustT=rnd(2,5);nextAct=rnd(7,11);petals=Array.from({length:18},()=>newPetal({},true));rain=Array.from({length:22},()=>newDrop());spl=[];bits=[];arcs=[];nextArc=.4;strike=0;flash=0;wisps=Array.from({length:6},(_,i)=>({x:rnd(60,460),s:i*2.1,w:rnd(60,110)}));shown=0}
-  function clip(k,n,al,g){const i=im(k);if(!i.complete||!i.naturalWidth||al<=0)return;const[N,w,h,x,y]=C[k];n=clamp(n|0,0,N-1);g.globalAlpha=al;g.drawImage(i,n%7*w,(n/7|0)*h,w,h,x,y,w,h);g.globalAlpha=1}
+  function init(){for(const k in C)im(k);m=null;f=0;old=null;fade=1;ph=0;wake=0;gust=.3;push=0;gustT=rnd(2,5);nextAct=rnd(7,11);petals=Array.from({length:18},()=>newPetal({},true));rain=Array.from({length:22},()=>newDrop());spl=[];bits=[];arcs=[];nextArc=.4;strike=0;flash=0;wisps=Array.from({length:6},(_,i)=>({x:rnd(60,460),s:i*2.1,w:rnd(60,110)}));shown=0}
+  function clip(k,n,al,g){if(k==="stand")k="rise";const i=im(k),c=C[k];if(!i.complete||!i.naturalWidth||al<=0)return;n=clamp(n|0,0,c[0]-1);g.globalAlpha=al;g.drawImage(i,n%c[5]*c[1],(n/c[5]|0)*c[2],c[1],c[2],c[3],c[4],c[1]/Q,c[2]/Q);g.globalAlpha=1}
   function petal(p,al){const i=im("petal");if(!i.complete||!i.naturalWidth)return;const s=19*p.z,k=Math.cos(p.q);ctx.save();ctx.globalAlpha=al*(p.z<.8?.55:1);ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.scale(1,Math.abs(k)<.12?.12:k);ctx.drawImage(i,p.i*48,0,48,48,-s/2,-s/2,s,s);ctx.restore()}
-  const slash=()=>{if(m==="stand"&&rdy("cut"))go("cut",.12)};
-  return{init,center:()=>[cx,cy],moves:["low","chg","rise","cut","stand","dragon"],play(k){k==="dragon"?(go("stand"),dragon=true):go(k)},
-    notify(){m==="stand"?slash():push=1},feed(){push=1},greet(){if(m==="stand")go("rise")},
+  const awaken=()=>{if(m==="stand"){wake=1;push=1.1;nextAct=rnd(13,22)}else push=1};       // no attack: the light runs down his sword and the wind answers
+  return{init,center:()=>[cx,cy],play:go,notify:awaken,feed(){push=1},greet(){if(m==="stand")go("rise")},
     draw(dt,t){
       if(!petals)init();const sl=!!st.sleepy,lvl=st.full?1:st.level==null?1:st.level,w=want(),sc=SZ()*.54/300,[ax,ay]=anc(SZ()*.33);cx=ax;cy=ay;
       // ---- the story
@@ -33,16 +32,14 @@ window.RONIN=()=>{
       // ---- wind: calm, then a gust. It drives the scarf, the petals, the rain and the mist together.
       gustT-=dt;if(gustT<0)gustT=rnd(6,11);const gw=gustT<2.4?Math.sin(gustT/2.4*Math.PI):0;push=Math.max(0,push-dt*.55);
       gust+=((sl?.12:.3)+.12*noise1(t*.7)+gw*(sl?.25:.75)+push*1.1-gust)*Math.min(1,dt*3);
-      if(st.tap)m==="stand"?slash():(push=1,m==="chg"&&(flash=1,strike=.3));
+      if(st.tap){awaken();if(m==="chg"){flash=1;strike=.3}}wake=Math.max(0,wake-dt/1.5);
       // ---- frames
-      const was=f;f+=dt*FPS[m]*(m==="rise"||m==="cut"?1:(sl?.55:1)*(.8+.45*clamp(gust,0,1)));fade=Math.min(1,fade+dt/fade0);
-      if(m==="stand"){
-        nextAct-=dt;if(!dragon&&f>=CALM){f-=CALM;if(nextAct<=0&&!sl){nextAct=rnd(9,16);if(Math.random()<.6){dragon=true;f=CALM}else slash()}}
-        if(dragon&&m==="stand"){for(const q of SWAP)if(was<q&&f>=q){burst(q===29?190:320,235,16,"#5ff6ff",130);flash=Math.max(flash,.35)}if(f>=C.stand[0]){old=["stand",44];fade=.5;fade0=.24;f=0;dragon=false;nextAct=rnd(9,16)}}}
-      else if(m==="rise"||m==="cut"){const hit=m==="rise"?14:11;if(was<hit&&f>=hit){push=1.5;flash=.7;burst(330,250,26,"#7ffaff",300);for(const p of petals)p.g=1}if(f>=C[m][0])go("stand",.35)}
-      else f%=C[m][0];
+      const was=f;fade=Math.min(1,fade+dt/fade0);
+      if(m==="stand"){ph+=dt*(sl?1.1:1.7)*(.8+.9*clamp(gust,0,1.3));f=RISE+(.5-.5*Math.cos(ph))*SWAY+.5;nextAct-=dt;if(nextAct<=0&&!sl)awaken()}      // two-handed guard: he holds still, the scarf keeps swaying
+      else{f+=dt*FPS[m]*(m==="rise"?1:(sl?.55:1)*(.8+.45*clamp(gust,0,1)));
+        if(m==="rise"){if(was<12&&f>=12){push=1.2;for(const p of petals)p.g=1}if(f>=RISE-1){old=null;m="stand";fade=1;ph=Math.PI;wake=1;push=1;nextAct=rnd(13,22)}}else f%=C[m][0]}
       flash=Math.max(0,flash-dt*2.2);strike=Math.max(0,strike-dt);
-      const kneel=m==="low"||m==="chg",chest=kneel?[277,211]:[278,117],power=m==="low"?.12:m==="chg"?.35+.65*lvl:1;
+      const kneel=m==="low"||m==="chg",chest=kneel?[277,211]:[297,106],power=m==="low"?.12:m==="chg"?.35+.65*lvl:1;
       ctx.save();ctx.translate(cx,cy);ctx.scale(sc,sc);ctx.translate(-255,-205);ctx.globalAlpha=1;
       // ---- behind him: mist, far petals, the glow of his core
       for(const q of wisps){q.x-=dt*(8+gust*46);if(q.x<-10){q.x=530;q.w=rnd(60,110)}const e=edge(q.x,GY-20);ctx.save();ctx.translate(q.x,GY-3+Math.sin(t*.5+q.s)*3);ctx.scale(1,.2);dot(0,0,q.w,m==="low"?"#5b6474":"#1d9fb0",shown*e*(.1+.13*power));ctx.restore()}
@@ -61,6 +58,8 @@ window.RONIN=()=>{
       if(old&&fade<1)clip(old[0],old[1],(1-sm(fade))*shown*night,ctx);clip(m,f,(old&&fade<1?Math.min(1,sm(fade)*1.35):1)*shown*night,ctx);
       const glowA=m==="chg"?.1+.1*Math.sin(t*4.2)+.1*lvl:m==="stand"?.05+.05*Math.sin(t*2):0;
       if(glowA+flash>.02){ctx.save();ctx.globalCompositeOperation="lighter";clip(m,f,clamp(glowA+flash*.55,0,.8)*shown,ctx);ctx.restore()}
+      // ---- the sword answers: a line of light runs from his hands to the tip
+      if(wake>0&&m==="stand"){const u=1-wake,e=sm(u*1.25),x=lerp(338,442,e),y=lerp(197,319,e),al=Math.sin(Math.PI*clamp(u*1.05,0,1));ctx.save();ctx.globalCompositeOperation="lighter";const g=ctx.createLinearGradient(338,197,x,y);g.addColorStop(0,"rgba(70,238,255,0)");g.addColorStop(1,`rgba(225,255,255,${al})`);ctx.strokeStyle=g;ctx.lineCap="round";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(338,197);ctx.lineTo(x,y);ctx.stroke();dot(x,y,34,"#46eeff",al*.9);dot(x,y,9,"#ffffff",al);ctx.restore();if(Math.random()<dt*40)bits.push({x,y,vx:rnd(-20,60),vy:rnd(-50,20),t:0,d:rnd(.4,.9),c:"#7ffaff",k:1})}
       // ---- empty: rain, and sparks from the broken arm
       if(m==="low"||rain.a>.02){rain.a=(rain.a||0)+((m==="low"?1:0)-(rain.a||0))*Math.min(1,dt*1.5);ctx.lineCap="round";ctx.strokeStyle="#9fb4cf";ctx.lineWidth=1.1;const sx=-.16-gust*.3;
         for(const r of rain){r.y+=r.v*dt;r.x+=r.v*sx*dt;if(r.y>r.e){if(r.x>20&&r.x<490)spl.push({x:r.x,y:r.e,t:0});newDrop(r);r.y=rnd(-70,-10)}const e=edge(r.x,r.y);if(e>.02){ctx.globalAlpha=.42*e*rain.a;ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.x-r.l*sx,r.y-r.l);ctx.stroke()}}
