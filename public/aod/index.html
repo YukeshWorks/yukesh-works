@@ -225,15 +225,15 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   <div class="dock"><button class="go" id="start">Start Always-On</button></div>
 </div>
 
-<script src="../aod/hd.js?53"></script>
-<script src="../aod/home.js?53"></script>
-<script src="../aod/px.js?53"></script>
-<script src="../aod/light.js?53"></script>
-<script src="../aod/bugs.js?53"></script>
-<script src="../aod/crew.js?53"></script>
-<script src="../aod/ronin.js?53"></script>
-<script src="../aod/bats.js?53"></script>
-<script src="../aod/valka.js?53"></script>
+<script src="../aod/hd.js?54"></script>
+<script src="../aod/home.js?54"></script>
+<script src="../aod/px.js?54"></script>
+<script src="../aod/light.js?54"></script>
+<script src="../aod/bugs.js?54"></script>
+<script src="../aod/crew.js?54"></script>
+<script src="../aod/ronin.js?54"></script>
+<script src="../aod/bats.js?54"></script>
+<script src="../aod/valka.js?54"></script>
 <script>
 "use strict";
 // ---------- settings ----------
@@ -1460,7 +1460,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){if(es){es.
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn||document.hidden)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="53";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
+const VER="54";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
 function checkVer(){fetch("../aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());fresh()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../aod/sw.js").catch(()=>{});

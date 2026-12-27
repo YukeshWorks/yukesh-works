@@ -15,12 +15,12 @@ window.CREW=()=>{
       else{const l=J[0];tx=l.x-l.dir*s*.5;ty=l.y+s*.3+Math.sin(t*.7)*s*.06}
       const dx=tx-j.x,dy=ty-j.y,d=Math.hypot(dx,dy)||1,a=push*(jet>0&&lead?3.4:1)*s*.62*Math.min(1,d/(s*.25))*sl;
       j.vx+=dx/d*a*dt;j.vy+=(dy/d*a+Math.sin(t*.8+j.k*9)*s*.012)*dt;j.vx*=1-dt*.9;j.vy*=1-dt*.9;j.x=clamp(j.x+j.vx*dt,w*.5,W-w*.5);j.y=clamp(j.y+j.vy*dt,w*.42,H-w*.42);
-      if(Math.abs(j.vx)>s*.03)j.dir=Math.sign(j.vx);j.turn+=clamp(j.dir-j.turn,-dt*2.6,dt*2.6);
+      if(Math.abs(j.vx)>s*.045&&Math.sign(j.vx)!==j.dir){j.wt=(j.wt||0)+dt;if(j.wt>.5){j.dir=Math.sign(j.vx);j.wt=0;j.gh=1}}else j.wt=0;j.turn=j.dir;j.gh=Math.max(0,(j.gh||0)-dt/.35);
       const im=need("sky_jelly");if(!im.complete||!im.naturalWidth)return;
       const h=w*CH/CW,i=j.f|0,q=j.f-i,tilt=clamp(j.vy/s*.9,-.35,.35)*j.dir,cell=(n,al)=>{ctx.globalAlpha=al;ctx.drawImage(im,n%4*CW,(n/4|0)*CH,CW,CH,-w/2,-h/2,w,h)};
       dot(j.x+w*.12*j.turn,j.y-h*.12,w*.75,"#c04dff",.13+(chg?.1:0)+.04*Math.sin(t*2));
-      ctx.save();ctx.translate(j.x,j.y);ctx.rotate(tilt);ctx.scale(Math.abs(j.turn)<.08?.08*(j.turn<0?-1:1):j.turn,1);
-      const al=st.sleepy?.75:1;cell(i,al);if(q>.55)cell((i+1)%12,(q-.55)/.45*al);
+      if(j.gh>0){ctx.save();ctx.translate(j.x,j.y);ctx.scale(-j.dir,1);cell(i,j.gh);ctx.restore()}ctx.save();ctx.translate(j.x,j.y);ctx.rotate(tilt);ctx.scale(j.dir,1);
+      const al=(st.sleepy?.75:1)*(1-.7*j.gh);cell(i,al);if(q>.55)cell((i+1)%12,(q-.55)/.45*al);
       ctx.globalCompositeOperation="lighter";const p=chg?.28+.24*Math.sin(t*4+j.k*4):jet>0?.35*jet:Math.max(0,.16*Math.sin(t*1.3+j.k*5));if(p>0)cell(i,p);ctx.restore();ctx.globalAlpha=1}
     return{init,center:()=>J[0]?[J[0].x,J[0].y]:anc(SZ()*.2),notify(){jet=1},feed(){jet=1},draw(dt,t){const s=SZ()*.46;if(!J.length)init();
       if(st.tap){jet=1;rings.push({x:J[0].x,y:J[0].y,t:0})}if(st.picked>5.9)jet=1;jet=Math.max(0,jet-dt*.7);
