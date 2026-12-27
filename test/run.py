@@ -24,15 +24,11 @@ def measure(n):
     sh('dumpsys gfxinfo '+H+' reset');t=time.time();time.sleep(10);g=sh('dumpsys gfxinfo '+H);d=time.time()-t
     log(n,round(d,1),'s',re.findall(r'(Total frames rendered: \d+|Janky frames: [^\n]+|50th percentile: \w+|90th percentile: \w+)',g)[:4])
 def burst(n,k=26):
-    S.run('adb shell "for i in $(seq -w 1 %d); do screencap /sdcard/b_$i.raw; done; ls /sdcard/b_*"'%k,shell=True)
-    for i in range(1,k+1):
-        adb(f'pull /sdcard/b_{i:02d}.raw b.raw');d=open('b.raw','rb').read();w,h=int.from_bytes(d[:4],'little'),int.from_bytes(d[4:8],'little')
-        from PIL import Image
-        Image.frombytes('RGBA',(w,h),d[-w*h*4:]).convert('RGB').crop((0,300,w,900)).resize((540,300)).save(f'shots/{n}_{i:02d}.jpg',quality=88)
-    sh('rm /sdcard/b_*')
-S.run('pip install pillow -q --break-system-packages',shell=True)
+    os.makedirs('shots/'+n,exist_ok=True)
+    S.run(['adb','shell','mkdir -p /sdcard/b; for i in `seq 1 %d`; do screencap -p /sdcard/b/$i.png; done'%k],timeout=200)
+    log('burst',n,adb('pull /sdcard/b shots/'+n,120).strip()[-90:]);sh('rm -r /sdcard/b')
 sh('input keyevent HOME');time.sleep(3);measure('empty home')
-for ver in ('old','pd'):
+for ver in ('pd',):
     log(ver,adb(f'install test/{ver}.apk').split());sh('am start -n app.pulsedeck/.Dashboard');time.sleep(6)
     for n in 'ab':
         draft(src='kick_'+n,stats=False,size=100);sh('am start -W -n app.pulsedeck/.WidgetStudio');time.sleep(5);T(888,218,5)
