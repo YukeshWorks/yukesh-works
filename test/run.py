@@ -1,48 +1,46 @@
-import subprocess,time,re,os
+import subprocess as S,time,re,os
 os.makedirs('shots',exist_ok=True);L=open('shots/log.txt','w')
 def log(*a): print(*a,flush=True);print(*a,file=L,flush=True)
-def sh(c): 
-    r=subprocess.run(c[1:] if c[0]=='!' else ['adb','shell',c],shell=c[0]=='!',capture_output=True,text=True,timeout=180);return (r.stdout+r.stderr).strip()
-def shot(n): subprocess.run(f'adb exec-out screencap -p > shots/{n}.png',shell=True)
-A='com.yukeshworks.pulsedeckaod'
-def top(): return re.findall(r'(?:topResumedActivity|ResumedActivity).*?u0 (\S+)',sh('dumpsys activity activities'))[:1]
-def state(n):
-    log(n,'| screen',re.findall(r'mWakefulness=(\w+)',sh('dumpsys power'))[:1],'| top',top(),'| locked',re.findall(r'(?:isKeyguardShowing|mKeyguardShowing|showing)=(\w+)',sh('dumpsys window policy; dumpsys activity activities | grep -i keyguardshowing'))[:2]);shot(n)
-def power(w): sh('input keyevent 26');time.sleep(w)
-def tap(t):
-    sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml');m=re.search(r'text="[^"]*%s[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"'%re.escape(t),x)
-    if not m: log('NOT FOUND',t);return
-    a=list(map(int,m.groups()));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');time.sleep(3)
-time.sleep(30);sh('settings put global hide_error_dialogs 1')
-log(sh('!adb install test/aod11.apk'));log('1.3 over old',sh('!adb install -r test/aod.apk'));sh('logcat -c')
+def sh(c,t=90):
+    try:return S.run('adb shell '+c if not c.startswith('!') else c[1:],shell=True,capture_output=True,text=True,timeout=t).stdout
+    except Exception as e:return 'ERR '+str(e)
+def shot(n): S.run(f'adb exec-out screencap -p > shots/{n}.png',shell=True)
+def dump():
+    sh('uiautomator dump /sdcard/u.xml');return sh('cat /sdcard/u.xml')
+def find(t,x=None):
+    x=x or dump()
+    for m in re.finditer(r'<node [^>]*>',x):
+        n=m.group(0)
+        for k in('text','content-desc'):
+            q=re.search(k+'="([^"]*)"',n)
+            if q and (q.group(1)==t or (t.endswith('*') and q.group(1).lower().startswith(t[:-1].lower()))):
+                b=[int(v) for v in re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n).group(1))];return (b[0]+b[2])//2,(b[1]+b[3])//2
+def tap(t,scroll=0):
+    for i in range(scroll+1):
+        p=find(t)
+        if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(2);log('tap',t,p);return True
+        if i<scroll: sh('input swipe 540 1900 540 1300 400');time.sleep(1)
+    log('MISSING',t);return False
 
-sh('settings put secure immersive_mode_confirmations confirmed');sh('svc power stayon false');sh('settings put global stay_on_while_plugged_in 0')
-sh('settings put system screen_off_timeout 600000');sh('locksettings set-pin 1234')
-def pin(): sh('input text 1234');sh('input keyevent 66');time.sleep(4)
-def dbl(): sh('input tap 500 700 & input tap 500 700; wait');time.sleep(4)
-
-def lock_shown(): return 'isKeyguardShowing=true' in sh('dumpsys window policy') or 'mKeyguardShowing=true' in sh('dumpsys activity activities')
-def unlock_all():
-    for k in range(3):
-        if 'mWakefulness=Awake' not in sh('dumpsys power'): sh('input keyevent 224');time.sleep(2)
-        if (top() or [''])[0].endswith('AodActivity'): sh('input keyevent 4');time.sleep(3)
-        if 'mKeyguardShowing=true' not in sh('dumpsys activity activities'): return
-        sh('wm dismiss-keyguard');time.sleep(2);pin()
-time.sleep(25)
-P=f'/data/data/{A}/shared_prefs/lock.xml';log(sh('!adb root'));time.sleep(5);sh('!adb wait-for-device')
-sh(f'am start -n {A}/.MainActivity');time.sleep(12)
-for k in range(6):
-    tap('Wait') if 'responding' in sh('uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml') else None
-    if 'name="on" value="true"' in sh('cat '+P): break
-    if not (top() or [''])[0].endswith('SetupActivity'): sh(f'am start -n {A}/.SetupActivity');time.sleep(4)
-    tap('Turn on')
-log(sh('cat '+P))
-sh(f'appops set {A} SYSTEM_ALERT_WINDOW allow');sh('input keyevent 4');time.sleep(3)
-
-sh('cmd overlay enable com.android.internal.display.cutout.emulation.hole');time.sleep(6);log(sh('cmd overlay list | grep -i cutout'))
-sh(f'am start -n {A}/.SetupActivity');time.sleep(3);shot('1_try_now');sh('input keyevent 3');time.sleep(2)
-sz=list(map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[0]));dn=int(re.findall(r'(\d+)',sh('wm density'))[0])/160
-def css(x,y,w=2): sh(f'input tap {int(x*dn)} {int(y*dn)}');time.sleep(w)
-sh(f'am start -n {A}/.MainActivity');time.sleep(20);shot('1_menu');sh('input keyevent 3');time.sleep(2);power(14);state('2_AOD')
-sh('input swipe 540 2 540 1500 200');time.sleep(5);shot('3_after_pull');state('3_end')
-log(sh('dumpsys package app.x; dumpsys package '+A+' | grep -E "versionName|versionCode"'));log('crash',re.findall(r'.*(?:FATAL EXCEPTION|Process: |pulsedeckaod).*',sh('logcat -d -b crash'))[-8:])
+log(sh('getprop ro.build.version.release'));log('2.1',sh('!adb install test/pd21.apk')[-60:]);log('2.2 over 2.1',sh('!adb install -r test/pd2.apk')[-60:])
+log(sh('dumpsys package app.pulsedeck | grep versionName'))
+sh('settings put global hide_error_dialogs 1');time.sleep(45);sh('input keyevent HOME');time.sleep(4);sh('logcat -c')
+sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(8);shot('00')
+for g in('Bugs','Spiders','Creatures','People','Moods','Pixel','More'):
+    p=find(g)
+    if not p: sh('input swipe 900 1259 300 1259 300');time.sleep(1);p=find(g)
+    log(g,p)
+    if p:
+        sh(f'input tap {p[0]} {p[1]}');time.sleep(4);shot('g_'+g)
+        log([m for m in re.findall(r'content-desc="([^"]+)"',dump())][:12])
+for i in range(3): sh('input swipe 200 1259 950 1259 200');time.sleep(.5)
+for g,n in(('Bugs','Lumen'),('Bugs','Volt'),('Spiders','Pulse'),('Spiders','Cyber Centipede')):
+    if not find(g): sh('input swipe 200 1259 950 1259 200');time.sleep(1)
+    tap(g);tap(n);time.sleep(2);shot('s_'+n.split()[0])
+    if n=='Lumen':
+        sh('input tap 888 218');time.sleep(5);shot('pin')
+        for t in('Add to home screen','Add*automatically','Add'):
+            p=find(t)
+            if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(6);log('pinned',t);break
+        sh('input keyevent HOME');time.sleep(8);shot('home1');time.sleep(.5);shot('home2');sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(5)
+log('crash',sh('logcat -d -b crash')[-3000:]);log('pd',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap" | tail'))

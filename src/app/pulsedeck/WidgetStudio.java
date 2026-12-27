@@ -94,7 +94,7 @@ public final class WidgetStudio extends Activity {
         List<String[]> all = new ArrayList<>();
         int n = 1;
         groups.removeAllViews();
-        for (String g : new String[]{"Pixel live", "People", "Creatures", "PulseDeck", "Mine"}) {
+        for (String g : new String[]{"Bugs", "Spiders", "Creatures", "People", "Moods", "Pixel", "More", "Mine"}) {
             if (g.equals("Mine") && AnimEngine.customs(this).isEmpty()) continue;
             boolean on = g.equals(group); TextView t = text(g, 13, on ? 0xFF04120D : INK, true); t.setPadding(dp(14), dp(11), dp(14), dp(11)); t.setBackground(box(on ? ACC : CARD, on ? ACC : LINE, 1, 12)); t.setSelected(on);
             t.setOnClickListener(v -> { group = g; fillTiles(); });
@@ -102,7 +102,7 @@ public final class WidgetStudio extends Activity {
         }
         ((HorizontalScrollView) tiles.getParent()).scrollTo(0, 0);
         if (group.equals("Mine")) for (String s : AnimEngine.customs(this)) all.add(new String[]{"c:" + s, "Mine " + n++});
-        else Collections.addAll(all, group.equals("Pixel live") ? AnimEngine.PIXEL : group.equals("People") ? AnimEngine.PEOPLE : group.equals("Creatures") ? AnimEngine.PETS : AnimEngine.BUILT_IN);
+        else Collections.addAll(all, AnimEngine.set(group));
         for (String[] a : all) {
             LinearLayout t = col(); t.setGravity(Gravity.CENTER); t.setPadding(dp(6), dp(8), dp(6), dp(8));
             ImageView im = new ImageView(this); im.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -124,10 +124,8 @@ public final class WidgetStudio extends Activity {
 
     private static String groupOf(String src) {
         if (src.startsWith("c:")) return "Mine";
-        if (PxArt.is(src)) return "Pixel live";
-        for (String[] a : AnimEngine.PEOPLE) if (a[0].equals(src)) return "People";
-        for (String[] a : AnimEngine.PETS) if (a[0].equals(src)) return "Creatures";
-        return "PulseDeck";
+        for (int i = 0; i < AnimEngine.GROUPS.length; i++) for (String[] a : AnimEngine.SETS[i]) if (a[0].equals(src)) return AnimEngine.GROUPS[i];
+        return "Bugs";
     }
 
     /** The one setting each live character needs. */
@@ -253,7 +251,7 @@ public final class WidgetStudio extends Activity {
     private void removeCustom() {
         if (!cfg.custom()) return;
         AnimEngine.deleteDir(new File(AnimEngine.customDir(this), cfg.src.substring(2)));
-        cfg.src = "pulse"; group = "PulseDeck"; fillTiles(); fillOptions(); changed();
+        cfg.src = "pulse"; group = groupOf(cfg.src); fillTiles(); fillOptions(); changed();
     }
 
     // ---------------------------------------------------------------- small view helpers
