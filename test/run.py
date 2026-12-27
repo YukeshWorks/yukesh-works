@@ -19,7 +19,7 @@ class Page:
                     if t: s.w=websocket.create_connection(t[0]['webSocketDebuggerUrl'],suppress_origin=True,timeout=90);s.i=0;return
                 except Exception as e: s.e=e
             time.sleep(1)
-        raise SystemExit('no web page: '+str(getattr(s,'e','not running')))
+        log('no web page',getattr(s,'e','not running'),'pid',sh('pidof '+P),sh('cat /proc/net/unix | grep -i devtools')[:500],sh(f'dumpsys package {P} | grep -i flags')[:300],adb('forward --list'));raise SystemExit(1)
     def js(s,e):
         s.i+=1;s.w.send(json.dumps({'id':s.i,'method':'Runtime.evaluate','params':{'expression':e,'awaitPromise':True,'returnByValue':True}}))
         while True:
@@ -32,7 +32,11 @@ def start():
         time.sleep(1)
     return p
 def shot(n): S.run(f'adb exec-out screencap -p > shots/{n}.png',shell=True)
-adb('root');time.sleep(3);adb('wait-for-device');time.sleep(5);sh('logcat -c')
+adb('root');time.sleep(3);adb('wait-for-device');sh('settings put global hide_error_dialogs 1');sh('settings put secure anr_show_background 0');time.sleep(35)
+for t in ('Wait','Close app'):
+    x=(sh('uiautomator dump /sdcard/u.xml'),sh('cat /sdcard/u.xml'))[1];m=re.search('text="'+t+'"[^>]*bounds="\\[(\\d+),(\\d+)\\]',x)
+    if m: sh(f'input tap {int(m[1])+20} {int(m[2])+20}');time.sleep(3)
+sh('logcat -c')
 
 def dump():
     for _ in range(4):
@@ -42,8 +46,8 @@ def dump():
     return ' / '.join(t for t in re.findall(r'(?:text|content-desc)="([^"]+)"',x))
 def media(f,kind):
     d='/sdcard/Pictures/' if kind=='images' else '/sdcard/Download/'
-    adb(f'push test/fx/{f} {d}{f}');sh(f'content call --uri content://media --method scan_file --arg {d}{f}');time.sleep(2)
-    q=sh(f'content query --uri content://media/external/{kind} --projection _id:_display_name');m=re.search(r'_id=(\d+), _display_name='+re.escape(f),q);return f'content://media/external/{kind}/'+m[1] if m else log('no media',q[:300])
+    adb(f'push test/fx/{f} {d}{f}');log(sh(f'content call --uri content://media --method scan_volume --arg external_primary')[:120]);time.sleep(3)
+    q=sh(f'content query --uri content://media/external/{kind} --projection _id:_display_name | grep {f}');m=re.search(r'_id=(\d+), _display_name='+re.escape(f),q);return f'content://media/external/{kind}/'+m[1] if m else log('no media',q[:300])
 def view(u,t): r=sh(f'am start -W -a android.intent.action.VIEW -d {u} -t {t} --grant-read-uri-permission -n {P}/app.docuflow.MainActivity');time.sleep(9);return r
 def launch(): sh(f'am force-stop {P}');sh(f'monkey -p {P} -c android.intent.category.LAUNCHER 1');time.sleep(14)
 adb('install old.apk');log('old',sh(f'dumpsys package {P} | grep versionName'))
