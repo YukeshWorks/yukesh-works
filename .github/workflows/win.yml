@@ -1,0 +1,32 @@
+name: win
+on: { push: { branches: [apk-ci], paths: ['pc/**', '.github/workflows/win.yml'] } }
+permissions: { contents: read }
+jobs:
+  w:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: build
+        shell: cmd
+        working-directory: pc
+        run: |
+          choco install innosetup -y --no-progress
+          call build_installer.bat nopause
+      - name: try it
+        shell: pwsh
+        working-directory: pc
+        run: |
+          $e = (Get-ChildItem installer_out\*.exe)[0].FullName
+          Start-Process $e '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -Wait
+          $x = "$env:LOCALAPPDATA\Programs\PulseDeck\PulseDeck.exe"
+          if (-not (Get-Process PulseDeck -ErrorAction SilentlyContinue)) { Start-Process $x }
+          Start-Sleep 25
+          Get-Process PulseDeck | Format-Table Id, WorkingSet, Responding
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          [System.Drawing.Graphics]::FromImage($m).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $m.Save("$PWD\installer_out\shot.png")
+      - uses: actions/upload-artifact@v4
+        with: { name: win, path: pc/installer_out/* }
