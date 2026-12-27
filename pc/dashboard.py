@@ -557,7 +557,7 @@ class Dashboard(QWidget):
         st = QPushButton("Stop"); st.clicked.connect(lambda: self.partner and self.partner.stop_focus()); h.addWidget(st); v.addStretch()
         # clipboard
         c, v = card("Clipboard pocket (last 10, text + images)"); g.addWidget(c, 0, 1, 2, 1)
-        hint = QLabel("Click an item to copy it again. On the desktop: click its home (cocoon, nest, shell...), or drag something onto it."); hint.setStyleSheet(f"color:{DIM};background:transparent"); v.addWidget(hint)
+        hint = QLabel("Click an item to copy it again. On the desktop: click the cocoon by the web, or drag something onto it."); hint.setStyleSheet(f"color:{DIM};background:transparent"); v.addWidget(hint)
         self.clip_list = QListWidget(); self.clip_list.setStyleSheet(f"background:{BG};border-radius:8px;padding:4px")
         self.clip_list.itemClicked.connect(lambda it: self.partner and self.partner.copy_back(self.clip_list.row(it))); v.addWidget(self.clip_list, 1)
         # downloads + reactions
@@ -570,7 +570,7 @@ class Dashboard(QWidget):
                       "(only counts keys, never records them) • naps after 10 min idle • Hex takes over if CPU stays maxed 30 s")
         info.setWordWrap(True); info.setStyleSheet(f"color:{DIM};background:transparent"); v.addWidget(info)
         h = QHBoxLayout(); v.addLayout(h)
-        for key, label in (("partner", "Partner lines"), ("typing", "Typing reactions"), ("pocket", "Its home: the clipboard"), ("chase", "Taskbar chase (every few min)"), ("bugs", "Message bugs on the web"), ("media", "Music controls + dancing")):
+        for key, label in (("partner", "Partner lines"), ("typing", "Typing reactions"), ("pocket", "Show pocket cocoon by the web"), ("chase", "Taskbar chase (every few min)"), ("bugs", "Message bugs on the web"), ("media", "Music controls + dancing")):
             cb = QCheckBox(label); cb.setChecked(self.b.cfg.get(key, True))
             cb.toggled.connect(lambda on, k=key: (self.b.cfg.update({k: on}), self.save_cfg(self.b.cfg))); h.addWidget(cb)
         cb_ = QPushButton("▶ Chase now")

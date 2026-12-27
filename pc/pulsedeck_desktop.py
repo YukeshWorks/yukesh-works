@@ -672,7 +672,6 @@ class Buddy(QWidget):
 
     def draw_web(self, p, cx, cy, box):
         if self.cfg.get("skin") in NO_WEB_SKINS:        # creatures live in their own home, no web
-            if self.cfg.get("pocket", True): return      # the clipboard home stands in this corner
             import time as _tm
             ax, ay, _ = self.web_anchor(); s = self.web_size()
             self.creature_obj().draw_home(p, ax + (0 if ax == 0 else -s * 0.9), ay if ay == 0 else ay - s, s, _tm.time(),
