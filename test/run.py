@@ -42,5 +42,12 @@ for n in 'ab':
     p=find('Add to home screen') or find('Add automatically') or find('Add')
     if p: T(*p,6)
     oversize('pin '+n);sh('input keyevent HOME');time.sleep(8);oversize('home '+n)
-sh('am force-stop com.google.android.apps.nexuslauncher');time.sleep(2);sh('input keyevent HOME');time.sleep(10);oversize('launcher restarted');measure('after launcher restart')
-shot('restart')
+
+def look(tag):
+    log(tag,'hosted',[l.strip()[:110] for l in sh('dumpsys appwidget').splitlines() if 'app.pulsedeck' in l and 'provider=' in l][-4:])
+    shot(tag+'-home');sh('input swipe 950 1200 100 1200 250');time.sleep(3)
+    for k in range(4): shot(f'{tag}-next{k}');time.sleep(.6)
+    measure(tag+' fighters page');sh('input keyevent HOME');time.sleep(3)
+look('before')
+sh('am force-stop com.google.android.apps.nexuslauncher');time.sleep(2);sh('input keyevent HOME');time.sleep(12)
+look('after');oversize('end')
