@@ -27,20 +27,20 @@ def burst(n,k=26):
     os.makedirs('shots/'+n,exist_ok=True)
     S.run(['adb','shell','mkdir -p /sdcard/b; for i in `seq 1 %d`; do screencap -p /sdcard/b/$i.png; done'%k],timeout=200)
     log('burst',n,adb('pull /sdcard/b shots/'+n,120).strip()[-90:]);sh('rm -r /sdcard/b')
-sh('input keyevent HOME');time.sleep(3);measure('empty home')
-for ver in ('pd',):
-    log(ver,adb(f'install test/{ver}.apk').split());sh('am start -n app.pulsedeck/.Dashboard');time.sleep(6)
-    for n in 'ab':
-        draft(src='kick_'+n,stats=False,size=100);sh('am start -W -n app.pulsedeck/.WidgetStudio');time.sleep(5);T(888,218,5)
-        p=find('Add to home screen') or find('Add automatically') or find('Add');log(n,'pin',p)
-        if p: T(*p,6)
-        sh('input keyevent HOME');time.sleep(8);measure(ver+' widgets '+n)
-    burst(ver)
-    if ver=='pd':
-        for k in range(2):
-            sh('input keyevent SLEEP');time.sleep(4);sh('input keyevent WAKEUP');time.sleep(1);sh('wm dismiss-keyguard');time.sleep(8);measure('after screen off %d'%k)
-        time.sleep(60);measure('a minute later');burst('late',8)
-        log('mem',sh('dumpsys meminfo '+H+' | grep "TOTAL PSS"'))
-    log(ver,'crash',sh('logcat -d -b crash')[-2500:])
-    log(sh('logcat -d | grep -iE "exceeds maximum bitmap|OutOfMemory|FAILED BINDER|ANR in" | tail -8'))
-    if ver=='old': adb('uninstall app.pulsedeck');time.sleep(4)
+
+def oversize(when):
+    x=sh('logcat -d -v threadtime');ps={l.split()[1]:l.split()[-1] for l in sh('ps -A').splitlines()[1:] if len(l.split())>2}
+    for l in x.splitlines():
+        if re.search('FAILED BINDER|exceeds maximum bitmap|TransactionTooLarge|OutOfMemory',l): log(when,ps.get(l.split()[2],'?'),l[:260])
+    k=[i for i,l in enumerate(x.splitlines()) if 'FAILED BINDER' in l]
+    if k: L_=x.splitlines();open('shots/around.txt','a').write(when+'\n'+'\n'.join(L_[max(0,k[0]-25):k[0]+40])+'\n')
+    sh('logcat -c')
+oversize('before install')
+log(adb('install test/pd.apk').split());sh('am start -n app.pulsedeck/.Dashboard');time.sleep(6);oversize('dashboard')
+for n in 'ab':
+    draft(src='kick_'+n,stats=False,size=100);sh('am start -W -n app.pulsedeck/.WidgetStudio');time.sleep(6);oversize('studio '+n);T(888,218,5)
+    p=find('Add to home screen') or find('Add automatically') or find('Add')
+    if p: T(*p,6)
+    oversize('pin '+n);sh('input keyevent HOME');time.sleep(8);oversize('home '+n)
+sh('am force-stop com.google.android.apps.nexuslauncher');time.sleep(2);sh('input keyevent HOME');time.sleep(10);oversize('launcher restarted');measure('after launcher restart')
+shot('restart')
