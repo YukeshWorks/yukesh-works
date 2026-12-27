@@ -153,3 +153,45 @@ def art_for(key):
     a = ART.get(key)
     if a and have(*a[1]): return a[0]()
     return None
+
+
+# ------------------------------------------------------------------ SHARED SET
+# The same creatures as the Android and Chrome versions, drawn from assets/clips (one sheet each).
+CLIPDIR = os.path.join(os.path.dirname(DIR), "clips")
+try:
+    with open(os.path.join(CLIPDIR, "clips.json")) as _f: CLIPS = json.load(_f)
+except Exception: CLIPS = {}
+_up = lambda u: math.sin(math.pi * max(0.0, min(1.0, u)))
+_TAU = math.pi * 2
+CLIP_TRICKS = {
+    "walk": {"Dash": (1.4, lambda u: (1.6 * _up(u), 0, {"go": 1})), "Spin": (1.6, lambda u: (0, 0, {"rot": 360 * u, "go": 1})),
+             "Jump": (1.0, lambda u: (0.3 * u * _up(u), -0.7 * _up(u), {"sc": 1 + 0.12 * _up(u)})), "Look up": (1.8, lambda u: (0, 0, {"rot": -68 * _up(u)}))},
+    "hop": {"Hop": (1.2, lambda u: (0, -0.45 * abs(math.sin(_TAU * u)), {})), "Big jump": (1.1, lambda u: (0.5 * _up(u), -0.9 * _up(u), {})),
+            "Wiggle": (1.6, lambda u: (0, 0, {"rot": 13 * math.sin(_TAU * 4 * u) * _up(u)})), "Come closer": (2.0, lambda u: (0, 0, {"sc": 1 + 0.35 * _up(u)}))},
+    "fly": {"Loop": (2.2, lambda u: (math.sin(_TAU * u) * 0.7, -(1 - math.cos(_TAU * u)) * 0.5, {})), "Zip": (1.4, lambda u: (1.6 * _up(u), -0.2 * _up(u), {})),
+            "Float up": (2.6, lambda u: (0, -0.9 * _up(u), {})), "Sway": (2.0, lambda u: (0, 0, {"rot": 17 * math.sin(_TAU * 2 * u) * _up(u)}))},
+    "still": {"Come closer": (2.4, lambda u: (0, 0, {"sc": 1 + 0.25 * _up(u)})), "Bounce": (1.2, lambda u: (0, -0.25 * abs(math.sin(_TAU * u)), {}))},
+}
+
+
+class ClipArt:
+    def __init__(self, key):
+        self.m = CLIPS[key]; self.name = self.m["name"]; self.home_name = "spot"; self.still = self.m["kind"] == "still"
+        self.TRICKS = CLIP_TRICKS[self.m["kind"]]; self.img = QPixmap(os.path.join(CLIPDIR, key + ".webp")); self.ph = 0.0; self.last = 0.0
+
+    def draw(self, p, t, moving, mood, fx):
+        m = self.m; kind = m["kind"]
+        if self.img.isNull(): return
+        dt = max(0.0, min(0.1, t - self.last)); self.last = t
+        self.ph += dt * (0.18 if kind == "walk" and not moving and not fx.get("go") else 1.0)
+        i = int(self.ph * 1000 / m["ms"]) % m["n"]; s = 2 * m["z"] * fx.get("sc", 1) / max(m["w"], m["h"]); w, h = m["w"] * s, m["h"] * s
+        y = 0.0
+        if kind == "fly": y = math.sin(t * 2.2) * 0.07 - 0.2
+        elif kind == "hop" and moving: y = -0.22 * abs(math.sin(t * 7))
+        if kind in ("still", "hop"): y += 0.8 - h / 2
+        p.save(); p.setRenderHint(QPainter.SmoothPixmapTransform)
+        if not m["flip"] and p.transform().m11() < 0: p.scale(-1, 1)
+        p.translate(0, y); p.rotate(fx.get("rot", 0))
+        p.drawPixmap(QRectF(-w / 2, -h / 2, w, h), self.img, QRectF((i % m["c"]) * m["w"], (i // m["c"]) * m["h"], m["w"], m["h"])); p.restore()
+
+    def draw_home(self, p, cx, cy, s, t, sx, sy): pass

@@ -66,6 +66,9 @@ class Avatar(QWidget):
         g = QColor(PURPLE if hexy else MINT); g.setAlpha(40)
         p.setBrush(g); p.setPen(Qt.NoPen); p.drawEllipse(self.rect().adjusted(10, 10, -10, -10))
         f = int(time.time() * 12)
+        from pulsedeck_desktop import CREATURE_SKINS
+        if self.b.cfg.get("skin") in CREATURE_SKINS:            # show the creature he actually picked
+            cr = self.b.creature_obj(); z = getattr(cr.c, "m", {}).get("z", 1.0); cr.draw(p, 100 if cr.key == "volt" else 85, 88, 100 / max(1.0, z * 0.9), time.time() % 100000, False, 1, "pulse", {}); return
         if self.b.cfg.get("skin") in ("mech", "mech2", "glitch"):
             from pulsedeck_desktop import RIG, draw_rig, MECH_COL
             p.save(); p.translate(85, 90); p.scale(0.075, 0.075)
@@ -619,13 +622,19 @@ class Dashboard(QWidget):
     # ---------------- Customize: skins + 29 moves ----------------
     def page_custom(self):
         import moves as MV
-        from pulsedeck_desktop import SKINS, MECH_COL
+        from pulsedeck_desktop import SKINS, SKIN_GROUPS, MECH_COL
         from PySide6.QtWidgets import QScrollArea
         w = QWidget(); v = QVBoxLayout(w); v.setContentsMargins(0, 12, 0, 0); v.setSpacing(12)
         top = QHBoxLayout(); v.addLayout(top)
         top.addWidget(QLabel("Skin"))
-        sk = QComboBox(); keys = list(SKINS); sk.addItems([SKINS[k] for k in keys]); sk.setCurrentIndex(keys.index(self.b.cfg.get("skin", "auto")))
-        sk.currentIndexChanged.connect(lambda i: (self.b.cfg.update(skin=keys[i]), self.save_cfg(self.b.cfg))); top.addWidget(sk)
+        grp = QComboBox(); grp.addItems(list(SKIN_GROUPS)); sk = QComboBox(); sk.setMinimumWidth(150)
+        def fill(g):
+            cur = self.b.cfg.get("skin", "auto"); keys = SKIN_GROUPS[g]; sk.blockSignals(True); sk.clear()
+            for k in keys: sk.addItem(SKINS[k], k)
+            sk.setCurrentIndex(keys.index(cur) if cur in keys else -1); sk.blockSignals(False)
+        grp.setCurrentText(next((g for g, ks in SKIN_GROUPS.items() if self.b.cfg.get("skin", "auto") in ks), "Spiders")); fill(grp.currentText())
+        grp.currentTextChanged.connect(fill)
+        sk.currentIndexChanged.connect(lambda i: i >= 0 and (self.b.cfg.update(skin=sk.itemData(i)), self.save_cfg(self.b.cfg))); top.addWidget(grp); top.addWidget(sk)
         top.addSpacing(16); top.addWidget(QLabel("Glow"))
         gl = QComboBox(); gk = list(MECH_COL); gl.addItems([g.title() for g in gk]); gl.setCurrentIndex(gk.index(self.b.cfg.get("glow", "red")))
         gl.currentIndexChanged.connect(lambda i: (self.b.cfg.update(glow=gk[i]), self.save_cfg(self.b.cfg))); top.addWidget(gl)

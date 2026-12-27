@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUNDLE = getattr(sys, "_MEIPASS", HERE)
 ASSETS = os.path.join(BUNDLE, "assets")
 APPDIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else HERE
-VERSION = "2.0.1"
+VERSION = "2.1.0"
 DATADIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "PulseDeck")
 os.makedirs(DATADIR, exist_ok=True)
 CFG = os.path.join(DATADIR, "settings.json")            # survives updates / reinstalls
@@ -54,6 +54,7 @@ LINES = {  # (clean, spicy, savage)
 }
 
 
+from creatures_art import CLIPS as _CL
 RIG = {
     "p": dict(b="body", u="upper", l="lower", bw=534, bh=752, LS=0.92, L1=299, L2=311, lp=(34, 0.45), up=32,
               ay=0.50, ax=0.42, st=170, pl=0.22, bob=10, sw=14, wv=0, f=None, speed=0.030),
@@ -66,12 +67,20 @@ RIG = {
               glitch=True, idlewave=True, travel=0.6),
     "c": dict(centi=True, code=True, bw=400, bh=400, LS=1.0, L1=1, L2=1, speed=0.02, st=1, pl=0, bob=0, sw=0, wv=0, f=None, travel=0.8),
     **{k: dict(creature=k, code=True, bw=400, bh=400, LS=1.0, L1=1, L2=1, speed=0.02, st=1, pl=0, bob=0, sw=0, wv=0, f=None,
-               travel={"firefly": 0.9, "beetle": 0.7, "volt": 0.9}[k])
-       for k in ("firefly", "beetle", "volt")},
+               travel={"firefly": 0.9, "beetle": 0.7, "volt": 0.9}.get(k, 0.9))
+       for k in ("firefly", "beetle", "volt", "m_pulse") + tuple(c for c in _CL if c not in ("pulse", "glitch", "beetle", "centi", "mech_wire"))},
     "m": dict(code=True, bw=440, bh=620, LS=1.0, L1=300, L2=330, ay=0.48, ax=0.40, st=175, pl=0.22, bob=4, sw=6,
               wv=0, f=None, speed=0.022),
 }
-SKINS = {"auto": "Pulse / Hex (story)", "pulse": "Pulse", "hex": "Hex", "mech2": "Mech spider (new look)", "glitch": "Glitch Phantom", "centi": "Cyber Centipede", "firefly": "Lumen the Firefly", "beetle": "Tank the Rhino Beetle", "volt": "Volt Crawler (side centipede)", "mech": "Mech wire (PulseDeck 1.8)"}
+# Same names and groups as the Chrome and Android versions.
+from creatures_art import CLIPS
+RIGS = ("pulse_spider", "hex_spider", "mech_spider", "glitch", "centi", "mech_wire", "beetle")          # Windows draws these live, leg by leg
+SPIDERS = {"auto": "Pulse / Hex (story)", "pulse": "Pulse", "hex": "Hex", "mech2": "Mech spider", "glitch": "Glitch Phantom", "centi": "Cyber Centipede", "mech": "Mech wire"}
+# "pulse" already means the walking spider here, so the headphones mood is stored as "m_pulse"
+CLIP_SKINS = {("m_pulse" if k == "pulse" else k): v for k, v in CLIPS.items() if k not in RIGS}
+SKIN_GROUPS = {"Bugs": ["firefly", "volt", "beetle"], "Spiders": list(SPIDERS)}
+for _k, _v in CLIP_SKINS.items(): SKIN_GROUPS.setdefault(_v["group"], []).append(_k)
+SKINS = {**SPIDERS, "firefly": "Lumen", "volt": "Volt", "beetle": "Tank", **{k: v["name"] for k, v in CLIP_SKINS.items()}}
 MECH_COL = {"red": (255, 73, 62), "mint": (60, 230, 170), "cyan": (40, 190, 255), "gold": (255, 170, 40), "violet": (170, 90, 255)}
 
 
@@ -253,7 +262,7 @@ def _crash_log(where):
 def name_in_spider(n): return n in MV.TRICKS
 
 
-CREATURE_SKINS = ("firefly", "beetle", "volt")
+CREATURE_SKINS = ("firefly", "beetle", "volt") + tuple(CLIP_SKINS)
 NO_WEB_SKINS = CREATURE_SKINS          # these live in their own homes, not webs
 
 
@@ -593,6 +602,8 @@ class Buddy(QWidget):
         for d_ in self.debris: d_[0] += d_[2]; d_[3] += 0.18; d_[1] += d_[3]; d_[4] += d_[5]
         self.debris = [d_ for d_ in self.debris if d_[1] < self.height() + 30]
         roaming = self.mode in ("pulse", "hex")
+        if self.cfg.get("skin") in CLIP_SKINS and CLIP_SKINS[self.cfg["skin"]]["kind"] == "still":      # people and scenes sit in one place
+            m_ = self.margin(); self.x = self.tx = min(max(self.width() * 0.8, m_), max(m_, self.width() - m_))
         sc = self.size_pct() / 100
         W = self.width()
         if self.trick and self.t - self.trick[1] > self.trick[2] * 60: self.trick = None

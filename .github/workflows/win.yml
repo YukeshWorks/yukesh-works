@@ -4,29 +4,42 @@ permissions: { contents: read }
 jobs:
   w:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    defaults: { run: { shell: pwsh, working-directory: pc } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - name: build
-        shell: cmd
-        working-directory: pc
+      - { name: deps, timeout-minutes: 6, run: 'pip install --quiet -r requirements.txt pyinstaller pycaw comtypes; pip install --quiet --only-binary :all: winsdk; pip list' }
+      - name: app
+        timeout-minutes: 12
         run: |
-          choco install innosetup -y --no-progress
-          call build_installer.bat nopause
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name PulseDeck --icon pulsedeck.ico --add-data "assets;assets" --add-data "pulsedeck.ico;." --hidden-import dashboard --hidden-import features --hidden-import moves --hidden-import updater --hidden-import centipede --hidden-import creatures --hidden-import creatures_art --hidden-import send2trash --hidden-import winsdk --hidden-import pycaw --hidden-import comtypes --collect-submodules winsdk.windows.media --hidden-import PySide6.QtNetwork pulsedeck_desktop.py
+          Get-ChildItem dist\PulseDeck -Recurse -Filter "qwebp*"
+      - name: installer
+        timeout-minutes: 6
+        run: |
+          $i = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $i) { choco install innosetup -y --no-progress | Out-Null; $i = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1 }
+          & $i.FullName /Q installer.iss; Get-ChildItem installer_out
       - name: try it
-        shell: pwsh
-        working-directory: pc
+        timeout-minutes: 6
         run: |
           $e = (Get-ChildItem installer_out\*.exe)[0].FullName
-          Start-Process $e '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-' -Wait
+          Start-Process $e '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-'; Start-Sleep 45
           $x = "$env:LOCALAPPDATA\Programs\PulseDeck\PulseDeck.exe"
           if (-not (Get-Process PulseDeck -ErrorAction SilentlyContinue)) { Start-Process $x }
-          Start-Sleep 25
+          Start-Sleep 20
           Get-Process PulseDeck | Format-Table Id, WorkingSet, Responding
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
-          $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height
-          [System.Drawing.Graphics]::FromImage($m).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $m.Save("$PWD\installer_out\shot.png")
-      - uses: actions/upload-artifact@v4
+          function Snap($n) { $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($m).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $m.Save("$PWD\installer_out\$n.png") }
+          Snap a
+          $c = Get-ChildItem $env:APPDATA,$env:LOCALAPPDATA -Recurse -Filter settings.json -ErrorAction SilentlyContinue | Where-Object FullName -match PulseDeck | Select-Object -First 1
+          "settings: $($c.FullName)"
+          foreach ($k in 'yumi','boxer','volt') {
+            Stop-Process -Name PulseDeck -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+            $f = if ($c) { $c.FullName } else { "$env:APPDATA\PulseDeck\settings.json" }; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
+            [IO.File]::WriteAllText($f, "{`"skin`": `"$k`", `"size`": 90}"); Start-Process $x; Start-Sleep 12; Snap $k }
+      - if: always()
+        uses: actions/upload-artifact@v4
         with: { name: win, path: pc/installer_out/* }
