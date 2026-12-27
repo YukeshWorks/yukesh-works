@@ -142,7 +142,8 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
       <p class="lbl">Motion</p>
       <div class="seg wide" id="customMotion"><button data-cm="float">Float</button><button data-cm="breathe">Breathe</button><button data-cm="still">Still</button></div>
     </div>
-    <div id="nestOpts" class="card" style="display:none"><div class="rowc"><div><b class="ct">Nest in the corner</b><p class="sub2">Off: it only flies and hangs from the camera</p></div><div class="sw"><input type="checkbox" id="nest"><span></span></div></div></div>
+    <div id="nestOpts" class="card" style="display:none;margin-top:12px"><div class="rowc"><div><b class="ct">Nest</b><p class="sub2">Off: it only flies and hangs from the camera</p></div><div class="sw"><input type="checkbox" id="nest"><span></span></div></div>
+      <div id="nestPlace"><p class="lbl">Where is the nest?</p><div class="seg wide" id="nestSeg" style="display:grid;grid-template-columns:1fr 1fr"><button data-n="tl">Top left</button><button data-n="tr">Top right</button><button data-n="ml">Middle left</button><button data-n="mr">Middle right</button><button data-n="bl">Bottom left</button><button data-n="br">Bottom right</button></div></div></div>
     <div id="webOpts" class="card" style="display:none">
       <b class="ct">Web setup</b>
       <div class="rowc"><span class="lbl">Web size</span><output id="webSizeOut"></output></div><input type="range" id="webSize" min="40" max="220">
@@ -226,15 +227,15 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   <div class="dock"><button class="go" id="start">Start Always-On</button></div>
 </div>
 
-<script src="../aod/hd.js?55"></script>
-<script src="../aod/home.js?55"></script>
-<script src="../aod/px.js?55"></script>
-<script src="../aod/light.js?55"></script>
-<script src="../aod/bugs.js?55"></script>
-<script src="../aod/crew.js?55"></script>
-<script src="../aod/ronin.js?55"></script>
-<script src="../aod/bats.js?55"></script>
-<script src="../aod/valka.js?55"></script>
+<script src="../aod/hd.js?56"></script>
+<script src="../aod/home.js?56"></script>
+<script src="../aod/px.js?56"></script>
+<script src="../aod/light.js?56"></script>
+<script src="../aod/bugs.js?56"></script>
+<script src="../aod/crew.js?56"></script>
+<script src="../aod/ronin.js?56"></script>
+<script src="../aod/bats.js?56"></script>
+<script src="../aod/valka.js?56"></script>
 <script>
 "use strict";
 // ---------- settings ----------
@@ -314,7 +315,7 @@ function buildMenu(){
   $("cmOpts").style.display=S.cStyle==="custom"?"block":"none";$("cmEveryBox").style.display=S.cmWhen==="every"?"block":"none";$("cmDur").parentElement&&($("cmDur").style.display=$("cmDurOut").parentElement.style.display=(S.cmWhen==="always"||S.cmWhen==="full")?"none":"");
   lightMenu();
   for(const k of ["cmHide"]){$(k).checked=!!S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
-  for(const k of ["nest"]){$(k).checked=S[k]!==false;$(k).onchange=e=>{S[k]=e.target.checked;save();drawn=null}}
+  $("nest").checked=S.nest!==false;$("nest").onchange=e=>{S.nest=e.target.checked;save();buildMenu();drawn=null};$("nestPlace").style.display=S.nest===false?"none":"block";document.querySelectorAll("#nestSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.n===(S.nestAt||(/^[tb][lr]$/.test(S.pos)?S.pos:"br")));b.onclick=()=>{S.nestAt=b.dataset.n;save();buildMenu();drawn=null;$("pv").scrollIntoView({behavior:"smooth",block:"center"})}})
   for(const k of ["autoCharge","intro","charge","night"]){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
   for(const k of ["bright","radius","nFrom","nTo","size","webSize","spSize","nlSize","nlBright","awayMin","deepMin","cmDur","cmEvery","cmSize","cmOp"]){if(S[k]==null)S[k]=DEF[k];$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.type==="range"?+e.target.value:e.target.value;save();outs();if(k.startsWith("cm"))cmPrevUntil=performance.now()+2500;if(k==="size"||k==="webSize"||k==="spSize")drawn=null}}
   outs();
@@ -1462,7 +1463,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){if(es){es.
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn||document.hidden)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="55";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
+const VER="56";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
 function checkVer(){fetch("../aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());fresh()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../aod/sw.js").catch(()=>{});

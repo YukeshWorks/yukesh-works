@@ -7,7 +7,7 @@ window.BATS=()=>{
     let mode,mt,stay,f,x,y,vx,vy,dir,turn,tx,ty,wait,sw,sv,old,fade,parts,bolts,act,ax0,ay0,ax1,ay1,grow,gA,flash,seen,shown,nextAct,cx=0,cy=0,plan,peek=0,rain,want=0,ghost=0;
     const im=n=>need(k+"_"+n),rdy=n=>{const i=im(n);return i.complete&&i.naturalWidth>0};
     const sc=()=>SZ()*.42/350,camY=()=>(running?NY()+(S.holeR||11):24)-3,nestW=()=>SZ()*.27;
-    const nest=()=>{const w=nestW(),p=/^[tb][lr]$/.test(S.pos)?S.pos:"br",m=w*.62+8;return[p[1]==="l"?m:W-m,p[0]==="t"?m+44:H-m-30]};
+    const nest=()=>{const w=nestW(),p=/^[tmb][lr]$/.test(S.nestAt||"")?S.nestAt:/^[tb][lr]$/.test(S.pos)?S.pos:"br",m=w*.62+8;return[p[1]==="l"?m:W-m,p[0]==="t"?m+44:p[0]==="m"?H*.5:H-m-30]};
     function init(){for(const n of["low","fly","chg"])im(n);mode=null;mt=0;f=0;x=NX();y=camY();vx=vy=0;dir=turn=1;tx=x;ty=y;wait=0;sw=.25;sv=0;old=null;fade=1;parts=[];bolts=[];act=null;grow=0;gA=0;flash=0;shown=0;nextAct=rnd(8,14);plan="nest";peek=0;rain=[]}
     function cell(n,i,al,g=ctx){const s=im(n),c=M[k+"_"+n];if(!s.complete||!s.naturalWidth||al<=.004)return;i=clamp(i|0,0,c[0]-1);g.globalAlpha=Math.min(1,al);g.drawImage(s,i%c[5]*c[1],(i/c[5]|0)*c[2],c[1],c[2],c[3],c[4],c[1]/Q,c[2]/Q);g.globalAlpha=1}
     const go=(n,i=0)=>{if(gA)old=[gA,f];gA=n;f=i;fade=old?0:1};
