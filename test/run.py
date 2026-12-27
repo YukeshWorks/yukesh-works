@@ -41,29 +41,27 @@ def pin(cat=None):
     sh('input keyevent HOME');time.sleep(8)
 def pdlog(): log('  log:',sh('logcat -d | grep -E "PulseDeck *:" | tail -3').strip());
 
-def widgetpage():
-    sh('input keyevent HOME');time.sleep(3)
-    for i in range(3):
-        if 'RAM ' in dump(): return True
-        sh('input swipe 950 1200 150 1200 250');time.sleep(3)
-    return False
-def timeout_wake(gap):
-    """the screen goes off by itself and is woken again before the phone locks: no unlock happens"""
-    sh('dumpsys battery unplug');sh('settings put global stay_on_while_plugged_in 0');sh('settings put system screen_off_timeout 5000');sh('input swipe 540 1300 540 1300 50')
-    for i in range(60):
-        if 'mWakefulness=Awake' not in sh('dumpsys power | grep mWakefulness='): break
-        time.sleep(.5)
-    log('   screen:',sh('dumpsys power | grep mWakefulness=').strip());time.sleep(gap);sh('settings put system screen_off_timeout 1800000');sh('input keyevent WAKEUP');time.sleep(1.5)
-    log('   keyguard:',re.findall(r'mKeyguardShowing=\w+|isKeyguardShowing=\w+|showing=\w+',sh('dumpsys window policy') )[:2])
-sh('settings put global hide_error_dialogs 1');sh('settings put system screen_off_timeout 1800000');sh('settings put secure lock_screen_lock_after_timeout 30000')
-log('2.2',sh('!adb install test/pd22.apk')[-10:].strip());time.sleep(40);sh('wm dismiss-keyguard');sh('input keyevent HOME');time.sleep(4)
-pin();log('2.2 page',widgetpage(),'moving',moving());shot('a_fresh22')
-timeout_wake(2);log('2.2 screen timed out, woken:',moving());time.sleep(20);log('   20 s later:',moving());time.sleep(70);log('   90 s later:',moving());shot('a_after22')
-sh('logcat -c');log('2.3',sh('!adb install -r test/pd2.apk')[-10:].strip());time.sleep(12);log('page',widgetpage());log(sh('dumpsys package app.pulsedeck | grep versionName').strip());time.sleep(3);log('2.3 fresh moving',moving());shot('b_fresh23')
-for g in(2,8):
-    timeout_wake(g);log('2.3 screen timed out, woken:',moving());time.sleep(4);log('   4 s later:',moving())
-sh('input keyevent HOME');time.sleep(1);widgetpage();sh('am kill app.pulsedeck');log('pid after kill',sh('pidof app.pulsedeck').strip())
-timeout_wake(2);log('2.3 app not running, woken:',moving());time.sleep(65);log('   65 s later:',moving())
-sh('input keyevent SLEEP');time.sleep(75);sh('input keyevent WAKEUP');time.sleep(1);sh('wm dismiss-keyguard');time.sleep(3);log('2.3 long sleep and unlock:',moving());shot('b_after23')
-for i in range(6):time.sleep(60);log('   minute',i+1,moving())
-log('pd',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap" | tail'));log('crash',sh('logcat -d -b crash')[-2000:])
+
+def last():
+    sh('input keyevent HOME');time.sleep(2)
+    for i in range(3): sh('input swipe 950 1200 150 1200 250');time.sleep(1.5)
+    time.sleep(2)
+def kick(name='Kickboxer'):
+    tap('People');time.sleep(3);tap(name,3);time.sleep(4)
+def ver(): return re.findall(r'version(?:Code|Name)=\S+',sh('dumpsys package app.pulsedeck'))
+def widgets(): return len(set(re.findall(r'AppWidgetId\{?\D*(\d+)|\bid=(\d+)',sh('dumpsys appwidget | grep -A2 "app.pulsedeck/.AnimWidget"'))))
+def info(): sh('!adb shell dumpsys appwidget > shots/aw_%d.txt'%int(time.time()))
+sh('settings put global hide_error_dialogs 1');sh('locksettings set-disabled true');sh('settings put system screen_off_timeout 1800000')
+log('install 2.3',sh('!adb install test/pd23.apk')[-10:].strip(),ver());time.sleep(30);sh('input keyevent HOME');time.sleep(3)
+pin(kick);last();log('2.3 kickboxer widget moving',moving());shot('a_23_home');info()
+sh('logcat -c');t=S.run('adb install -r test/pd2.apk',shell=True,capture_output=True,text=True);log('UPDATE to 2.4 over 2.3:',t.stdout.strip()[-60:],t.stderr.strip()[-200:],ver())
+time.sleep(12);last();log('after update, same widget moving',moving());info()
+for i in range(8): shot(f'b_24_home{i}');time.sleep(.8)
+offon(8);log('after screen off/on',moving(10));shot('b_after_off')
+sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(9);shot('c_studio');kick('Kickboxer 2');shot('c_studio_kick2');log('studio preview moving',moving(4))
+pin(lambda:kick('Kickboxer 2'));last();log('2.4 new Kickboxer 2 widget moving',moving(8))
+for i in range(4): shot(f'd_two{i}');time.sleep(1.1)
+pin(lambda:(tap('Creatures'),time.sleep(2),tap('Ember Bat',2),time.sleep(3)));last();shot('e_ember');log('Ember widget moving',moving())
+time.sleep(330);log('after 5.5 min',moving(8));shot('e_later')
+sh('am start -n app.pulsedeck/.MainActivity');time.sleep(5);shot('f_main')
+log('alive',sh('pidof app.pulsedeck').strip());log('warn',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap|TransactionTooLarge|Error inflating RemoteViews" | tail -12'));log('crash',sh('logcat -d -b crash')[-3000:])
