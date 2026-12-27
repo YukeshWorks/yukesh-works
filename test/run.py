@@ -1,5 +1,4 @@
 import subprocess as S,time,re,os,io
-S.run('pip install -q --break-system-packages pillow numpy',shell=True)
 from PIL import Image,ImageChops
 os.makedirs('shots',exist_ok=True);L=open('shots/log.txt','w')
 def log(*a): print(*a,flush=True);print(*a,file=L,flush=True)
@@ -22,7 +21,6 @@ def tap(t,scroll=0):
         p=find(t)
         if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(2);log('tap',t,p);return True
         if i<scroll: sh('input swipe 540 1900 540 1300 400');time.sleep(1)
-    log('MISSING',t);return False
 
 def grab():
     return Image.open(io.BytesIO(S.run('adb exec-out screencap -p',shell=True,capture_output=True).stdout)).convert('L')
