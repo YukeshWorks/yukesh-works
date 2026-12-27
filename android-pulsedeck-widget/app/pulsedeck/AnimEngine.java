@@ -77,6 +77,19 @@ final class AnimEngine {
     }
 
     // ---------------------------------------------------------------- importing the user's own media
+    /** Looks inside the file: files kept in Documents often carry no type or a wrong one. */
+    private static boolean isVideo(Context c, Uri u) {
+        byte[] h = new byte[12]; int n = 0;
+        try (InputStream in = c.getContentResolver().openInputStream(u)) { for (int r; n < 12 && (r = in.read(h, n, 12 - n)) > 0; ) n += r; } catch (IOException | RuntimeException ignored) { }
+        if (n == 12) {
+            String s = new String(h, java.nio.charset.StandardCharsets.ISO_8859_1), brand = s.substring(8);
+            if (s.startsWith("ftyp", 4)) return !brand.matches("hei.|hev.|mif1|msf1|avif|avis");      // MP4 and MOV, but not HEIC or AVIF photos
+            if (s.startsWith("\u001aE\u00df\u00a3") || s.startsWith("RIFF") && brand.equals("AVI ")) return true;
+            if (s.startsWith("GIF8") || s.startsWith("\u0089PNG") || s.startsWith("\u00ff\u00d8") || s.startsWith("RIFF")) return false;
+        }
+        return String.valueOf(c.getContentResolver().getType(u)).startsWith("video/");
+    }
+
     /** Returns the new folder name. Runs off the main thread. */
     static String importMedia(Context c, List<Uri> uris) throws Exception {
         List<Uri> list = new ArrayList<>(uris);
@@ -88,8 +101,7 @@ final class AnimEngine {
         int interval = 83;
         try {
             Uri first = list.get(0);
-            String type = String.valueOf(c.getContentResolver().getType(first));
-            if (type.startsWith("video/")) interval = video(c, first, d);
+            if (isVideo(c, first)) interval = video(c, first, d);
             else if (list.size() > 1) {
                 int i = 0;
                 for (Uri u : list) { if (i >= MAX_FRAMES) break; Bitmap b = still(c, u); if (b != null) write(b, d, i++); }

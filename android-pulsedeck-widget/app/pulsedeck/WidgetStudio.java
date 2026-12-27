@@ -227,10 +227,26 @@ public final class WidgetStudio extends Activity {
         if (!ok) new AlertDialog.Builder(this).setTitle("Add it from your home screen").setMessage("Long-press an empty spot, open Widgets, find PulseDeck and drag Animation into place. It will use the look you set here.").setPositiveButton("OK", null).show();
     }
 
+    /** Two doors: the gallery, and the phone's own file browser with nothing hidden or greyed out. */
     private void pick() {
+        new AlertDialog.Builder(this).setTitle("Where is your picture?")
+            .setItems(new String[]{"Gallery (photos and videos)", "Files (Documents, Downloads, any folder)"}, (d, w) -> { if (w == 0) gallery(); else files(); }).show();
+    }
+
+    private void gallery() {
         Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
             .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"}).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        try { startActivityForResult(i, 1); } catch (RuntimeException e) { Toast.makeText(this, "No file picker found on this phone", Toast.LENGTH_LONG).show(); }
+        try { startActivityForResult(i, 1); } catch (RuntimeException e) { files(); }
+    }
+
+    private void files() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        if (android.os.Build.VERSION.SDK_INT >= 26) i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+            android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents"));
+        try { startActivityForResult(i, 1); } catch (RuntimeException e) {
+            try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1); }
+            catch (RuntimeException x) { Toast.makeText(this, "No file picker found on this phone", Toast.LENGTH_LONG).show(); }
+        }
     }
 
     @Override protected void onActivityResult(int q, int r, Intent d) {
@@ -244,7 +260,7 @@ public final class WidgetStudio extends Activity {
             try {
                 String n = AnimEngine.importMedia(getApplicationContext(), u);
                 ui.post(() -> { cfg.src = "c:" + n; group = "Mine"; fillTiles(); fillOptions(); changed(); });
-            } catch (Exception e) { ui.post(() -> Toast.makeText(this, "Couldn't read that file. Try a PNG, JPG, GIF or MP4.", Toast.LENGTH_LONG).show()); }
+            } catch (Exception e) { ui.post(() -> Toast.makeText(this, "That file isn't a picture or video. Pick a PNG, JPG, WebP, GIF or MP4.", Toast.LENGTH_LONG).show()); }
         });
     }
 
