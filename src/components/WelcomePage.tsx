@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, ExternalLink, ArrowRight } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, ArrowRight } from "lucide-react";
 import projectsFolder from "@/assets/projects-folder.jpg";
+import posterIcon from "@/assets/apps/icons/poster.webp";
+
+// Served by the GitHub Pages build only (see deploy-pages.yml).
+const POSTER_APK = "https://yukeshworks.github.io/yukesh-works/biscuit-poster/BISCUIT-Poster-1.1.apk";
 
 interface WelcomePageProps {
   onBack: () => void;
@@ -211,6 +215,28 @@ const WelcomePage = ({ onBack }: WelcomePageProps) => {
                 <ExternalLink className="w-3 h-3" />
               </div>
             </div>
+          </div>
+        </a>
+
+        {/* App only listed here, behind the passcode */}
+        <a
+          href={POSTER_APK}
+          download
+          aria-label="Download BISCUIT Poster"
+          className="group mt-4 w-full max-w-sm"
+          style={{
+            opacity: phase >= 5 ? 1 : 0,
+            transform: `translateY(${phase >= 5 ? 0 : 20}px)`,
+            transition: `opacity 0.7s ${ease} 0.12s, transform 0.7s ${ease} 0.12s`,
+          }}
+        >
+          <div className="flex items-center gap-4 rounded-xl border border-white/10 bg-black/50 p-4 text-left transition-transform duration-300 group-hover:scale-[1.02]">
+            <img src={posterIcon} alt="" width={256} height={256} className="h-12 w-12 rounded-[24%] border border-white/10" />
+            <div className="min-w-0 flex-1">
+              <p className="mb-1 font-display text-sm font-bold tracking-wide text-white">BISCUIT Poster</p>
+              <p className="text-xs text-white/60">Android app, 59 MB</p>
+            </div>
+            <Download className="h-4 w-4 text-white/60 transition-colors duration-300 group-hover:text-white" aria-hidden="true" />
           </div>
         </a>
       </div>
