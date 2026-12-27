@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/anim_flipper" android:layout_width="fill_parent" android:layout_height="fill_parent" android:flipInterval="83" android:autoStart="true" android:animateFirstView="false" android:importantForAccessibility="noHideDescendants" />

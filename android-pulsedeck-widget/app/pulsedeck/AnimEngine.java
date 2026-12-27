@@ -25,8 +25,8 @@ final class AnimEngine {
     /** The same creatures, names and groups as the Windows, Chrome and AOD versions. */
     static final String[][] BUGS = {{"lumen", "Lumen"}, {"volt", "Volt"}, {"beetle", "Tank"}};
     static final String[][] SPIDERS = {{"pulse_spider", "Pulse"}, {"hex_spider", "Hex"}, {"m_pulse", "Pulse moods"}, {"m_hex", "Hex moods"}, {"mech_spider", "Mech spider"}, {"glitch", "Glitch Phantom"}, {"nox", "Nox"}, {"centi", "Cyber Centipede"}, {"mech_wire", "Mech wire"}, {"web", "Spider web"}};
-    static final String[][] PETS = {{"ghost", "Ghost"}, {"jelly", "Jellyfish"}, {"heart", "Dragon heart"}, {"mecha", "Mecha core"}, {"yumi", "Yumi"}, {"rift", "Rift bat"}, {"bat", "Vesper bat"}, {"paws", "Paw trail"}};
-    static final String[][] PEOPLE = {{"kick_a", "Kickboxer"}, {"kick_b", "Kickboxer 2"}, {"boxer", "Boxer"}, {"smoke_a", "Last light"}, {"smoke_b", "Last light 2"}, {"campfire", "Campfire"}, {"ramen", "Night ramen"}, {"guitar", "Rooftop"}, {"smith", "Swordsmith"}};
+    static final String[][] PETS = {{"ember", "Ember Bat"}, {"ember_hang", "Ember asleep"}, {"storm", "Storm Bat"}, {"storm_hang", "Storm asleep"}, {"ghost", "Ghost"}, {"jelly", "Jellyfish"}, {"heart", "Dragon heart"}, {"mecha", "Mecha core"}, {"yumi", "Yumi"}, {"paws", "Paw trail"}};
+    static final String[][] PEOPLE = {{"ronin", "Ronin-0"}, {"valka", "Valka"}, {"kick_a", "Kickboxer"}, {"kick_b", "Kickboxer 2"}, {"boxer", "Boxer"}, {"smoke_a", "Last light"}, {"smoke_b", "Last light 2"}, {"campfire", "Campfire"}, {"ramen", "Night ramen"}, {"guitar", "Rooftop"}, {"smith", "Swordsmith"}};
     static final String[][] PIXEL = {{"px_run", "Day runner"}, {"px_sand", "Sand clock"}, {"px_fire", "Battery fire"}, {"px_tank", "Water tank"}, {"px_mine", "Focus miner"}, {"px_tree", "Streak tree"}, {"px_rocket", "Exam rocket"}, {"px_home", "Weather house"}};
     static final String[][] MORE = {{"spider", "Thread spider"}, {"signal", "Signal spirit"}, {"sweeper", "Sweeper"}, {"battery_eye", "Eye left"}, {"motion_eye", "Eye right"}, {"motion_rack", "RAM rack"}, {"motion_relay", "Relay"}, {"motion_archive", "Archive"}, {"motion_buds", "Buds"}};
     static final String[] GROUPS = {"Bugs", "Spiders", "Creatures", "People", "Pixel", "More"};
@@ -302,14 +302,16 @@ final class AnimEngine {
 
         String pkg = c.getPackageName();
         RemoteViews v = new RemoteViews(pkg, res(c, "layout", "anim_widget"));
-        int flip = res(c, "id", "anim_flipper");
-        v.removeAllViews(flip);
+        // A fresh flip-book every time. Android's own one stops when the screen goes off and may never hear that it is on again.
+        int flip = res(c, "id", "anim_flipper"), reel = res(c, "id", "anim_reel");
+        RemoteViews book = new RemoteViews(pkg, res(c, "layout", "anim_flip"));
         for (Bitmap b : clip.frames) {
             RemoteViews f = new RemoteViews(pkg, res(c, "layout", "anim_frame"));
             f.setImageViewBitmap(res(c, "id", "anim_image"), b);
-            v.addView(flip, f);
+            book.addView(flip, f);
         }
-        v.setInt(flip, "setFlipInterval", clip.interval);
+        book.setInt(flip, "setFlipInterval", clip.interval);
+        v.removeAllViews(reel); v.addView(reel, book);
         if (!clip.frames.isEmpty()) {
             Bitmap b = clip.frames.get(0);
             float s = Math.min(W * a.size / 100f / b.getWidth(), H * a.size / 100f / b.getHeight());

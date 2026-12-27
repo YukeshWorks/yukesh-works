@@ -10,10 +10,16 @@ public final class AnimWidget extends AppWidgetProvider {
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { later(c, m, ids, null); }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { later(c, m, new int[]{id}, null); }
     @Override public void onDeleted(Context c, int[] ids) { for (int i : ids) AnimConfig.delete(c, i); }
-    @Override public void onDisabled(Context c) { PxArt.refresh(c, false); }
+    @Override public void onDisabled(Context c) { PxArt.refresh(c, false); if (!KeepAlive.any(c)) KeepAlive.stop(c); }
 
     @Override public void onReceive(Context c, Intent i) {
         String a = i.getAction();
+        if (KeepAlive.BEAT.equals(a)) {
+            final boolean go = KeepAlive.due(c, i.getBooleanExtra("now", false)); KeepAlive.start(c); if (!go) return;
+            final AppWidgetManager w = AppWidgetManager.getInstance(c); final PendingResult r = goAsync(); final Context app = c.getApplicationContext();
+            new Thread(() -> { try { for (int id : w.getAppWidgetIds(new ComponentName(app, AnimWidget.class))) update(app, w, id); KeepAlive.main(app); android.util.Log.i("PulseDeck", "widgets restarted"); } finally { r.finish(); } }).start(); return;
+        }
+        KeepAlive.start(c);
         if (PxArt.TAP.equals(a) || PxArt.TICK.equals(a)) {
             final String src = i.getStringExtra("src");
             AppWidgetManager m = AppWidgetManager.getInstance(c);
