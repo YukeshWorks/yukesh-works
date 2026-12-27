@@ -26,5 +26,6 @@ const sealed = items.map(({ path, name, type, ...item }) => {
 const salt = randomBytes(16), iv = randomBytes(12), iterations = 1_000_000;
 const data = seal(pbkdf2Sync(code, salt, iterations, 32, "sha256"), iv, Buffer.from(JSON.stringify(sealed)));
 writeFileSync(new URL("../src/assets/locker.json", import.meta.url), `${JSON.stringify({ v: 1, iterations, salt: salt.toString("base64"), iv: iv.toString("base64"), data: data.toString("base64") }, null, 2)}\n`);
-for (const f of old) rmSync(new URL(f, dir));
+const used = sealed.flatMap(i => (i.file ? [i.file.url.split("/").pop()] : []));
+for (const f of old) if (!used.includes(f)) rmSync(new URL(f, dir)); // an item that already has "file" keeps it
 console.log(`Locked ${sealed.length} items.`);
