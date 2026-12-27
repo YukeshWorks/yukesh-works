@@ -317,7 +317,7 @@ final class AnimEngine {
     static RemoteViews widget(Context c, AnimConfig a, int id, int wDp, int hDp) {
         DisplayMetrics dm = new DisplayMetrics();
         ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
-        long screen = (long) dm.widthPixels * dm.heightPixels, budget = Math.min(14_000_000L, (a.src.startsWith("kick_") ? 11 : 8) * screen / 2);      // Android allows about 6 bytes per screen pixel
+        long screen = (long) dm.widthPixels * dm.heightPixels, budget = Math.min(14_000_000L, (a.src.startsWith("c:") || PxArt.is(a.src) ? 8 : 11) * screen / 2);      // Android allows about 6 bytes per screen pixel
         int W = Math.round(wDp * dm.density), H = Math.round(hDp * dm.density);
         int box = Math.max(24, Math.round(Math.max(W, H) * a.size / 100f));
         Clip clip = bake(c, a, box, budget);
@@ -364,10 +364,10 @@ final class AnimEngine {
 
     /** Pictures are placed with padding, the one position every launcher can set. */
     private static void layers(Context c, RemoteViews book, int flip, Clip clip, float s, int w, int h) {
-        int layout = res(c, "layout", "anim_layers"); int[] ids = new int[Reel.LAYERS];
+        int layout = res(c, "layout", "anim_layers"), two = res(c, "layout", "anim_layers2"); int[] ids = new int[Reel.LAYERS];
         for (int i = 0; i < ids.length; i++) ids[i] = res(c, "id", "anim_l" + i);
         for (Reel.Cell[] step : clip.cells) {
-            RemoteViews f = new RemoteViews(c.getPackageName(), layout);
+            RemoteViews f = new RemoteViews(c.getPackageName(), step.length > 2 ? layout : two);
             for (int i = 0; i < step.length; i++) {
                 Reel.Cell x = step[i]; int l = Math.max(0, Math.round(x.l * s)), t = Math.max(0, Math.round(x.t * s));
                 f.setImageViewBitmap(ids[i], x.b);
