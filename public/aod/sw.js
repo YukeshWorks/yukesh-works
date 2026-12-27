@@ -1,4 +1,4 @@
-const C="pdaod-v48",F=["./","./art/meta.json","./index.html","./px.js?48","./light.js?48","./bugs.js?48","./crew.js?48","./manifest.json","./icon-192.png","./icon-512.png"];
+const C="pdaod-v49",F=["./","./art/meta.json","./index.html","./px.js?49","./light.js?49","./bugs.js?49","./crew.js?49","./ronin.js?49","./manifest.json","./icon-192.png","./icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:"reload"})))));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith("pdaod")).map(x=>caches.delete(x)))));self.clients.claim()});
 // Saved copy first, so it opens at once on the lock screen; the newest one is fetched quietly for next time.

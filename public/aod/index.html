@@ -225,10 +225,11 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   <div class="dock"><button class="go" id="start">Start Always-On</button></div>
 </div>
 
-<script src="../aod/px.js?48"></script>
-<script src="../aod/light.js?48"></script>
-<script src="../aod/bugs.js?48"></script>
-<script src="../aod/crew.js?48"></script>
+<script src="../aod/px.js?49"></script>
+<script src="../aod/light.js?49"></script>
+<script src="../aod/bugs.js?49"></script>
+<script src="../aod/crew.js?49"></script>
+<script src="../aod/ronin.js?49"></script>
 <script>
 "use strict";
 // ---------- settings ----------
@@ -249,6 +250,7 @@ const SCENES=[
  ["smk","🚬","Last light","A man on his own late at night. The ashtray fills up, one cigarette at a time, until you turn the screen on."],
  ["ramen","🍜","Night ramen","An old cook at his tiny stall. One bowl at a time, and the empty bowls pile up through the night."],
  ["roof","🎸","Rooftop","A guitarist and his sleeping cat. Behind them the city goes dark, one window at a time."],
+ ["ronin","🗡️","Ronin-0","The last robot samurai. Battery low: he kneels, broken, in the rain. Plug in: lightning brings him back. Full: he rises and draws his sword. Tap for a slash."],
  ["smith","⚒️","Swordsmith","The sword takes shape with your battery: raw iron when it is low, a finished blade at 100%."],
  ...PXS.map(p=>[p[0],p[2],p[3],p[4]]),
  ["rift","🦇","Rift bat","Long-winged glitch bat. Every wing joint flaps, ears twitch, tail swishes, glitch-teleports, hangs from the notch at night."],
@@ -279,9 +281,9 @@ const SCENES=[
  ["paws","🐾","Paw trail","An invisible cat hunting a moth of light. You see its steps, its pounce and its eyes."],
 ];
 const $=id=>document.getElementById(id);
-let pvMode="normal",grp=null;
+let pvAt=0,pvMode="normal",grp=null;
 // Same groups as the Windows, Chrome and widget versions.
-const GRP=[["Bugs",k=>/^(lumen|volt|beetle)$/.test(k)],["Spiders",k=>/^(pulse|hex|m_pulse|m_hex|mechspider|glitch|nox|centi|mech_wire|web)$/.test(k)],["Creatures",k=>/^(ghost|jelly|heart|mecha|yumi|rift|bat|paws)$/.test(k)],["People",k=>/^(kick|box|smk|camp|ramen|roof|smith)$/.test(k)],["Pixel",k=>k.startsWith("px_")],["More",k=>k.startsWith("w_")],["Yours",k=>k==="custom"]];
+const GRP=[["Bugs",k=>/^(lumen|volt|beetle)$/.test(k)],["Spiders",k=>/^(pulse|hex|m_pulse|m_hex|mechspider|glitch|nox|centi|mech_wire|web)$/.test(k)],["Creatures",k=>/^(ghost|jelly|heart|mecha|yumi|rift|bat|paws)$/.test(k)],["People",k=>/^(kick|box|smk|camp|ramen|roof|smith|ronin)$/.test(k)],["Pixel",k=>k.startsWith("px_")],["More",k=>k.startsWith("w_")],["Yours",k=>k==="custom"]];
 function buildMenu(){
   const box=$("scenes");box.innerHTML="";
   grp=grp??GRP.findIndex(g=>g[1](S.scene));if(grp<0)grp=0;
@@ -355,7 +357,7 @@ function pxFields(){const b=$("pxOpts"),k=S.scene,d=PX.st;b.style.display=/^px_(
 function outs(){$("cmDurOut").textContent=S.cmDur+" s";$("cmEveryOut").textContent=S.cmEvery+" min";$("cmSizeOut").textContent=S.cmSize+"%";$("cmOpOut").textContent=S.cmOp+"%";$("nlSizeOut").textContent=S.nlSize+"%";$("nlBrightOut").textContent=S.nlBright+"%";$("awayMinOut").textContent=S.awayMin+" min";$("deepMinOut").textContent=(S.deepMin/60).toFixed(S.deepMin%60?1:0)+" h";$("sizeOut").textContent=S.size+"%";$("webSizeOut").textContent=S.webSize+"%";$("spSizeOut").textContent=S.spSize+"%";$("brightOut").textContent=S.bright+"%"}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll(".tab").forEach(p=>p.hidden=p.dataset.p!==b.dataset.t);$("menu").classList.toggle("lit",b.dataset.t==="n");$("menu").scrollTop=0});
-document.querySelectorAll("#pvMode button").forEach(b=>b.onclick=()=>{pvMode=b.dataset.m;document.querySelectorAll("#pvMode button").forEach(x=>x.classList.toggle("on",x===b));drawn=null});
+document.querySelectorAll("#pvMode button").forEach(b=>b.onclick=()=>{pvMode=b.dataset.m;pvAt=st.t;document.querySelectorAll("#pvMode button").forEach(x=>x.classList.toggle("on",x===b));drawn=null});
 
 // ---------- custom image ----------
 let CUSTOM={frames:null,durs:null,img:null,total:0};
@@ -400,7 +402,7 @@ function noise1(t,s=0){return Math.sin(t*1.3+s)*.5+Math.sin(t*2.7+s*1.7)*.3+Math
 
 // ---------- art ----------
 const IMG={};let META={};
-const ARTOF={lumen:/^ff_/,volt:/^cs_/,beetle:/^walk_beetle$/,centi:/^walk_centi$/,mech_wire:/^walk_mech_wire$/,ghost:/^ghost/,jelly:/^sky_jelly$/,m_pulse:/^$/,m_hex:/^$/,heart:/^heart/,mecha:/^mecha/,yumi:/^yumi/,box:/^box/,camp:/^ink/,rift:/^rift/,bat:/^bat/,nox:/^(nox|rig|fly)/,pulse:/^(rig|fly)/,hex:/^(rig|fly)/,mechspider:/^(rig|fly)/,glitch:/^(rig|fly)/,web:/^(rig|nox|fly)/,kick:/^(kb|rob)/,smk:/^cig/,ramen:/^(ramen|bowl)/,roof:/^guitar/,smith:/^(smith|sword)/};
+const ARTOF={lumen:/^ff_/,volt:/^cs_/,beetle:/^walk_beetle$/,centi:/^walk_centi$/,mech_wire:/^walk_mech_wire$/,ghost:/^ghost/,jelly:/^sky_jelly$/,m_pulse:/^$/,m_hex:/^$/,heart:/^heart/,mecha:/^mecha/,yumi:/^yumi/,box:/^box/,camp:/^ink/,rift:/^rift/,bat:/^bat/,nox:/^(nox|rig|fly)/,pulse:/^(rig|fly)/,hex:/^(rig|fly)/,mechspider:/^(rig|fly)/,glitch:/^(rig|fly)/,web:/^(rig|nox|fly)/,kick:/^(kb|rob)/,smk:/^cig/,ramen:/^(ramen|bowl)/,roof:/^guitar/,smith:/^(smith|sword)/,ronin:/^ronin/};
 let artRe=/^$/;
 function need(k){let i=IMG[k];if(!i){i=IMG[k]=new Image();i.decoding="async";i.src="../aod/art/"+k+".webp";i.decode&&i.decode().catch(()=>{})}return i}
 function artFor(k){const a=ARTOF[k]||(k.startsWith("w_")?new RegExp("^"+k+"$"):/^$/),g=k==="m_pulse"?/^w_(pulse|pulsehappy|pulsetired|pulseback|fight)$/:k==="m_hex"?/^w_(hexidle|hextaunt|hexangry|hexwake|hexreturn|hexcrawl|fight)$/:/^$/;artRe=a;
@@ -1398,7 +1400,7 @@ scene.web=(()=>{let geo=null,sp=[];
 for(const p of PXS)scene[p[0]]=pxScene(p[1]);
 // frame-by-frame characters from the PulseDeck widget app
 const WCL={"pulse":[20,220,204],"hexidle":[20,220,204],"hextaunt":[20,220,220],"hexangry":[12,220,217],"hexwake":[20,220,220],"hexreturn":[20,218,220],"fight":[20,260,234],"pulsehappy":[12,220,199],"pulsetired":[12,220,168],"pulseback":[12,220,205],"pulsecrawl":[8,260,260],"hexcrawl":[12,260,260],"spider":[12,158,200],"signal":[12,150,200],"sweeper":[12,198,200],"battery_eye":[16,112,65],"motion_rack":[20,420,236],"motion_relay":[20,420,236],"motion_archive":[20,420,236],"motion_eye":[16,112,65],"motion_buds":[18,420,236]};
-Object.assign(scene,WALKERS(),CREW());
+Object.assign(scene,WALKERS(),CREW(),{ronin:RONIN()});
 for(const k in WCL){const [n,w,h]=WCL[k];let f=0,hop=0;scene["w_"+k]={init(){f=0;hop=0},center(){return anc(SZ()*(w>h*1.4?.62:.46)*.45)},draw(dt,t){const im=need("w_"+k);if(!im.complete||!im.naturalWidth)return;
   const s=SZ()*(w>h*1.4?.62:.46),z=s/Math.max(w,h),[x,y]=anc(s*.45);if(st.tap)hop=1;hop=Math.max(0,hop-dt*1.8);f=(f+dt*12*(hop>0?1.6:1))%n;const i=f|0,j=hop>0?Math.sin((1-hop)*Math.PI):0;
   if(st.charging&&S.charge)dot(x,y,s*.62,"#4be38a",.10+.05*Math.sin(t*2.4));
@@ -1406,7 +1408,7 @@ for(const k in WCL){const [n,w,h]=WCL[k];let f=0,hop=0;scene["w_"+k]={init(){f=0
 if(S.cStyle!=="custom")S.cStyle="none";
 {const gone={ink:"jelly",nyx:"yumi",guard:"ghost"}[S.scene]||(/^w_(pulse|fight)/.test(S.scene)?"m_pulse":/^w_hex/.test(S.scene)?"m_hex":"");if(gone){S.scene=gone;save()}}
 let cur=scene[S.scene]||scene.ghost;
-function setScene(k){artFor(k);cur=scene[k]||scene.ghost;drawn=null}
+function setScene(k){artFor(k);pvAt=st.t;cur=scene[k]||scene.ghost;drawn=null}
 
 // ---------- overlays ----------
 let orbs=[];
@@ -1465,8 +1467,9 @@ function paint(dt){
   camBig(dt);fitDraw();if(fitOn){lightThumbs();return}
   let pv=null;
   if(!running){const r=$("pv").getBoundingClientRect();if(!r.width||r.bottom<0||r.top>H){lightThumbs();$("cm").style.display="none";return}pv={W,H,r};
-    const liveC=st.charging,liveN=st.night;pv.c=liveC;pv.n=liveN;
+    const liveC=st.charging,liveN=st.night;pv.c=liveC;pv.n=liveN;pv.l=st.level;pv.f=st.full;
     st.charging=pvMode==="charge"||(pvMode==="normal"&&false);if(pvMode==="charge"){st.level=S.scene==="smith"?Math.min(1,(st.t*.045)%1.25):.72;st.full=S.scene==="smith"&&st.level>=1}st.night=pvMode==="night";st.sleepy=st.night?1:0;
+    if(S.scene==="ronin"){if(pvMode==="charge"){const u=(st.t-pvAt)%25;st.level=u<5?.08:Math.min(1,.2+(u-5)*.08);st.charging=u>=5;st.full=st.level>=1}else{st.level=1;st.full=false}}
     ctx.save();ctx.beginPath();ctx.roundRect(r.left+2,r.top+2,r.width-4,r.height-4,26);ctx.clip();ctx.translate(r.left+2,r.top+2);W=r.width-4;H=r.height-4}
   else ctx.setTransform(DPR,0,0,DPR,shift.x*DPR,shift.y*DPR);
   cmFrame(pv?{x:pv.r.left+2,y:pv.r.top+2,w:W,h:H}:{x:shift.x,y:shift.y,w:W,h:H});
@@ -1484,7 +1487,7 @@ function paint(dt){
   if(!pv)ctx.setTransform(DPR,0,0,DPR,0,0);
   const b=S.bright/100*(st.night?(OWNNIGHT().includes(curSc)?.8:.55):1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
   if(st.night&&!OWNNIGHT().includes(curSc)){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
-  if(pv){ctx.restore();W=pv.W;H=pv.H;st.charging=pv.c;st.night=pv.n;readBattery&&readBattery()}
+  if(pv){ctx.restore();W=pv.W;H=pv.H;st.charging=pv.c;st.night=pv.n;st.level=pv.l;st.full=pv.f;readBattery&&readBattery()}
 }
 let drawn=null,curSc=null,regOff={x:0,y:0},runStart=0;
 // ---- life: the creatures notice you, your notifications, your battery and the camera hole ----
@@ -1598,7 +1601,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){if(es){es.
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn||document.hidden)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="48";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
+const VER="49";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
 function checkVer(){fetch("../aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());fresh()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../aod/sw.js").catch(()=>{});
