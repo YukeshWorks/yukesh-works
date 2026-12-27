@@ -240,10 +240,10 @@ class PocketIcon(QWidget):
 
     def __init__(self, partner):
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
-        self.partner = partner; self.hot = 0.0; self.pop = 0.0; self.had = 0; self.drag_over = False
+        self.partner = partner; self.hot = 0.0; self.pop = 0.0; self.had = 0; self.grab = None; self.moved = False; self.drag_over = False
         self.setAttribute(Qt.WA_TranslucentBackground); self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setAcceptDrops(True); self.setFixedSize(26, 38); self.setCursor(Qt.PointingHandCursor)
-        self.setToolTip("Clipboard pocket — click, or drag something here")
+        self.setToolTip("Clipboard pocket — click to open, drop something in, or drag it to another place")
         self.anim = QTimer(self, timeout=self.update); self.anim.start(40)
 
     def paintEvent(self, _):
@@ -329,6 +329,23 @@ class PocketIcon(QWidget):
             p.setPen(QColor(10, 12, 16)); p.setFont(QFont("Segoe UI", 7 if S > 50 else 6, QFont.Bold)); p.drawText(QRectF(x - r, y - r, 2 * r, 2 * r), Qt.AlignCenter, str(n))
 
     def mousePressEvent(self, e):
+        self.grab = e.globalPosition().toPoint() if e is not None else None; self.moved = False
+
+    def mouseMoveEvent(self, e):                                              # drag it anywhere on the screen
+        if self.grab is None: return
+        at = e.globalPosition().toPoint()
+        if not self.moved and (at - self.grab).manhattanLength() < 7: return
+        if not self.moved: self.moved = True; self.partner.panel.hide(); self.partner._icon_at = None; unembed(self)
+        self.move(at.x() - self.width() // 2, at.y() - self.height() // 2); keep_top(self)
+
+    def mouseReleaseEvent(self, e):
+        grab, self.grab = self.grab, None
+        if self.moved:
+            self.moved = False; a = QApplication.primaryScreen().availableGeometry(); b = self.partner.b
+            b.cfg["home_xy"] = [max(0.0, min(1.0, (self.x() - a.left()) / max(1, a.width() - self.width()))), max(0.0, min(1.0, (self.y() - a.top()) / max(1, a.height() - self.height())))]
+            b.cfg["home_at"] = "xy"
+            from pulsedeck_desktop import save_cfg
+            save_cfg(b.cfg); return
         pan = self.partner.panel
         if pan.isVisible() and not pan.pinned: pan.hide()
         else: self.partner.open_pocket()
@@ -691,6 +708,19 @@ class Partner(QObject):
         size = max(30, min(44, g.height() - 2)) if b.in_taskbar() else int(max(62, min(110, 96 * b.size_pct() / 100)))
         size = (size, size) if own else (26, 38)
         if (self.icon.width(), self.icon.height()) != size: self.icon.setFixedSize(*size); self._icon_at = None
+        if self.icon.moved: return                                            # he is dragging it right now
+        at = b.cfg.get("home_at", "web")
+        if at != "web":                                                       # his own place on the screen
+            if getattr(self, "_icon_at", None): self._icon_at = None; unembed(self.icon)
+            a = QApplication.primaryScreen().availableGeometry(); m = 10; iw, ih = size
+            if at == "xy": u, v = (b.cfg.get("home_xy") or [1, 1]); x, y = a.left() + u * (a.width() - iw), a.top() + v * (a.height() - ih)
+            else:
+                x = a.left() + m if at[1] == "l" else a.right() - iw - m
+                y = a.top() + m if at[0] == "t" else a.bottom() - ih - m if at[0] == "b" else a.top() + (a.height() - ih) / 2
+                x, y = clear_of_controls(int(x), int(y), iw, ih)
+            if (self.icon.x(), self.icon.y()) != (int(x), int(y)): self.icon.move(int(x), int(y))
+            if not self.icon.isVisible(): self.icon.show()
+            keep_top(self.icon); return
         sx = -1 if ax > 0 else 1; sy = -1 if ay > 0 else 1
         if b.in_taskbar():
             x = g.left() + ax + sx * (2 if own else w * 0.95) - (self.icon.width() if sx < 0 else 0)

@@ -727,6 +727,12 @@ class Dashboard(QWidget):
             self.b.cfg["web_corner"] = wk[i]; self.save_cfg(self.b.cfg); self.b.place_webzone()
             self.b.web_state, self.b.weave = "rebuild", 0.0     # he goes and spins a new one there
         wc.currentIndexChanged.connect(setwc); wl.addWidget(wc); wl.addStretch()
+        hl = QHBoxLayout(); v.addLayout(hl); hl.addWidget(QLabel("Clipboard home (cocoon, eggs, nest)"))
+        hc = QComboBox(); hk = ["web", "tl", "tr", "ml", "mr", "bl", "br", "xy"]
+        hc.addItems(["Beside the web", "Top left", "Top right", "Middle left", "Middle right", "Bottom left", "Bottom right", "Where I dragged it"])
+        hc.setCurrentIndex(hk.index(self.b.cfg.get("home_at", "web"))); hc.setMaximumWidth(260)
+        hc.currentIndexChanged.connect(lambda i: (self.b.cfg.update(home_at=hk[i]), self.save_cfg(self.b.cfg))); hl.addWidget(hc)
+        hl.addWidget(QLabel("or just drag it with the mouse")); hl.addStretch()
         rb = QPushButton("Rebuild web now"); rb.setMaximumWidth(200)
         rb.clicked.connect(lambda: (setattr(self.b, "web_state", "rebuild"), setattr(self.b, "weave", 0.0))); v.addWidget(rb)
         return w
