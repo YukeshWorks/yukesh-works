@@ -1,4 +1,6 @@
-import subprocess as S,time,re,os
+import subprocess as S,time,re,os,io
+S.run('pip install -q --break-system-packages pillow numpy',shell=True)
+from PIL import Image,ImageChops
 os.makedirs('shots',exist_ok=True);L=open('shots/log.txt','w')
 def log(*a): print(*a,flush=True);print(*a,file=L,flush=True)
 def sh(c,t=90):
@@ -22,17 +24,43 @@ def tap(t,scroll=0):
         if i<scroll: sh('input swipe 540 1900 540 1300 400');time.sleep(1)
     log('MISSING',t);return False
 
-log(sh('getprop ro.build.version.release'));log('2.1',sh('!adb install test/pd21.apk')[-60:]);log('2.2 over 2.1',sh('!adb install -r test/pd2.apk')[-60:])
-log(sh('dumpsys package app.pulsedeck | grep versionName'))
-sh('settings put global hide_error_dialogs 1');time.sleep(45);sh('input keyevent HOME');time.sleep(4);sh('logcat -c')
-sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(9)
+def grab():
+    return Image.open(io.BytesIO(S.run('adb exec-out screencap -p',shell=True,capture_output=True).stdout)).convert('L')
+def moving(n=6):
+    """how many of n screenshots differ from the one before, below the clock"""
+    a=grab();k=0
+    for i in range(n):
+        time.sleep(.45);b=grab();w,h=a.size;box=(0,int(h*.06),w,int(h*.93))
+        d=ImageChops.difference(a.crop(box),b.crop(box)).point(lambda v:255 if v>24 else 0);k+=(sum(d.histogram()[200:])>150);a=b
+    return f'{k}/{n}'
+def offon(sec):
+    sh('input keyevent SLEEP');time.sleep(sec);sh('input keyevent WAKEUP');time.sleep(2)
+def pin(cat=None):
+    sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(9)
+    if cat: cat()
+    sh(f'input tap 888 218');time.sleep(5);p=find('Add to home screen');log('pin',p)
+    if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(6)
+    sh('input keyevent HOME');time.sleep(8)
+def pdlog(): log('  log:',sh('logcat -d | grep -E "PulseDeck *:" | tail -3').strip());
+sh('settings put global hide_error_dialogs 1');sh('locksettings set-disabled true');sh('settings put system screen_off_timeout 1800000')
+log('2.2',sh('!adb install test/pd22.apk')[-30:].strip());time.sleep(40);sh('input keyevent HOME');time.sleep(4)
+pin();log('2.2 fresh moving',moving());shot('a_fresh22')
+for s in(8,75):
+    offon(s);log(f'2.2 after screen off {s}s:',moving());time.sleep(5);log('   later:',moving())
+time.sleep(70);log('2.2 a minute later:',moving())
+sh('logcat -c');log('2.3',sh('!adb install -r test/pd2.apk')[-30:].strip());time.sleep(12);sh('input keyevent HOME');time.sleep(6);log(sh('dumpsys package app.pulsedeck | grep versionName').strip());log('2.3 fresh moving',moving());shot('b_fresh23')
+for s in(8,75,8):
+    offon(s);log(f'2.3 after screen off {s}s:',moving());time.sleep(5);log('   later:',moving());pdlog()
+# the app is thrown out of memory while the screen is off
+sh('input keyevent SLEEP');time.sleep(3);sh('am kill app.pulsedeck');log('pid after kill',sh('pidof app.pulsedeck').strip());time.sleep(20);sh('input keyevent WAKEUP');time.sleep(2);log('2.3 app killed, just woke:',moving());time.sleep(75);log('   within 75 s:',moving());pdlog()
+# long sleep, forced doze
+sh('dumpsys battery unplug');sh('input keyevent SLEEP');time.sleep(2);sh('dumpsys deviceidle force-idle');time.sleep(100);sh('dumpsys deviceidle unforce');sh('input keyevent WAKEUP');time.sleep(4);log('2.3 after doze:',moving());time.sleep(60);log('   a minute later:',moving());pdlog();sh('dumpsys battery reset')
+log('10 min of use');t=0
+for i in range(5):time.sleep(110);log('  ',moving())
+# the new creatures
+sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(9);shot('c_studio')
 def T(x,y,w=2.5): sh(f'input tap {x} {y}');time.sleep(w)
-T(122,1259,4);shot('bugs');T(308,1259,4);shot('spiders');T(308,1475);sh('input swipe 950 1475 350 1475 500');time.sleep(2);shot('spiders2')
-T(530,1259,4);T(430,1475,4);shot('jelly');T(694,1475);sh('input swipe 800 1475 440 1475 600');time.sleep(2);T(860,1475,3);shot('mecha1');time.sleep(3);shot('mecha2')
-sh('input swipe 950 1475 150 1475 500');time.sleep(2);shot('creatures2')
-T(530,1259,4);sh('input swipe 700 1475 440 1475 600');time.sleep(2);shot('cr3');T(950,1475,3);shot('yumi1');time.sleep(2);shot('yumi2')
-T(888,218,5);p=find('Add to home screen');log('pin',p)
-if p: T(*p,6)
-sh('input keyevent HOME');time.sleep(8)
-for i in range(4): shot(f'home{i}');time.sleep(1.2)
+T(530,1259,4);shot('c_pets');T(430,1475,4);shot('c_pet2')
+for i in range(3): sh('input swipe 950 1259 200 1259 400');time.sleep(2);shot(f'c_tabs{i}')
+x=dump();log(sorted(set(re.findall(r'text="([^"]{2,30})"',x))))
 log('crash',sh('logcat -d -b crash')[-3000:]);log('pd',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap" | tail'))
