@@ -14,7 +14,7 @@ const BASE = import.meta.env.BASE_URL;
 
 // Heavy files, so only the GitHub Pages build serves these (see deploy-pages.yml).
 const WEB_TOOLS_URL = "https://yukeshworks.github.io/yukesh-works/";
-const DOCUFLOW_APK = `${WEB_TOOLS_URL}docuflow/DocuFlow-1.1.0.apk`;
+const DOCUFLOW_APK = `${WEB_TOOLS_URL}docuflow/DocuFlow-1.2.0.apk`;
 const MY_GALLERY_APK = `${WEB_TOOLS_URL}my-gallery/MyGallery-2.1.apk`;
 
 const LOGOS = import.meta.glob<string>("../assets/apps/icons/*.webp", { eager: true, query: "?url", import: "default" });
