@@ -317,7 +317,7 @@ final class AnimEngine {
     static RemoteViews widget(Context c, AnimConfig a, int id, int wDp, int hDp) {
         DisplayMetrics dm = new DisplayMetrics();
         ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
-        long screen = (long) dm.widthPixels * dm.heightPixels, budget = Math.min(14_000_000L, (a.src.startsWith("c:") || PxArt.is(a.src) ? 8 : 11) * screen / 2);      // Android allows about 6 bytes per screen pixel
+        long screen = (long) dm.widthPixels * dm.heightPixels, budget = a.src.startsWith("c:") || PxArt.is(a.src) ? Math.min(14_000_000L, 4 * screen) : Math.min(15_000_000L, 23 * screen / 4);      // Android allows about 6 bytes per screen pixel
         int W = Math.round(wDp * dm.density), H = Math.round(hDp * dm.density);
         int box = Math.max(24, Math.round(Math.max(W, H) * a.size / 100f));
         Clip clip = bake(c, a, box, budget);
