@@ -21,7 +21,7 @@ const BASE = import.meta.env.BASE_URL;
 
 // Heavy files, so only the GitHub Pages build serves these (see deploy-pages.yml).
 const WEB_TOOLS_URL = "https://yukeshworks.github.io/yukesh-works/";
-const DOCUFLOW_APK = `${WEB_TOOLS_URL}docuflow/DocuFlow-1.1.0.apk`;
+const DOCUFLOW_APK = `${WEB_TOOLS_URL}docuflow/DocuFlow-1.2.0.apk`;
 const MY_GALLERY_APK = `${WEB_TOOLS_URL}my-gallery/MyGallery-2.0.apk`;
 
 type Category = "Phone and PC apps" | "Tools and science" | "Games";
@@ -362,11 +362,11 @@ const AppsPage = () => (
           </div>
           <div className="min-w-0">
             <h2 className="font-display text-2xl font-bold text-foreground">DocuFlow</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Version 1.1.0 · Android 8 and up · 64 MB</p>
+            <p className="mt-1 text-sm text-muted-foreground">Version 1.2.0 · Android 8 and up · 64 MB</p>
             <p className="mt-3 text-foreground/80">PDF, Word, Excel and PowerPoint in one app. Your documents stay on your phone.</p>
             <ul className="mt-4 grid list-disc gap-1.5 pl-5 text-sm text-foreground/70 marker:text-primary">
               <li>Edit PDFs and add pages anywhere, without turning them into pictures</li>
-              <li>Merge, split, compress, sign, lock and convert files</li>
+              <li>Merge, split with page previews, compress, sign, lock and convert files</li>
               <li>Scan paper with the camera and search the words inside</li>
               <li>AI summary, PDF/A and one-tap workflows</li>
               <li>Translate into 50+ languages, powered by Google Translate (each language downloads once)</li>
