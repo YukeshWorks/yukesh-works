@@ -47,7 +47,7 @@ export const ACHIEVEMENTS: { id: AchievementId; icon: string; title: string; hin
   { id: "power-user", icon: "⌨️", title: "Power User", hint: "Open the command palette" },
   { id: "shapeshifter", icon: "🎨", title: "Shapeshifter", hint: "Try every colour theme" },
   { id: "forty-two", icon: "🌌", title: "Don't Panic", hint: "Find out what 42 hides" },
-  { id: "agent", icon: "🕶️", title: "Welcome, Agent", hint: "Crack the vault code" },
+  { id: "agent", icon: "🕶️", title: "Welcome, Agent", hint: "Find the locked vault door" },
   { id: "explorer", icon: "🕹️", title: "Arcade Explorer", hint: "Open every game in the Vault" },
   { id: "snake-10", icon: "🐍", title: "Snake Charmer", hint: "Score 10 in Snake Glide" },
   { id: "total-recall", icon: "🧠", title: "Total Recall", hint: "Win Memory Match with 3 stars" },

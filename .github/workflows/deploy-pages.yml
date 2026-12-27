@@ -68,7 +68,7 @@ jobs:
       # Heavy browser tools, kept off Vercel for the same reason.
       - name: Add web tools
         run: |
-          cp -r web-tools/inkdex web-tools/pixelforge web-tools/docuflow web-tools/my-gallery web-tools/biscuit-poster dist/
+          cp -r web-tools/inkdex web-tools/pixelforge web-tools/docuflow web-tools/my-gallery web-tools/locker dist/
           # Links shared for 2.0 now give the current version.
           cp dist/my-gallery/MyGallery-2.2.apk dist/my-gallery/MyGallery-2.0.apk
           cp dist/my-gallery/MyGallery-2.2.apk dist/my-gallery/MyGallery-2.1.apk

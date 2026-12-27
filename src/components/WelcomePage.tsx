@@ -1,12 +1,14 @@
-import { useState, useEffect } from "react";
-import { ArrowLeft, Download, ExternalLink, ArrowRight } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { ArrowLeft, Download, ExternalLink, Folder, Loader2 } from "lucide-react";
 import projectsFolder from "@/assets/projects-folder.jpg";
-import posterIcon from "@/assets/apps/icons/poster.webp";
+import { MY_GALLERY_APK } from "@/lib/downloads";
+import { saveLockedFile, type LockerItem } from "@/lib/locker";
 
-// Served by the GitHub Pages build only (see deploy-pages.yml).
-const POSTER_APK = "https://yukeshworks.github.io/yukesh-works/biscuit-poster/BISCUIT-Poster-1.1.apk";
+const LOGOS = import.meta.glob<string>("../assets/apps/icons/*.webp", { eager: true, query: "?url", import: "default" });
+const LOCK_AFTER = 5 * 60_000;
 
 interface WelcomePageProps {
+  files: LockerItem[];
   onBack: () => void;
 }
 
@@ -17,7 +19,32 @@ const TITLE = "Welcome, Agent.";
  * 1 hands slide in from both sides   2 folder pops in with a glow
  * 3 title types out                   4 subtitle   5 file card
  */
-const WelcomePage = ({ onBack }: WelcomePageProps) => {
+const WelcomePage = ({ files, onBack }: WelcomePageProps) => {
+  const [busy, setBusy] = useState(-1);
+  const [error, setError] = useState("");
+
+  // Lock again after five quiet minutes, also when the phone was asleep or in another app.
+  const lock = useRef(onBack);
+  lock.current = onBack;
+  useEffect(() => {
+    let last = Date.now();
+    let locked = false;
+    const check = () => { if (!locked && Date.now() - last > LOCK_AFTER) { locked = true; lock.current(); } };
+    const touch = () => { check(); last = Date.now(); };
+    const events = ["pointerdown", "keydown", "scroll"] as const;
+    events.forEach(e => window.addEventListener(e, touch, { passive: true }));
+    document.addEventListener("visibilitychange", check);
+    const t = window.setInterval(check, 10_000);
+    return () => { events.forEach(e => window.removeEventListener(e, touch)); document.removeEventListener("visibilitychange", check); window.clearInterval(t); };
+  }, []);
+
+  const save = async (item: LockerItem, i: number) => {
+    if (!item.file || busy >= 0) return;
+    setBusy(i);
+    setError("");
+    try { await saveLockedFile(item.file); } catch { setError(`${item.title} didn't download. Check your connection and try again.`); }
+    setBusy(-1);
+  };
   const [imgLoaded, setImgLoaded] = useState(false);
   const [phase, setPhase] = useState(0);
   const [typed, setTyped] = useState(0);
@@ -67,7 +94,7 @@ const WelcomePage = ({ onBack }: WelcomePageProps) => {
         }}
       >
         <ArrowLeft className="w-4 h-4" />
-        <span className="text-sm">Back</span>
+        <span className="text-sm">Lock</span>
       </button>
 
       {/* Artwork sits in the flow above the text, so nothing overlaps. */}
@@ -171,74 +198,41 @@ const WelcomePage = ({ onBack }: WelcomePageProps) => {
           Access your classified files below.
         </p>
 
-        {/* Drive link */}
-        <a
-          href="https://drive.google.com/drive/folders/1VMYgLwCL_VjV92Wjs48wCzkRv5dAOrSw"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group w-full max-w-sm"
-          style={{
-            opacity: phase >= 5 ? 1 : 0,
-            transform: `translateY(${phase >= 5 ? 0 : 20}px)`,
-            transition: `opacity 0.7s ${ease}, transform 0.7s ${ease}`,
-          }}
-        >
-          <div
-            className="relative rounded-xl p-6 overflow-hidden transition-transform duration-300 group-hover:scale-[1.02]"
-            style={{
-              background: "rgba(0,0,0,0.5)",
-              backdropFilter: "blur(16px)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
-            }}
-          >
-            {/* Light sweep across the card */}
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background: "linear-gradient(105deg, transparent 35%, rgba(125,211,252,0.12) 50%, transparent 65%)",
-                animation: phase >= 5 ? "welcomeSweep 3.5s ease-in-out infinite 0.6s" : "none",
-                transform: "translateX(-100%)",
-              }}
-            />
-            <div className="relative flex items-center justify-between">
-              <div className="text-left">
-                <p className="text-white text-sm font-display font-bold tracking-wide mb-1">
-                  Open Files
-                </p>
-                <p className="text-white/40 text-xs">
-                  Shared folder
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 text-white/40 text-xs font-medium group-hover:text-white/80 transition-colors duration-300">
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-300" />
-                <ExternalLink className="w-3 h-3" />
-              </div>
-            </div>
-          </div>
-        </a>
-
-        {/* App only listed here, behind the passcode */}
-        <a
-          href={POSTER_APK}
-          download
-          aria-label="Download BISCUIT Poster"
-          className="group mt-4 w-full max-w-sm"
-          style={{
-            opacity: phase >= 5 ? 1 : 0,
-            transform: `translateY(${phase >= 5 ? 0 : 20}px)`,
-            transition: `opacity 0.7s ${ease} 0.12s, transform 0.7s ${ease} 0.12s`,
-          }}
-        >
-          <div className="flex items-center gap-4 rounded-xl border border-white/10 bg-black/50 p-4 text-left transition-transform duration-300 group-hover:scale-[1.02]">
-            <img src={posterIcon} alt="" width={256} height={256} className="h-12 w-12 rounded-[24%] border border-white/10" />
-            <div className="min-w-0 flex-1">
-              <p className="mb-1 font-display text-sm font-bold tracking-wide text-white">BISCUIT Poster</p>
-              <p className="text-xs text-white/60">Android app, 59 MB</p>
-            </div>
-            <Download className="h-4 w-4 text-white/60 transition-colors duration-300 group-hover:text-white" aria-hidden="true" />
-          </div>
-        </a>
+        <ul className="w-full max-w-sm space-y-3">
+          {files.map((item, i) => {
+            const icon = item.icon && LOGOS[`../assets/apps/icons/${item.icon}.webp`];
+            const href = item.app === "gallery" ? MY_GALLERY_APK : item.href;
+            const Action = busy === i ? Loader2 : item.href ? ExternalLink : Download;
+            const body = (
+              <>
+                {icon
+                  ? <img src={icon} alt="" width={256} height={256} className="h-12 w-12 rounded-[24%] border border-white/10" />
+                  : <span className="grid h-12 w-12 place-items-center rounded-[24%] border border-white/10 text-sky-300"><Folder size={22} aria-hidden /></span>}
+                <span className="min-w-0 flex-1">
+                  <span className="mb-1 block font-display text-sm font-bold tracking-wide text-white">{item.title}</span>
+                  <span className="block text-xs text-white/60">{busy === i ? "Downloading and unlocking…" : item.note}</span>
+                </span>
+                <Action className={`h-4 w-4 shrink-0 text-white/60 group-hover:text-white ${busy === i ? "animate-spin" : ""}`} aria-hidden />
+              </>
+            );
+            const cls = "group flex w-full items-center gap-4 rounded-xl border border-white/10 bg-black/50 p-4 text-left transition-transform duration-300 hover:scale-[1.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400";
+            return (
+              <li
+                key={item.title}
+                style={{
+                  opacity: phase >= 5 ? 1 : 0,
+                  transform: `translateY(${phase >= 5 ? 0 : 20}px)`,
+                  transition: `opacity 0.7s ${ease} ${i * 0.1}s, transform 0.7s ${ease} ${i * 0.1}s`,
+                }}
+              >
+                {item.file
+                  ? <button type="button" className={cls} onClick={() => save(item, i)} aria-busy={busy === i}>{body}</button>
+                  : <a className={cls} href={href} rel="noopener noreferrer" {...(item.app ? { download: true } : { target: "_blank" })}>{body}</a>}
+              </li>
+            );
+          })}
+        </ul>
+        <p role="alert" className="mt-4 min-h-[1.25rem] text-sm text-red-300">{error}</p>
       </div>
 
       {/* Faint scanlines for the "classified" feel — on top so they cover the artwork evenly. */}
@@ -268,10 +262,6 @@ const WelcomePage = ({ onBack }: WelcomePageProps) => {
         @keyframes welcomeCaret {
           0%, 100% { opacity: 1; }
           50% { opacity: 0; }
-        }
-        @keyframes welcomeSweep {
-          0% { transform: translateX(-100%); }
-          60%, 100% { transform: translateX(100%); }
         }
       `}</style>
     </section>

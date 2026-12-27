@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
+import type { LockerItem } from "@/lib/locker";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import Navbar from "@/components/Navbar";
 import HomePage from "@/components/HomePage";
@@ -114,7 +115,9 @@ const Index = () => {
   const [showOfflinePage, setShowOfflinePage] = useState(!navigator.onLine);
   const [showPasswordLock, setShowPasswordLock] = useState(false);
   const [crawling, setCrawling] = useState(false);
-  const [showWelcomePage, setShowWelcomePage] = useState(false);
+  // Unlocked locker contents. Kept in memory only, and dropped as soon as the page is left.
+  const [lockerFiles, setLockerFiles] = useState<LockerItem[] | null>(null);
+  const showWelcomePage = lockerFiles !== null;
   const [show42Video, setShow42Video] = useState(false);
   const [sweep, setSweep] = useState(0);
   const [show42Warning, setShow42Warning] = useState(false);
@@ -258,27 +261,27 @@ const Index = () => {
     const newIndex = tabOrder.indexOf(tab);
     setTransitionDirection(newIndex > currentIndex ? "next" : "prev");
     setShowPasswordLock(false);
-    setShowWelcomePage(false);
+    setLockerFiles(null);
     setSweep(k => k + 1);
     setIsTransitioning(true);
     setTimeout(() => { setActiveTab(tab); setTimeout(() => setIsTransitioning(false), 50); }, 200);
   };
 
   const handleLockClick = () => {
+    unlock("agent");
     setTransitionDirection("next");
     setSweep(k => k + 1);
     setIsTransitioning(true);
     setTimeout(() => { setShowPasswordLock(true); setTimeout(() => setIsTransitioning(false), 50); }, 200);
   };
 
-  const handlePasswordUnlock = () => {
-    unlock("agent");
+  const handlePasswordUnlock = (files: LockerItem[]) => {
     setTransitionDirection("next");
     setSweep(k => k + 1);
     setIsTransitioning(true);
     setTimeout(() => {
       setShowPasswordLock(false);
-      setShowWelcomePage(true);
+      setLockerFiles(files);
       setTimeout(() => setIsTransitioning(false), 50);
     }, 200);
   };
@@ -305,7 +308,7 @@ const Index = () => {
     setTransitionDirection("prev");
     setSweep(k => k + 1);
     setIsTransitioning(true);
-    setTimeout(() => { setShowWelcomePage(false); setTimeout(() => setIsTransitioning(false), 50); }, 200);
+    setTimeout(() => { setLockerFiles(null); setTimeout(() => setIsTransitioning(false), 50); }, 200);
   };
 
   // A shared online-chess link (?chess=ROOM) opens Chess Arena, which then joins the room.
@@ -340,8 +343,8 @@ const Index = () => {
   }, [isLoading]);
 
   const renderPage = () => {
-    if (showWelcomePage) {
-      return <WelcomePage onBack={handleWelcomeBack} />;
+    if (lockerFiles) {
+      return <WelcomePage files={lockerFiles} onBack={handleWelcomeBack} />;
     }
     if (showPasswordLock) {
       return <PasswordLockPage onBack={handlePasswordBack} onUnlock={handlePasswordUnlock} onWrong={handlePasswordWrong} />;

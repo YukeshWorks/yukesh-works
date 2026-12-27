@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { ArrowLeft, ShieldCheck, ShieldX, CheckCircle2 } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { ArrowLeft, ShieldCheck, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
+import { openLocker, type LockerItem } from "@/lib/locker";
+import sealed from "@/assets/locker.json";
 import skeletonGif from "@/assets/skeleton-red.gif";
 import redEyesGif from "@/assets/red-eyes.gif";
 
@@ -190,20 +192,21 @@ const playIntroSound = () => {
 
 interface PasswordLockPageProps {
   onBack: () => void;
-  onUnlock: () => void;
+  onUnlock: (files: LockerItem[]) => void;
   onWrong: () => void;
 }
 
-// This client-side code is intentionally an Easter egg, not real authentication.
-const demoCode = "0001";
+// Another site could show this page in a frame and lay a fake box over it to steal the code.
+const framed = window.top !== window.self;
 
 const PasswordLockPage = ({ onBack, onUnlock, onWrong }: PasswordLockPageProps) => {
   const [showIntro, setShowIntro] = useState(true);
   const [introFading, setIntroFading] = useState(false);
-  const [digits, setDigits] = useState<string[]>(["", "", "", ""]);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [status, setStatus] = useState<"idle" | "error" | "success">("idle");
-  const [attempts, setAttempts] = useState(0);
+  const [code, setCode] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [status, setStatus] = useState<"idle" | "checking" | "error" | "success">("idle");
+  const gone = useRef(false);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
   const [shake, setShake] = useState(false);
   const [successPhase, setSuccessPhase] = useState(0);
 
@@ -216,69 +219,36 @@ const PasswordLockPage = ({ onBack, onUnlock, onWrong }: PasswordLockPageProps) 
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, [showIntro]);
 
-  const handleDigit = useCallback((digit: string) => {
-    if (status !== "idle") return;
-    if (activeIndex >= 4) return;
-
-    playClickSound(1 + activeIndex * 0.08);
-
-    const newDigits = [...digits];
-    newDigits[activeIndex] = digit;
-    setDigits(newDigits);
-    setStatus("idle");
-
-    if (activeIndex === 3) {
-      const code = newDigits.join("");
-      setTimeout(() => {
-        if (code === demoCode) {
-          setStatus("success");
-          playUnlockSound();
-          setSuccessPhase(1);
-          setTimeout(() => setSuccessPhase(2), 600);
-          setTimeout(() => setSuccessPhase(3), 1400);
-          setTimeout(onUnlock, 2200);
-        } else {
-          setStatus("error");
-          playErrorSound();
-          setAttempts(n => n + 1);
-          setShake(true);
-          setTimeout(() => {
-            setShake(false);
-            playFailureSound();
-            onWrong();
-          }, 500);
-        }
-      }, 200);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (status !== "idle" || !code.trim()) return;
+    playClickSound();
+    setStatus("checking");
+    const files = await openLocker(code, sealed).catch(() => null);
+    if (gone.current) return;
+    setCode("");
+    setVisible(false);
+    if (files) {
+      setStatus("success");
+      playUnlockSound();
+      setSuccessPhase(1);
+      setTimeout(() => setSuccessPhase(2), 600);
+      setTimeout(() => setSuccessPhase(3), 1400);
+      setTimeout(() => { if (!gone.current) onUnlock(files); }, 2200);
     } else {
-      setActiveIndex(activeIndex + 1);
+      setStatus("error");
+      playErrorSound();
+      setShake(true);
+      setTimeout(() => {
+        if (gone.current) return;
+        setShake(false);
+        playFailureSound();
+        onWrong();
+      }, 500);
     }
-  }, [digits, activeIndex, status, onUnlock, onWrong]);
+  };
 
-
-  const handleDelete = useCallback(() => {
-    if (status !== "idle") return;
-    if (activeIndex === 0 && digits[0] === "") return;
-    playClickSound(0.8);
-    const idx = digits[activeIndex] !== "" ? activeIndex : activeIndex - 1;
-    if (idx < 0) return;
-    const newDigits = [...digits];
-    newDigits[idx] = "";
-    setDigits(newDigits);
-    setActiveIndex(idx);
-    setStatus("idle");
-  }, [digits, activeIndex, status]);
-
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (document.body.dataset.palette === "open") return;
-      if (e.key >= "0" && e.key <= "9") handleDigit(e.key);
-      else if (e.key === "Backspace") handleDelete();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [handleDigit, handleDelete]);
-
-  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", ""];
+  const awake = code !== "" || status === "checking";
 
   return (
     <>
@@ -309,7 +279,7 @@ const PasswordLockPage = ({ onBack, onUnlock, onWrong }: PasswordLockPageProps) 
           alt=""
           className="w-56 h-56 md:w-72 md:h-72 object-contain"
           style={{
-            opacity: digits.some(d => d !== "") && status !== "success" ? 0.05 : 0.2,
+            opacity: awake ? 0.05 : 0.2,
             filter: "brightness(1.2) contrast(1.3)",
             animation: "skeletonFloat 4s ease-in-out infinite",
             transition: "opacity 0.5s ease-in-out",
@@ -380,8 +350,8 @@ const PasswordLockPage = ({ onBack, onUnlock, onWrong }: PasswordLockPageProps) 
               style={{
                 objectPosition: "50% 49%",
                 mixBlendMode: "lighten",
-                opacity: digits.some(d => d !== "") ? 1 : 0,
-                transform: digits.some(d => d !== "") ? "scale(1)" : "scale(0.85)",
+                opacity: awake ? 1 : 0,
+                transform: awake ? "scale(1)" : "scale(0.85)",
                 transition: "opacity 0.5s ease-in-out, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)",
               }}
             />
@@ -390,40 +360,11 @@ const PasswordLockPage = ({ onBack, onUnlock, onWrong }: PasswordLockPageProps) 
 
         {/* Title */}
         <h2 className={`font-display text-xl tracking-[0.15em] uppercase text-foreground mb-1 transition-all duration-500 ${successPhase >= 2 ? "opacity-0 -translate-y-4" : ""}`}>
-          {status === "success" ? "Demo Unlocked" : "Enter Demo Code"}
+          {status === "success" ? "Unlocked" : "Enter passcode"}
         </h2>
         <p className={`text-muted-foreground text-xs mb-8 tracking-wider transition-all duration-500 ${successPhase >= 2 ? "opacity-0 -translate-y-4" : ""}`}>
-          {status === "success"
-            ? "Demo sequence complete."
-            : status === "error"
-            ? `Wrong code · Attempt ${attempts}`
-            : "Enter the 4-digit demo code"}
+          {status === "success" ? "Opening your files." : status === "checking" ? "Checking…" : status === "error" ? "Wrong passcode" : "Private files, owner only"}
         </p>
-
-        <p className="max-w-xs text-center text-[10px] leading-relaxed text-muted-foreground/60 mb-5">
-          This is a visual Easter egg only. It does not protect private content or account data.
-        </p>
-
-        {/* Dot indicators */}
-        <div className={`flex gap-4 mb-10 transition-all duration-700 ${successPhase >= 2 ? "opacity-0 scale-75" : ""}`}>
-          {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className={`w-3.5 h-3.5 rounded-full transition-all duration-300 ${
-                status === "success"
-                  ? "bg-primary scale-125 shadow-[0_0_16px_hsl(var(--primary)/0.7)]"
-                  : status === "error"
-                  ? "bg-destructive scale-95"
-                  : digits[i] !== ""
-                  ? "bg-foreground scale-105"
-                  : "bg-muted-foreground/20 border border-muted-foreground/30"
-              }`}
-              style={{
-                transitionDelay: status === "success" ? `${i * 120}ms` : "0ms",
-              }}
-            />
-          ))}
-        </div>
 
         {/* Big success overlay */}
         {successPhase >= 2 && (
@@ -441,7 +382,7 @@ const PasswordLockPage = ({ onBack, onUnlock, onWrong }: PasswordLockPageProps) 
                   Unlocked
                 </span>
                 <span className="text-muted-foreground text-xs tracking-widest">
-                  Demo screen unlocked
+                  Files ready
                 </span>
               </div>
               {/* Animated line */}
@@ -450,35 +391,36 @@ const PasswordLockPage = ({ onBack, onUnlock, onWrong }: PasswordLockPageProps) 
           </div>
         )}
 
-        {/* Keypad */}
-        <div className={`grid grid-cols-3 gap-2.5 w-full transition-all duration-500 ${status === "success" ? "opacity-0 translate-y-8 pointer-events-none" : ""}`}>
-          {keys.map((key, idx) => {
-            if (key === "") return <div key={idx} />;
-            return (
-              <button
-                key={key}
-                onClick={() => key === "del" ? handleDelete() : handleDigit(key)}
-                className={`h-14 rounded-xl text-base font-mono transition-all duration-150 active:scale-90 active:brightness-125 ${
-                  key === "del"
-                    ? "text-muted-foreground hover:text-destructive hover:bg-destructive/5"
-                    : "text-foreground hover:bg-primary/8 hover:text-primary"
-                }`}
-                style={{
-                  // Solid keys: nothing behind the keypad shows through the numbers.
-                  background: key === "del" ? "hsl(var(--background))" : "hsl(var(--card))",
-                  border: "1px solid hsl(var(--border) / 0.3)",
-                }}
-              >
-                {key === "del" ? "⌫" : key}
+        {framed ? (
+          <p className="text-center text-sm text-foreground/80">Open this site in its own tab to enter the passcode.</p>
+        ) : (
+          <form onSubmit={submit} className={`w-full transition-all duration-500 ${status === "success" ? "pointer-events-none translate-y-8 opacity-0" : ""}`}>
+            {/* Lets password managers file the code under a name. */}
+            <input type="text" name="username" autoComplete="username" value="YukeshWorks locker" readOnly hidden />
+            <label htmlFor="locker-code" className="sr-only">Passcode</label>
+            <div className="relative">
+              <input
+                id="locker-code"
+                name="password"
+                type={visible ? "text" : "password"}
+                autoComplete="current-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={code}
+                onChange={e => setCode(e.target.value)}
+                disabled={status !== "idle"}
+                className="h-14 w-full rounded-xl border border-white/15 bg-card pl-4 pr-14 font-mono text-base text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              />
+              <button type="button" onClick={() => setVisible(v => !v)} aria-label={visible ? "Hide passcode" : "Show passcode"} className="absolute right-1 top-1 grid h-12 w-12 place-items-center rounded-lg text-foreground/60 hover:text-foreground">
+                {visible ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Bottom text */}
-      <div className={`absolute bottom-8 text-center text-[10px] text-muted-foreground/20 tracking-widest uppercase transition-opacity duration-500 ${successPhase >= 2 ? "opacity-0" : ""}`}>
-        <p>Interactive Easter Egg · Not a Security Boundary</p>
+            </div>
+            <button type="submit" disabled={status !== "idle" || !code.trim()} className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-primary-foreground disabled:opacity-50">
+              {status === "checking" && <Loader2 size={18} className="animate-spin" aria-hidden />} Open
+            </button>
+          </form>
+        )}
       </div>
 
       <style>{`
