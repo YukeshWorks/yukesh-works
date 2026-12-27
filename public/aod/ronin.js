@@ -2,8 +2,8 @@
 "use strict";
 window.RONIN=()=>{
   // clip: frames, cell w, cell h, x and y on the stage, columns. All frames play in plain order.
-  const C={low:[36,403,374,86.2,78.1,7],chg:[36,427,386,72.3,64.2,7],rise:[45,482,440,73.1,14.2,7]},FPS={low:19,chg:24,rise:11};
-  const Q=1.3,RISE=34,SWAY=10,GY=343,T=Math.PI*2,sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+  const C={"low":[36,496,460,86.9,78.8,7],"chg":[36,526,473,72.5,65.6,7],"rise":[45,594,543,73.1,15.0,6]},FPS={low:19,chg:24,rise:11};
+  const Q=1.6,RISE=34,SWAY=10,GY=343,T=Math.PI*2,sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
   let m,f,old,fade,gust,push,gustT,nextAct,ph,wake,petals,rain,spl,bits,arcs,nextArc,strike,flash,wisps,cx=0,cy=0,shown=0;
   const im=k=>need("ronin2_"+(k==="stand"?"rise":k)),rdy=k=>{const i=im(k);return i.complete&&i.naturalWidth>0};
   const want=()=>st.charging&&!st.full?"chg":!st.charging&&st.level!=null&&st.level<.2?"low":"stand";

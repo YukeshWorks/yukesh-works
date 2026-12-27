@@ -225,12 +225,15 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   <div class="dock"><button class="go" id="start">Start Always-On</button></div>
 </div>
 
-<script src="../aod/px.js?52"></script>
-<script src="../aod/light.js?52"></script>
-<script src="../aod/bugs.js?52"></script>
-<script src="../aod/crew.js?52"></script>
-<script src="../aod/ronin.js?52"></script>
-<script src="../aod/valka.js?52"></script>
+<script src="../aod/hd.js?53"></script>
+<script src="../aod/home.js?53"></script>
+<script src="../aod/px.js?53"></script>
+<script src="../aod/light.js?53"></script>
+<script src="../aod/bugs.js?53"></script>
+<script src="../aod/crew.js?53"></script>
+<script src="../aod/ronin.js?53"></script>
+<script src="../aod/bats.js?53"></script>
+<script src="../aod/valka.js?53"></script>
 <script>
 "use strict";
 // ---------- settings ----------
@@ -255,8 +258,8 @@ const SCENES=[
  ["valka","🪽","Valka","The fallen guardian. Battery low: she sits with broken wings. Charging: feathers of light rebuild them. Full: she cracks the ground, breaks the sound barrier and comes back. Tap to launch."],
  ["smith","⚒️","Swordsmith","The sword takes shape with your battery: raw iron when it is low, a finished blade at 100%."],
  ...PXS.map(p=>[p[0],p[2],p[3],p[4]]),
- ["rift","🦇","Rift bat","Long-winged glitch bat. Every wing joint flaps, ears twitch, tail swishes, glitch-teleports, hangs from the notch at night."],
- ["bat","🦇","Vesper bat","A night bat. Hovers, swoops, flies around, and sleeps hanging from a branch."],
+ ["ember","🔥","Ember Bat","A bat made of glowing coal. Hangs from your camera hole, flies around and sleeps in its nest. Charging fills its wings with fire. Tap: it burns to ash and is reborn somewhere else."],
+ ["storm","⛈️","Storm Bat","A bat made of cloud and lightning. Hangs from your camera hole, flies around and sleeps in its nest. Charging fills its wings with lightning. Tap: it strikes across the screen."],
  ["custom","🖼️","Your image","Upload your own picture or GIF and it lives on your AOD."],
  ["lumen","✨","Lumen","A firefly with a pulsing lantern. Loops, spirals and blinks."],
  ["volt","⚡","Volt","A long electric crawler. Rears up, waves and flicks its tail."],
@@ -285,7 +288,7 @@ const SCENES=[
 const $=id=>document.getElementById(id);
 let pvAt=0,pvMode="normal",grp=null;
 // Same groups as the Windows, Chrome and widget versions.
-const GRP=[["Bugs",k=>/^(lumen|volt|beetle)$/.test(k)],["Spiders",k=>/^(pulse|hex|m_pulse|m_hex|mechspider|glitch|nox|centi|mech_wire|web)$/.test(k)],["Creatures",k=>/^(ghost|jelly|heart|mecha|yumi|rift|bat|paws)$/.test(k)],["People",k=>/^(kick|box|smk|camp|ramen|roof|smith|ronin|valka)$/.test(k)],["Pixel",k=>k.startsWith("px_")],["More",k=>k.startsWith("w_")],["Yours",k=>k==="custom"]];
+const GRP=[["Bugs",k=>/^(lumen|volt|beetle)$/.test(k)],["Spiders",k=>/^(pulse|hex|m_pulse|m_hex|mechspider|glitch|nox|centi|mech_wire|web)$/.test(k)],["Creatures",k=>/^(ghost|jelly|heart|mecha|yumi|ember|storm|paws)$/.test(k)],["People",k=>/^(kick|box|smk|camp|ramen|roof|smith|ronin|valka)$/.test(k)],["Pixel",k=>k.startsWith("px_")],["More",k=>k.startsWith("w_")],["Yours",k=>k==="custom"]];
 function buildMenu(){
   const box=$("scenes");box.innerHTML="";
   grp=grp??GRP.findIndex(g=>g[1](S.scene));if(grp<0)grp=0;
@@ -391,7 +394,7 @@ loadCustom();
 // ---------- canvas ----------
 const cv=$("c"),ctx=cv.getContext("2d",{alpha:false});
 let W=0,H=0,DPR=1;
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;ctx.setTransform(DPR,0,0,DPR,0,0)}
+function resize(){DPR=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;ctx.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener("resize",resize);resize();
 
 // glow sprite cache
@@ -404,9 +407,9 @@ function noise1(t,s=0){return Math.sin(t*1.3+s)*.5+Math.sin(t*2.7+s*1.7)*.3+Math
 
 // ---------- art ----------
 const IMG={};let META={};
-const ARTOF={lumen:/^ff_/,volt:/^cs_/,beetle:/^walk_beetle$/,centi:/^walk_centi$/,mech_wire:/^walk_mech_wire$/,ghost:/^ghost/,jelly:/^sky_jelly$/,m_pulse:/^$/,m_hex:/^$/,heart:/^heart/,mecha:/^mecha/,yumi:/^yumi/,box:/^box/,camp:/^ink/,rift:/^rift/,bat:/^bat/,nox:/^(nox|rig|fly)/,pulse:/^(rig|fly)/,hex:/^(rig|fly)/,mechspider:/^(rig|fly)/,glitch:/^(rig|fly)/,web:/^(rig|nox|fly)/,kick:/^(kb|rob)/,smk:/^cig/,ramen:/^(ramen|bowl)/,roof:/^guitar/,smith:/^(smith|sword)/,ronin:/^ronin/,valka:/^val_/};
+const ARTOF={lumen:/^ff_/,volt:/^cs_/,beetle:/^walk_beetle$/,centi:/^walk_centi$/,mech_wire:/^walk_mech_wire$/,ghost:/^ghost/,jelly:/^sky_jelly$/,m_pulse:/^$/,m_hex:/^$/,heart:/^heart/,mecha:/^mecha/,yumi:/^yumi/,box:/^box/,camp:/^ink/,ember:/^ember_/,storm:/^storm_/,nox:/^(nox|rig|fly)/,pulse:/^(rig|fly)/,hex:/^(rig|fly)/,mechspider:/^(rig|fly)/,glitch:/^(rig|fly)/,web:/^(rig|nox|fly)/,kick:/^(kb|rob)/,smk:/^cig/,ramen:/^(ramen|bowl)/,roof:/^guitar/,smith:/^(smith|sword)/,ronin:/^ronin/,valka:/^val_/};
 let artRe=/^$/;
-function need(k){let i=IMG[k];if(!i){i=IMG[k]=new Image();i.decoding="async";i.src="../aod/art/"+k+".webp";i.decode&&i.decode().catch(()=>{})}return i}
+function need(k){let i=IMG[k];if(!i&&HD[k])return IMG[k]=hdImg(k);if(!i){i=IMG[k]=new Image();i.decoding="async";i.src="../aod/art/"+k+".webp";i.decode&&i.decode().catch(()=>{})}return i}
 function artFor(k){const a=ARTOF[k]||(k.startsWith("w_")?new RegExp("^"+k+"$"):/^$/),g=k==="m_pulse"?/^w_(pulse|pulsehappy|pulsetired|pulseback|fight)$/:k==="m_hex"?/^w_(hexidle|hextaunt|hexangry|hexwake|hexreturn|hexcrawl|fight)$/:/^$/;artRe=a;
   for(const n in IMG)if(!a.test(n)&&!g.test(n)){IMG[n].src="";delete IMG[n]}
   for(const n in META)if(a.test(n)||g.test(n))need(n);if(k.startsWith("w_"))need(k)}
@@ -1014,153 +1017,7 @@ scene.smith=(()=>{
     for(const p of sp){p.t+=dt;if(!p.b)p.vy+=430*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.b&&p.y>243){p.y=243;p.vy*=-.35;p.vx*=.6}const k=1-p.t/p.d;if(k<=0)continue;ctx.strokeStyle=`rgba(255,${120+120*k|0},${40+110*k*k|0},${Math.min(1,k*1.6)})`;ctx.lineWidth=p.b?1.5:1.7*k+.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*(p.b?.03:.028),p.y-p.vy*(p.b?.05:.028));ctx.stroke()}ctx.restore();
     sp=sp.filter(p=>p.t<p.d);ctx.restore()}
   return{init,draw,center,_s:()=>stage(),_f:k=>{i=k;ft=0;rest=0}}})();
-// RIFT — long-winged glitch bat built from separate parts: shoulder, elbow and wrist all bend,
-// membranes stretch between the bones, ears twitch, a 3-piece tail swishes, and it glitch-teleports.
-const RIFT={"rift_core": {"w": 264, "h": 676, "p": [132.0, 338.0]}, "rift_earL": {"w": 264, "h": 676, "p": [100, 140]}, "rift_earR": {"w": 264, "h": 676, "p": [164, 140]}, "rift_tail1": {"w": 264, "h": 676, "p": [137.51470588235293, 470.0]}, "rift_tail2": {"w": 264, "h": 676, "p": [161.5, 540.0]}, "rift_tail3": {"w": 264, "h": 676, "p": [104.0, 610.0]}, "rift_upper": {"w": 352, "h": 142, "p": [35.5, 91.5], "len": 302.5}, "rift_fore": {"w": 380, "h": 91, "p": [34.5, 47.5], "len": 331.5}, "rift_outer": {"w": 407, "h": 512, "p": [29, 101], "len": 175.0}, "rift_inner": {"w": 303, "h": 397, "p": null}, "rift_glitch": {"w": 475, "h": 485, "p": null}, "rift_eyes": {"w": 170, "h": 95, "p": null}};
-scene.rift=(()=>{
-  let ox=0,oy=0,tx=0,ty=0,ph=0,mode="hover",mt=0,next=0,gl=0,blink=0,earT=[0,0],earA=[0,0],tilt=0,hang=null,ghost=null,x=0,y=0,k=1,teleT=0;
-  const D=Math.PI/180;
-  function init(){ox=oy=tx=ty=0;mode="hover";mt=0;next=st.t+rnd(6,10);hang=null;gl=0}
-  function center(){return[x,y]}
-  function img(n,dx,dy,w,h,al=1){if(!ok(n))return;ctx.globalAlpha=al;ctx.drawImage(IMG[n],dx,dy,w??META[n][0],h??META[n][1]);ctx.globalAlpha=1}
-  function bone(n,p,a,sy=1){const m=RIFT[n];ctx.save();ctx.translate(p[0],p[1]);ctx.rotate(a);ctx.scale(1,sy);img(n,-m.p[0],-m.p[1]);ctx.restore();return[p[0]+Math.cos(a)*m.len,p[1]+Math.sin(a)*m.len]}
-  function wing(a1,a2,a3,spread){const S_=[50,-40];
-    const E=[S_[0]+Math.cos(a1)*RIFT.rift_upper.len,S_[1]+Math.sin(a1)*RIFT.rift_upper.len],Wr=[E[0]+Math.cos(a2)*RIFT.rift_fore.len,E[1]+Math.sin(a2)*RIFT.rift_fore.len];
-    // inner membrane stretched between the body side and the wrist
-    const dx=Wr[0]-S_[0],dy=Wr[1]-S_[1],d=Math.hypot(dx,dy);if(ok("rift_inner")){ctx.save();ctx.translate(S_[0]+dx*.5,S_[1]+dy*.5+d*.28*spread);ctx.rotate(Math.atan2(dy,dx));
-      const w=d*1.05,h=w*META.rift_inner[1]/META.rift_inner[0]*.62*spread;ctx.drawImage(IMG.rift_inner,-w/2,-h/2,w,h);ctx.restore()}
-    // outer membrane with the finger bones, hinged at the wrist
-    const m=RIFT.rift_outer;ctx.save();ctx.translate(Wr[0],Wr[1]);ctx.rotate(a3);ctx.scale(1,.55+.45*spread);img("rift_outer",-m.p[0],-m.p[1]);
-    if(gl>0||Math.random()<.015){ctx.globalCompositeOperation="lighter";const j=(Math.random()-.5)*30;img("rift_glitch",-m.p[0]+j-60,-m.p[1]-10,null,null,.5+Math.random()*.5);ctx.globalCompositeOperation="source-over"}
-    ctx.restore();
-    bone("rift_upper",S_,a1);bone("rift_fore",E,a2)}
-  const R2={"rift2_earL": {"w": 248, "h": 476, "p": [156.88547008547008, 464.0]}, "rift2_earR": {"w": 246, "h": 476, "p": [89.45858761987795, 464.0]}, "rift2_tail1": {"w": 149, "h": 245, "p": [72.19152854511971, 39.0], "end": [66.0, 233.0]}, "rift2_tail2": {"w": 193, "h": 392, "p": [90.84859474161378, 39.0], "end": [12.0, 380.0]}, "rift2_tail3": {"w": 242, "h": 379, "p": [142.87208657047725, 39.0]}, "rift2_body": {"w": 350, "h": 588}};
-  function piece(n,ax,ay,rot,sc,pv){if(!ok(n))return;ctx.save();ctx.translate(ax,ay);ctx.rotate(rot);ctx.scale(sc,sc);ctx.drawImage(IMG[n],-pv[0],-pv[1]);ctx.restore()}
-  function body(t,flapK){const BS=.63,OX=-175*BS,OY=-230;
-    if(!ok("rift2_body")){const c=[132,338];ctx.save();ctx.translate(-c[0],-c[1]);img("rift_core",0,0);ctx.restore();return}
-    // tail: 3 painted pieces joined at their round knobs, each bending a little more than the last
-    const TS=.36,w1=.25*Math.sin(t*2.1),w2=w1+.32*Math.sin(t*2.1-.9),w3=w2+.42*Math.sin(t*2.1-1.8);
-    ctx.save();ctx.translate(0,OY+560*BS);ctx.rotate(w1);ctx.scale(TS,TS);const T1=R2.rift2_tail1,T2=R2.rift2_tail2,T3=R2.rift2_tail3;
-    ctx.drawImage(IMG.rift2_tail1,0,58,T1.w,T1.h-58,-T1.p[0],58-T1.p[1],T1.w,T1.h-58);
-    ctx.translate(T1.end[0]-T1.p[0],T1.end[1]-T1.p[1]-30);ctx.rotate(w2-w1);ctx.drawImage(IMG.rift2_tail2,0,58,T2.w,T2.h-58,-T2.p[0],58-T2.p[1],T2.w,T2.h-58);
-    const e2=[T2.p[0]+(T2.end[0]-T2.p[0])*.72,T2.p[1]+(T2.end[1]-T2.p[1])*.72];ctx.translate(e2[0]-T2.p[0],e2[1]-T2.p[1]);ctx.rotate(w3-w2);ctx.drawImage(IMG.rift2_tail3,0,58,T3.w,T3.h-58,-T3.p[0],58-T3.p[1],T3.w,T3.h-58);ctx.restore();
-    // ears: lean outward, idle sway, quick twitches, react to the wingbeat
-    for(const i of[0,1]){earT[i]-=1/30;if(earT[i]<0){earT[i]=rnd(1.5,5);earA[i]=(i?1:-1)*rnd(.15,.3)}earA[i]*=.9;const n=i?"rift2_earR":"rift2_earL",sd=i?1:-1;
-      piece(n,OX+(i?255:95)*BS,OY+130*BS,sd*.18+earA[i]+sd*.05*Math.sin(t*1.3+i)+flapK*.05*sd,.42,R2[n].p)}
-    ctx.drawImage(IMG.rift2_body,OX,OY,350*BS,588*BS);
-    if(ok("rift_eyes")){const w=126,h=70;ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.25+.3*Math.sin(t*3);ctx.drawImage(IMG.rift_eyes,-w/2,OY+181*BS-h/2,w,h);ctx.restore()}}
-  function bat(t,a1,a2,a3,spread,flapK){wingPair(t,a1,a2,a3,spread);body(t,flapK)}
-  function wingPair(t,a1,a2,a3,spread){for(const sd of[1,-1]){ctx.save();ctx.scale(sd,1);wing(a1,a2,a3,spread);ctx.restore()}}
-  function draw(dt,t){const sz=SZ()*.3;k=sz/676;let [ax,ay]=anc(sz*1.1);
-    const night=!!st.sleepy;mt+=dt;gl=Math.max(0,gl-dt);
-    if(st.tap&&mode!=="hang"){gl=.6;mode="dash";mt=0;tx=clamp(ox+rnd(-1,1)*sz*1.5,-ax+sz,W-ax-sz);ty=clamp(oy+rnd(-1,.3)*sz,-ay+sz,H-ay-sz*.5)}
-    if(night&&mode!=="hang"&&mode!=="toNotch"){mode="toNotch";mt=0}
-    if(!night&&mode==="hang"&&(hang.up=1));
-    if(mode==="hover"&&t>next){const r=Math.random();mt=0;
-      if(r<.35){mode="dash";tx=clamp(rnd(-1,1)*sz*(S.pos==="w"?4:1.6),-ax+sz,W-ax-sz);ty=clamp(rnd(-1,1)*sz*.6,-ay+sz,H-ay-sz*.5)}
-      else if(r<.6)mode="glide";else if(r<.8){mode="tele";teleT=0}else{mode="toNotch"}
-      next=t+rnd(7,14)}
-    let rate=2.4,amp=1,spread=1,bobK=1;
-    if(mode==="dash"){rate=4.2;const d=Math.hypot(tx-ox,ty-oy);ox=lerp(ox,tx,Math.min(1,dt*2.2));oy=lerp(oy,ty,Math.min(1,dt*2.2));tilt=lerp(tilt,clamp((tx-ox)/sz,-1,1)*.35,dt*5);if(d<4){mode="hover";tilt*=.5}}
-    else if(mode==="glide"){rate=.0;amp=.15;oy+=dt*sz*.08;if(mt>3){mode="hover"}}
-    else if(mode==="tele"){teleT+=dt;gl=.3;if(teleT>.5&&!ghost){ghost=1;if(Math.random()<.5){notchGlow=1.5;ox=NX()-ax;oy=sz*.4-ay;tx=clamp(rnd(-1,1)*sz,-ax+sz,W-ax-sz);ty=0;mode="dash"}else{ox=clamp(rnd(-1,1)*sz*1.8,-ax+sz,W-ax-sz);oy=clamp(rnd(-1,.5)*sz,-ay+sz,H-ay-sz*.5)}}if(teleT>1){mode="hover";ghost=null}}
-    else{tilt=lerp(tilt,0,dt*3);ox+=Math.sin(t*.37)*sz*.004;oy+=Math.cos(t*.29)*sz*.003}
-    ph+=dt*rate*Math.PI*2;
-    const sn=Math.sin(ph);
-    let a1=(-32+30*sn*amp)*D,a2=a1+(28-26*Math.sin(ph+.7)*amp)*D,a3=a2+(4+16*Math.sin(ph+1.2)*amp)*D;spread=.78+.22*Math.cos(ph)*amp;
-    if(mode==="glide"){a1=-22*D;a2=a1+20*D;a3=a2+6*D;spread=1}
-    x=ax+ox;y=ay+oy-(mode==="glide"?0:sn*sz*.05);
-    // ---- hanging from the camera notch ----
-    if(mode==="toNotch"||mode==="hang"){
-      if(mode==="toNotch"){const nx=NX(),ny=sz*.62;x=lerp(x,nx,Math.min(1,mt*.6));y=lerp(y,ny,Math.min(1,mt*.6));ox=x-ax;oy=y-ay;if(mt>2.2){mode="hang";hang={t:0,sw:0,sv:0,up:0,stay:night?1e9:(gl>0?4:rnd(15,30))}}}
-      else{hang.t+=dt;hang.stay-=dt;if(st.tap)hang.sv+=2.5;hang.sv+=(-hang.sw*5-hang.sv*.6)*dt;hang.sw+=hang.sv*dt;
-        if((!night&&hang.stay<0)||(st.tap&&!night)){mode="dash";mt=0;tx=0;ty=0;gl=.4}}
-      if(mode==="hang"){notchGlow=Math.max(notchGlow,.6);const sw=.14*Math.sin(t*1.6)+.04*Math.sin(t*3.7)+hang.sw,nx=NX();
-        ctx.save();ctx.translate(nx,4);ctx.rotate(sw);ctx.translate(0,sz*.58);ctx.scale(k*(1+.02*Math.sin(t*2.4)),-k);ctx.rotate(0);
-        // wings wrapped around the body, ears hanging down, feet holding on at the top
-        bat(t,80*D,(80+160)*D,(80+178)*D,.45,0);ctx.restore();
-        ctx.strokeStyle="rgba(200,240,255,.25)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(nx-6,0);ctx.lineTo(nx-6,6);ctx.moveTo(nx+6,0);ctx.lineTo(nx+6,6);ctx.stroke();return}}
-    // glow + charging energy
-    dot(x,y,sz*.9,"#a65cff",.06+(st.charging&&S.charge?.08+.05*Math.sin(t*4):0));
-    // glitch: RGB split copies + slice jitter
-    const glitching=gl>0||Math.random()<.01;
-    ctx.save();ctx.translate(x,y);ctx.rotate(tilt);ctx.scale(k,k);
-    if(glitching){ctx.globalCompositeOperation="lighter";ctx.globalAlpha=.35;for(const [dx,col] of [[-14,"#00f0ff"],[14,"#ff2bd6"]]){ctx.save();ctx.translate(dx,0);bat(t,a1,a2,a3,spread,sn);ctx.restore()}ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over"}
-    if(mode==="tele"&&teleT>.35&&teleT<.65){ctx.restore();return}
-    bat(t,a1,a2,a3,spread,sn);ctx.restore();
-    if(glitching&&running){for(let i=0;i<3;i++){const yy=y+rnd(-sz*.4,sz*.4),hh=rnd(2,6);ctx.drawImage(cv,(x-sz*1.4)*DPR,yy*DPR,sz*2.8*DPR,hh*DPR,x-sz*1.4+rnd(-10,10),yy,sz*2.8,hh)}}
-  }
-  function greet(){gl=1;mode="dash";mt=0;tx=0;ty=0;if(hang)hang.stay=-1}
-  function notify(){gl=1.2;mode="toNotch";mt=0}
-  function feed(){gl=.8;mode="tele";teleT=0;ghost=null}
-  return{init,draw,center,greet,notify,feed,_m:m=>{mode=m;mt=0;teleT=0}}})();
-scene.bat=(()=>{
-  const A={hover:0,sleep:1,wake:2,fly:3,swoop:4,surprise:5,touch:6,angry:7,dizzy:8,charging:9,sparkle:10};
-  const MATCH={"sleep": [0, 0], "wake": [0, 6], "fly": [0, 0], "swoop": [5, 5], "surprise": [11, 11], "touch": [11, 6], "angry": [11, 11], "dizzy": [11, 11], "charging": [6, 11], "sparkle": [11, 11]};   // hover drawing that best matches each animation's first / last drawing
-  const LOOPS=["hover","sleep","fly","charging"];
-  const MS=36;                                   // ~28 fps, normal speed, plain order
-  let state="hover",f=0,acc=0,pending=null,rev=false,x,y,ox=0,tox=0,dir=1,taps=[],lastTap=0,nextFun=0,wasNight=false,flying=false,trip=null;
-  const idx=(a,fi)=>A[a]*36+fi;
-  const len=a=>LOOPS.includes(a)?36:34;          // one-shots end exactly on their 12th drawing
-  function start(a,reverse=false){state=a;rev=reverse;f=reverse?len(a)-1:0;acc=0;pending=null}
-  // reactions wait for the hover to reach the matching drawing, so the join is seamless
-  function want(a){if(state!=="hover"){if(LOOPS.includes(state)||state===a)return;}pending=a}
-  function init(){start("hover");ox=0;tox=0;trip=null;nextFun=st.t+rnd(20,40)}
-  // 4-view trips: turn around and fly away into the distance, or fly up and hang from the camera notch
-  function view(k,cx,cy,w,al,flip,sy=1,rot=0){if(!ok(k)||al<=0)return;const m=META[k],h=w*m[1]/m[0];ctx.save();ctx.globalAlpha=Math.min(1,al);ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(flip?-1:1,sy);ctx.drawImage(IMG[k],-w/2,-h/2,w,h);ctx.restore()}
-  const flap=(t,k=1)=>1+.13*k*Math.sin(t*19);
-  function drawTrip(dt,t,s,ax,ay){const T=trip,W0=s*.86;T.t+=dt;const P=T.ph[T.i];let k=Math.min(1,T.t/P.d);const e=.5-.5*Math.cos(Math.PI*k);
-    const hx=ax+ox,hy=ay,bob=Math.sin(t*6)*s*.03;
-    if(T.kind==="away"){
-      if(P.n==="turn"){cell(idx("hover",0),s,false,1-e);view("bat_back",hx,hy+bob,W0,e,false,flap(t,e))}
-      else if(P.n==="go"){const sc=1-e*.88;view("bat_back",hx+Math.sin(e*3)*s*.3,hy-e*H*.35,W0*sc,1-Math.max(0,e-.75)*4,false,flap(t))}
-      else if(P.n==="back"){const from=T.side>0?W+s:-s;const cx=lerp(from,hx,e),cy=hy-Math.sin(e*Math.PI)*s*.4+bob;view("bat_side",cx,cy,s*.62,1,T.side<0,flap(t,.8))}
-      else if(P.n==="face"){view("bat_side",hx,hy+bob,s*.62,1-e,T.side<0,flap(t,.8));cell(idx("hover",0),s,false,e)}}
-    else{const nx=NX(),ny=4;
-      if(P.n==="turn"){cell(idx("hover",0),s,false,1-e);view("bat_side",hx,hy+bob,s*.62,e,nx>hx,flap(t,e))}
-      else if(P.n==="up"){view("bat_side",lerp(hx,nx,e),lerp(hy,ny+s*.5,e)-Math.sin(e*Math.PI)*s*.3,s*.62,1,nx>hx,flap(t))}
-      else if(P.n==="hang"){T.sv=(T.sv||0)+(-(T.kk||0)*5-(T.sv||0)*.6)*dt+(st.tap?3:0);T.kk=(T.kk||0)+T.sv*dt;T.sa=.16*Math.sin(t*1.7)+.05*Math.sin(t*3.9+1)+T.kk;
-        const hw=s*.4,hh=hw*META.bat_hang[1]/META.bat_hang[0];ctx.save();ctx.translate(nx,ny);ctx.rotate(T.sa);view("bat_hang",0,hh/2,hw*(1+.025*Math.sin(t*2.6)),Math.min(1,T.t*3),false,1+.03*Math.sin(t*2.6));ctx.restore();
-        if(st.tap&&T.t>1&&Math.random()<.5)T.t=P.d}
-      else if(P.n==="down"){view("bat_side",lerp(nx,hx,e),lerp(ny+s*.5,hy,e)+Math.sin(e*Math.PI)*s*.2,s*.62,1,hx>nx,flap(t))}
-      else if(P.n==="face"){view("bat_side",hx,hy+bob,s*.62,1-e,hx>nx,flap(t,.8));cell(idx("hover",0),s,false,e)}}
-    if(T.t>=P.d){T.i++;T.t=0;if(T.i>=T.ph.length){trip=null;start("hover");f=0}}}
-  function center(){return[x,y]}
-  function cell(k,s,flip,al=1){if(!ok("bat")||al<=0)return;const r=Math.floor(k/12),c=k%12;ctx.save();ctx.globalAlpha=Math.min(1,al);ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(IMG.bat,c*180,r*180,180,180,-s/2,-s/2,s,s);ctx.restore()}
-  function draw(dt,t){const s=SZ()*.55;let ax,ay;[ax,ay]=anc(s*.42);x=ax+ox;y=ay;
-    const night=!!st.sleepy;
-    if(trip){if(night||(S.charge&&st.charging)){trip=null;start("hover")}else{dot(x,y,s*.5,"#9a5cff",.05);drawTrip(dt,t,s,ax,ay);return}}
-    if(st.tap){taps=taps.filter(v=>t-v<3);taps.push(t);
-      if(state==="sleep"){start("wake")}
-      else if(taps.length>=5){want("angry");taps=[]}else if(t-lastTap<.4)want("sparkle");else want("touch");lastTap=t}
-    else if(st.picked>5.9&&state==="hover")want("surprise");
-    if(night&&!wasNight&&!["sleep","wake"].includes(state)){start("wake",true)}      // fly up and hang from the branch
-    if(!night&&wasNight&&state==="sleep")start("wake");wasNight=night;
-    if((S.charge&&st.charging)&&state==="hover"&&!night&&!pending)want("charging");
-    if(!(S.charge&&st.charging)&&state==="charging")state="hover";
-    if(state==="hover"&&!night&&!(S.charge&&st.charging)&&t>nextFun&&!pending){
-      const k=["swoop","fly","sparkle","dizzy","fly","away","hang","hang"][Math.random()*8|0];
-      if(k==="away"||k==="hang"){if(f%36===0||true){trip=k==="away"?{kind:"away",i:0,t:0,side:Math.random()<.5?1:-1,ph:[{n:"turn",d:.45},{n:"go",d:2.6},{n:"gone",d:rnd(2,4)},{n:"back",d:2.4},{n:"face",d:.45}]}
-          :{kind:"hang",i:0,t:0,ph:[{n:"turn",d:.4},{n:"up",d:2.2},{n:"hang",d:rnd(18,30)},{n:"down",d:2},{n:"face",d:.45}]};nextFun=t+rnd(30,60)}}else
-      if(k==="fly"){const range=S.pos==="w"?W*.35:s*(S.pos==="c"?1.1:.7);tox=clamp(ox+rnd(-range,range),-ax+s*.4,W-ax-s*.4);if(Math.abs(tox-ox)<s*.3)tox=ox+(ox>0?-1:1)*s*.5}
-      if(!trip)want(k);nextFun=t+rnd(25,55)}
-    acc+=dt*1000;
-    while(acc>=MS){acc-=MS;
-      if(rev){f--;if(f<0){start("sleep")}continue}
-      f++;
-      // join a waiting reaction at its matching hover drawing
-      if(state==="hover"&&pending&&f%3===0&&f/3===MATCH[pending][0]){start(pending);continue}
-      if(f>=len(state)){
-        if(LOOPS.includes(state))f=0;
-        else{const back=MATCH[state]?MATCH[state][1]:0;state="hover";f=back*3}}
-    }
-    if(state==="fly"){const sp=s*.9*dt,d=tox-ox;dir=d<0?-1:1;if(Math.abs(d)<=sp){ox=tox;state="hover";f=MATCH.fly[1]*3}else ox+=Math.sign(d)*sp}
-    if(night&&Math.abs(ox)>1)ox*=.97;
-    if(night){const g=ctx.createRadialGradient(x,y,0,x,y,s*1.2);g.addColorStop(0,"rgba(60,30,120,.2)");g.addColorStop(1,"rgba(60,30,120,0)");ctx.fillStyle=g;ctx.fillRect(x-s*1.2,y-s*1.2,s*2.4,s*2.4)}
-    else if((S.charge&&st.charging))dot(x,y+s*.12,s*.5,"#c07cff",.18+.08*Math.sin(t*Math.PI*2/2.4));
-    else dot(x,y,s*.5,"#9a5cff",.08);
-    cell(idx(state,Math.max(0,Math.min(f,35))),s,state==="fly"&&dir<0);
-  }return{init,draw,center,_go:(k,to)=>{if(to!=null)tox=to;start(k)},_trip:k=>{nextFun=0;const R0=Math.random;Math.random=()=>k==='away'?.7:.8;setTimeout(()=>Math.random=R0,300)}}})();
+// The old bats made room for Ember Bat and Storm Bat (bats.js).
 
 
 // YOUR IMAGE — any picture or animated GIF/WebP, living gently on the black screen
@@ -1402,13 +1259,13 @@ scene.web=(()=>{let geo=null,sp=[];
 for(const p of PXS)scene[p[0]]=pxScene(p[1]);
 // frame-by-frame characters from the PulseDeck widget app
 const WCL={"pulse":[20,220,204],"hexidle":[20,220,204],"hextaunt":[20,220,220],"hexangry":[12,220,217],"hexwake":[20,220,220],"hexreturn":[20,218,220],"fight":[20,260,234],"pulsehappy":[12,220,199],"pulsetired":[12,220,168],"pulseback":[12,220,205],"pulsecrawl":[8,260,260],"hexcrawl":[12,260,260],"spider":[12,158,200],"signal":[12,150,200],"sweeper":[12,198,200],"battery_eye":[16,112,65],"motion_rack":[20,420,236],"motion_relay":[20,420,236],"motion_archive":[20,420,236],"motion_eye":[16,112,65],"motion_buds":[18,420,236]};
-Object.assign(scene,WALKERS(),CREW(),{ronin:RONIN(),valka:VALKA()});
+Object.assign(scene,WALKERS(),CREW(),{ronin:RONIN(),valka:VALKA()},BATS());
 for(const k in WCL){const [n,w,h]=WCL[k];let f=0,hop=0;scene["w_"+k]={init(){f=0;hop=0},center(){return anc(SZ()*(w>h*1.4?.62:.46)*.45)},draw(dt,t){const im=need("w_"+k);if(!im.complete||!im.naturalWidth)return;
   const s=SZ()*(w>h*1.4?.62:.46),z=s/Math.max(w,h),[x,y]=anc(s*.45);if(st.tap)hop=1;hop=Math.max(0,hop-dt*1.8);f=(f+dt*12*(hop>0?1.6:1))%n;const i=f|0,j=hop>0?Math.sin((1-hop)*Math.PI):0;
   if(st.charging&&S.charge)dot(x,y,s*.62,"#4be38a",.10+.05*Math.sin(t*2.4));
   ctx.drawImage(im,i%5*w,(i/5|0)*h,w,h,x-w*z/2,y-h*z/2-j*s*.12,w*z,h*z)}}}
 if(S.cStyle!=="custom")S.cStyle="none";
-{const gone={ink:"jelly",nyx:"yumi",guard:"ghost"}[S.scene]||(/^w_(pulse|fight)/.test(S.scene)?"m_pulse":/^w_hex/.test(S.scene)?"m_hex":"");if(gone){S.scene=gone;save()}}
+{const gone={ink:"jelly",nyx:"yumi",guard:"ghost",rift:"ember",bat:"storm"}[S.scene]||(/^w_(pulse|fight)/.test(S.scene)?"m_pulse":/^w_hex/.test(S.scene)?"m_hex":"");if(gone){S.scene=gone;save()}}
 let cur=scene[S.scene]||scene.ghost;
 function setScene(k){artFor(k);pvAt=st.t;cur=scene[k]||scene.ghost;drawn=null}
 
@@ -1519,7 +1376,7 @@ function notify(app){const a=(app||"").toLowerCase();notchCol=a.includes("whatsa
 function drawNotch(dt){notchGlow=Math.max(0,notchGlow-dt*.6);if(notchGlow<=0)return;const a=Math.min(1,notchGlow),x=NX(),y=running?NY():15,t=st.t;
   ctx.save();ctx.globalCompositeOperation="lighter";for(let i=0;i<3;i++){const k=((t*.7+i/3)%1);ctx.strokeStyle=notchCol;ctx.globalAlpha=a*(1-k)*.55;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,10+k*26,0,7);ctx.stroke()}
   ctx.globalAlpha=a*.5;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.stroke();ctx.restore()}
-let ownN=null;const OWNNIGHT=()=>ownN||(ownN=[...PXS.map(p=>scene[p[0]]),scene.kick,scene.smk,scene.ramen,scene.roof,scene.smith,scene.box,scene.camp,scene.rift,scene.yumi,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch,scene.m_pulse,scene.m_hex,scene.jelly,scene.mecha,scene.paws,scene.lumen,scene.volt,scene.beetle,scene.centi,scene.mech_wire]);
+let ownN=null;const OWNNIGHT=()=>ownN||(ownN=[...PXS.map(p=>scene[p[0]]),scene.kick,scene.smk,scene.ramen,scene.roof,scene.smith,scene.box,scene.camp,scene.ember,scene.yumi,scene.storm,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch,scene.m_pulse,scene.m_hex,scene.jelly,scene.mecha,scene.paws,scene.lumen,scene.volt,scene.beetle,scene.centi,scene.mech_wire]);
 function drawScene(dt){const sc=curSc;if(!sc)return;if(!(S.charge&&st.charging))cfx.was=false;if(wasHungry&&st.charging&&!hungry){wasHungry=false;sc.feed?sc.feed():(st.picked=6);notchGlow=1;notchCol="#8cffd0"}if(hungry)wasHungry=true;if(S.charge&&st.charging&&!(sc===scene.yumi&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}if(!cmHiding)sc.draw(dt,st.t);}
 let ngAt=-1,ngV=false;const nightNow=()=>{const n=Math.floor(st.t);if(n!==ngAt){ngAt=n;ngV=inNight()}return ngV};
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
@@ -1603,7 +1460,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){if(es){es.
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn||document.hidden)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="52";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
+const VER="53";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
 function checkVer(){fetch("../aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());fresh()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../aod/sw.js").catch(()=>{});

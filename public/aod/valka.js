@@ -1,8 +1,8 @@
 // Valka: the fallen guardian. Empty: she sits with broken wings. Charging: light feathers rebuild them. Full: she breaks the sound barrier. By Yukesh Kumar.
 "use strict";
 window.VALKA=()=>{
-  const C={"val_low":[36,466,419,100.0,89.2,7],"val_chg":[34,463,441,89.2,72.3,7],"val_wing":[32,555,492,56.9,32.3,7],"val_fly":[16,609,561,43.1,18.5,6]},FE=[4,2],PATH=[[2,435.5,106.0],[3,418.1,137.1],[4,413.1,170.4],[5,409.9,214.6],[6,409.8,261.0],[7,408.3,301.9]];           // clip: frames, cell w, cell h, x and y on the 560 x 450 stage, columns
-  const Q=1.3,GY=408,MX=280,MY=235,T=Math.PI*2,HOV=9,HN=23,sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},pick=a=>a[Math.random()*a.length|0];
+  const C={"val_low":[36,573,516,100.0,89.4,7],"val_chg":[34,567,541,90.0,73.1,7],"val_wing":[32,680,607,60.0,31.9,6],"val_fly":[16,739,691,50.6,18.1,5]},FE=[4,2],PATH=[[2,435.5,106.0],[3,418.1,137.1],[4,413.1,170.4],[5,409.9,214.6],[6,409.8,261.0],[7,408.3,301.9]];           // clip: frames, cell w, cell h, x and y on the 560 x 450 stage, columns
+  const Q=1.6,GY=408,MX=280,MY=235,T=Math.PI*2,HOV=9,HN=23,sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},pick=a=>a[Math.random()*a.length|0];
   const F={crouch:0,charge:1,leap:2,land:3,land2:4,land3:5,sCrouch:6,sCharge:7,slam:8,slam2:9,slam3:10,rock:11,right:12,left:13,up:14,dive:15};
   let m,f,old,fade,fdur,act,at,lastAct,nextFly,gust,gustT,push,fe,bits,ash,cracks,shake,flash,rubble,grow,cx=0,cy=0,sc=1,shown=0,mx,streaks,done;
   const im=k=>need("val_"+k),rdy=k=>{const i=im(k);return i.complete&&i.naturalWidth>0};
