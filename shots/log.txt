@@ -1,0 +1,45 @@
+2.2 ming Streamed Install
+Success
+pin (831, 2253)
+2.2 fresh moving 6/6
+2.2 after screen off 8s: 6/6
+   later: 6/6
+2.2 after screen off 75s: 6/6
+   later: 6/6
+2.2 a minute later: 6/6
+2.3 ming Streamed Install
+Success
+versionName=2.3
+2.3 fresh moving 0/6
+2.3 after screen off 8s: 0/6
+   later: 0/6
+  log: 12-27 11:47:59.047  6517  6749 I PulseDeck: widgets restarted
+2.3 after screen off 75s: 0/6
+   later: 0/6
+  log: 12-27 11:47:59.047  6517  6749 I PulseDeck: widgets restarted
+2.3 after screen off 8s: 0/6
+   later: 0/6
+  log: 12-27 11:47:59.047  6517  6749 I PulseDeck: widgets restarted
+12-27 11:50:15.047  6517  6947 I PulseDeck: widgets restarted
+pid after kill 
+2.3 app killed, just woke: 0/6
+   within 75 s: 0/6
+  log: 12-27 11:47:59.047  6517  6749 I PulseDeck: widgets restarted
+12-27 11:50:15.047  6517  6947 I PulseDeck: widgets restarted
+2.3 after doze: 0/6
+   a minute later: 0/6
+  log: 12-27 11:47:59.047  6517  6749 I PulseDeck: widgets restarted
+12-27 11:50:15.047  6517  6947 I PulseDeck: widgets restarted
+12-27 11:54:27.098  7107  7330 I PulseDeck: widgets restarted
+10 min of use
+   0/6
+   0/6
+   0/6
+   0/6
+   0/6
+['2 × 2', 'Add to home screen', 'Cancel', 'PulseDeck', 'PulseDeck Animation']
+crash 
+pd 12-27 11:47:59.047  6517  6749 I PulseDeck: widgets restarted
+12-27 11:50:15.047  6517  6947 I PulseDeck: widgets restarted
+12-27 11:54:27.098  7107  7330 I PulseDeck: widgets restarted
+
