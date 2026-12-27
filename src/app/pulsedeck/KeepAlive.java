@@ -67,7 +67,8 @@ final class KeepAlive {
         SharedPreferences p = c.getSharedPreferences("keep", 0); long t = SystemClock.elapsedRealtime(), late = t - p.getLong("due", t);
         boolean on = ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive(), off = wasOff || p.getBoolean("off", false);
         if (!on) { p.edit().putBoolean("off", true).apply(); return false; }
-        if (!(now || off || late > 15_000 || late < -EVERY * 2) || t - healed < 1500) return false;
+        boolean old = healed == 0 || t - healed > 5 * EVERY;                          // and a fresh one every five minutes of use, whatever the launcher did
+        if (!(now || off || old || late > 15_000 || late < -EVERY * 2) || healed != 0 && t - healed < 1500) return false;
         wasOff = false; healed = t; p.edit().putBoolean("off", false).apply(); return true;
     }
 }
