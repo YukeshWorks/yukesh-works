@@ -36,7 +36,7 @@ final class AnimEngine {
 
     private AnimEngine() { }
 
-    static final class Clip { final List<Bitmap> frames = new ArrayList<>(); int interval = 83; }
+    static final class Clip { final List<Bitmap> frames = new ArrayList<>(); int interval = 83, w, h; List<Reel.Cell[]> cells; }   // cells: only for layered animations
 
     static File customDir(Context c) { File d = new File(c.getFilesDir(), "anim"); d.mkdirs(); return d; }
 
@@ -54,6 +54,7 @@ final class AnimEngine {
         Clip k = new Clip();
         try {
             if (PxArt.is(src)) return PxArt.load(c, src, side);
+            Reel reel = Reel.open(c, src); if (reel != null) return reel.flat(side);
             if (src.startsWith("c:")) {
                 File d = new File(customDir(c), src.substring(2));
                 File[] fs = d.listFiles((x, n) -> n.endsWith(".png"));
@@ -227,8 +228,22 @@ final class AnimEngine {
         new Canvas(o).drawRoundRect(0, 0, w, h, r, r, p); return o;
     }
 
+    /** Width and height the chosen turn and motion need. */
+    static float[] room(AnimConfig a, float w, float h) {
+        double rad = Math.toRadians(a.rotate), cs = Math.abs(Math.cos(rad)), sn = Math.abs(Math.sin(rad));
+        float bw = (float) (w * cs + h * sn), bh = (float) (w * sn + h * cs), m = Math.max(w, h);
+        if (a.motion.equals("spin")) bw = bh = (float) Math.hypot(w, h);
+        if (a.motion.equals("swing")) { bw += h * .30f; bh += w * .10f; }
+        if (a.motion.equals("float")) bh += m * .10f;
+        if (a.motion.equals("bounce")) bh += m * .12f;
+        if (a.motion.equals("breathe")) { bw *= 1.09f; bh *= 1.09f; }
+        return new float[]{bw, bh};
+    }
+
     /** boxPx: longest side the animation is shown at. budget: bytes all frames together may use. */
     static Clip bake(Context c, AnimConfig a, int boxPx, long budget) {
+        Reel reel = Reel.open(c, a.src);
+        if (reel != null) return reel.bake(a, boxPx, budget);
         Clip in = load(c, a.src, IMPORT_SIDE);
         if (in.frames.isEmpty()) { in = load(c, "m_pulse", IMPORT_SIDE); }
         Clip out = new Clip();
@@ -247,13 +262,7 @@ final class AnimEngine {
         }
         float w = 0, h = 0;
         for (Bitmap b : src) { w = Math.max(w, b.getWidth()); h = Math.max(h, b.getHeight()); }
-        double rad = Math.toRadians(a.rotate), cs = Math.abs(Math.cos(rad)), sn = Math.abs(Math.sin(rad));
-        float bw = (float) (w * cs + h * sn), bh = (float) (w * sn + h * cs), m = Math.max(w, h);
-        if (a.motion.equals("spin")) bw = bh = (float) Math.hypot(w, h);
-        if (a.motion.equals("swing")) { bw += h * .30f; bh += w * .10f; }
-        if (a.motion.equals("float")) bh += m * .10f;
-        if (a.motion.equals("bounce")) bh += m * .12f;
-        if (a.motion.equals("breathe")) { bw *= 1.09f; bh *= 1.09f; }
+        float m = Math.max(w, h); float[] room = room(a, w, h); float bw = room[0], bh = room[1];
         boolean glow = !a.glow.equals("none");
         float gr = m * .05f;
         if (glow) { bw += gr * 4; bh += gr * 4; }
@@ -288,6 +297,7 @@ final class AnimEngine {
             g.drawBitmap(s, x, y, p);
             out.frames.add(o);
         }
+        out.w = ow; out.h = oh;
         return out;
     }
 
@@ -295,7 +305,7 @@ final class AnimEngine {
     static RemoteViews widget(Context c, AnimConfig a, int id, int wDp, int hDp) {
         DisplayMetrics dm = new DisplayMetrics();
         ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
-        long budget = Math.min(14_000_000L, 4L * dm.widthPixels * dm.heightPixels);      // Android allows about 6 bytes per screen pixel
+        long screen = (long) dm.widthPixels * dm.heightPixels, budget = Math.min(14_000_000L, (a.src.startsWith("kick_") ? 11 : 8) * screen / 2);      // Android allows about 6 bytes per screen pixel
         int W = Math.round(wDp * dm.density), H = Math.round(hDp * dm.density);
         int box = Math.max(24, Math.round(Math.max(W, H) * a.size / 100f));
         Clip clip = bake(c, a, box, budget);
@@ -305,6 +315,14 @@ final class AnimEngine {
         // A fresh flip-book every time. Android's own one stops when the screen goes off and may never hear that it is on again.
         int flip = res(c, "id", "anim_flipper"), reel = res(c, "id", "anim_reel");
         RemoteViews book = new RemoteViews(pkg, res(c, "layout", "anim_flip"));
+        if (clip.w > 0) {
+            float s = Math.min(W * a.size / 100f / clip.w, H * a.size / 100f / clip.h);
+            int w = Math.round(clip.w * s), h = Math.round(clip.h * s);
+            int fx = Math.max(0, W - w), fy = Math.max(0, H - h), l = fx * (a.pos % 3) / 2, t = fy * (a.pos / 3) / 2;
+            v.setViewPadding(res(c, "id", "anim_holder"), l, t, fx - l, fy - t);
+            overlay(c, v, a.src, l, t, w, h);
+            if (clip.cells != null) layers(c, book, flip, clip, s, w, h);
+        }
         for (Bitmap b : clip.frames) {
             RemoteViews f = new RemoteViews(pkg, res(c, "layout", "anim_frame"));
             f.setImageViewBitmap(res(c, "id", "anim_image"), b);
@@ -312,14 +330,6 @@ final class AnimEngine {
         }
         book.setInt(flip, "setFlipInterval", clip.interval);
         v.removeAllViews(reel); v.addView(reel, book);
-        if (!clip.frames.isEmpty()) {
-            Bitmap b = clip.frames.get(0);
-            float s = Math.min(W * a.size / 100f / b.getWidth(), H * a.size / 100f / b.getHeight());
-            int w = Math.round(b.getWidth() * s), h = Math.round(b.getHeight() * s);
-            int fx = Math.max(0, W - w), fy = Math.max(0, H - h), l = fx * (a.pos % 3) / 2, t = fy * (a.pos / 3) / 2;
-            v.setViewPadding(res(c, "id", "anim_holder"), l, t, fx - l, fy - t);
-            overlay(c, v, a.src, l, t, w, h);
-        }
         boolean small = wDp < 215;
         String text = a.stats ? stats(c, small) : "";
         int back = res(c, "id", "anim_stats_back"), front = res(c, "id", "anim_stats_front");
@@ -338,6 +348,21 @@ final class AnimEngine {
                 new Intent(c, AnimWidget.class).setAction(PxArt.TAP).putExtra("src", a.src), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
         return v;
+    }
+
+    /** Pictures are placed with padding, the one position every launcher can set. */
+    private static void layers(Context c, RemoteViews book, int flip, Clip clip, float s, int w, int h) {
+        int layout = res(c, "layout", "anim_layers"); int[] ids = new int[Reel.LAYERS];
+        for (int i = 0; i < ids.length; i++) ids[i] = res(c, "id", "anim_l" + i);
+        for (Reel.Cell[] step : clip.cells) {
+            RemoteViews f = new RemoteViews(c.getPackageName(), layout);
+            for (int i = 0; i < step.length; i++) {
+                Reel.Cell x = step[i]; int l = Math.max(0, Math.round(x.l * s)), t = Math.max(0, Math.round(x.t * s));
+                f.setImageViewBitmap(ids[i], x.b);
+                f.setViewPadding(ids[i], l, t, Math.max(0, w - Math.round(x.r * s)), Math.max(0, h - Math.round(x.d * s)));
+            }
+            book.addView(flip, f);
+        }
     }
 
     /** Clock and countdown are real system views, so they stay exact without redrawing the widget. */
