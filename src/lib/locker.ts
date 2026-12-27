@@ -10,8 +10,10 @@ export type LockerItem = {
   icon?: string;
   /** A page to open. */
   href?: string;
-  /** An app that is also public; its address lives in src/lib/downloads.ts. */
+  /** Opens the web gallery (VaultGallery.tsx). */
   app?: "gallery";
+  /** For the gallery: 32 random bytes, base64, that encrypt the saved Telegram connection on each device. */
+  key?: string;
   /** An encrypted file: where it is, its own key, and the name to save it under. */
   file?: { url: string; key: string; iv: string; name: string; type: string };
 };

@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, Download, ExternalLink, Folder, Loader2 } from "lucide-react";
+import { lazy, Suspense, useCallback, useState, useEffect, useRef } from "react";
+import { ArrowLeft, ChevronRight, Download, ExternalLink, Folder, Loader2 } from "lucide-react";
 import projectsFolder from "@/assets/projects-folder.jpg";
-import { MY_GALLERY_APK } from "@/lib/downloads";
 import { saveLockedFile, type LockerItem } from "@/lib/locker";
 
+const VaultGallery = lazy(() => import("@/components/VaultGallery"));
 const LOGOS = import.meta.glob<string>("../assets/apps/icons/*.webp", { eager: true, query: "?url", import: "default" });
 const LOCK_AFTER = 5 * 60_000;
 
@@ -22,15 +22,20 @@ const TITLE = "Welcome, Agent.";
 const WelcomePage = ({ files, onBack }: WelcomePageProps) => {
   const [busy, setBusy] = useState(-1);
   const [error, setError] = useState("");
+  const [galleryKey, setGalleryKey] = useState("");
+  const closeGallery = useCallback(() => setGalleryKey(""), []);
 
   // Lock again after five quiet minutes, also when the phone was asleep or in another app.
   const lock = useRef(onBack);
   lock.current = onBack;
+  const active = useRef(() => {});
+  const stayOpen = useCallback(() => active.current(), []);
   useEffect(() => {
     let last = Date.now();
     let locked = false;
     const check = () => { if (!locked && Date.now() - last > LOCK_AFTER) { locked = true; lock.current(); } };
     const touch = () => { check(); last = Date.now(); };
+    active.current = touch;
     const events = ["pointerdown", "keydown", "scroll"] as const;
     events.forEach(e => window.addEventListener(e, touch, { passive: true }));
     document.addEventListener("visibilitychange", check);
@@ -201,8 +206,7 @@ const WelcomePage = ({ files, onBack }: WelcomePageProps) => {
         <ul className="w-full max-w-sm space-y-3">
           {files.map((item, i) => {
             const icon = item.icon && LOGOS[`../assets/apps/icons/${item.icon}.webp`];
-            const href = item.app === "gallery" ? MY_GALLERY_APK : item.href;
-            const Action = busy === i ? Loader2 : item.href ? ExternalLink : Download;
+            const Action = busy === i ? Loader2 : item.app ? ChevronRight : item.href ? ExternalLink : Download;
             const body = (
               <>
                 {icon
@@ -225,15 +229,17 @@ const WelcomePage = ({ files, onBack }: WelcomePageProps) => {
                   transition: `opacity 0.7s ${ease} ${i * 0.1}s, transform 0.7s ${ease} ${i * 0.1}s`,
                 }}
               >
-                {item.file
-                  ? <button type="button" className={cls} onClick={() => save(item, i)} aria-busy={busy === i}>{body}</button>
-                  : <a className={cls} href={href} rel="noopener noreferrer" {...(item.app ? { download: true } : { target: "_blank" })}>{body}</a>}
+                {item.href
+                  ? <a className={cls} href={item.href} target="_blank" rel="noopener noreferrer">{body}</a>
+                  : <button type="button" className={cls} onClick={() => (item.app ? setGalleryKey(item.key ?? "") : save(item, i))} aria-busy={busy === i}>{body}</button>}
               </li>
             );
           })}
         </ul>
         <p role="alert" className="mt-4 min-h-[1.25rem] text-sm text-red-300">{error}</p>
       </div>
+
+      {galleryKey && <Suspense fallback={null}><VaultGallery vaultKey={galleryKey} onClose={closeGallery} onActive={stayOpen} /></Suspense>}
 
       {/* Faint scanlines for the "classified" feel — on top so they cover the artwork evenly. */}
       <div
