@@ -126,14 +126,15 @@ nav button.on svg{stroke:var(--a)}
 
 <section class="tab" id="t-vw" hidden>
  <div class="tool">
-  <button class="btn sm" id="vopen">Open PDF</button>
+  <button class="btn sm" id="vopen">Open</button>
   <button class="ib" id="vzo" aria-label="Zoom out">−</button><span class="pn" id="vzl">100%</span><button class="ib" id="vzi" aria-label="Zoom in">+</button>
   <span class="pn"><input id="vpg" inputmode="numeric" value="1" aria-label="Page"> / <span id="vtot">0</span></span>
   <button class="btn sm" id="vnight">Night</button>
   <button class="btn sm" id="vedit">Edit</button>
+  <button class="btn sm" id="vread">Read text</button>
  </div>
- <input type="file" id="vfile" accept="application/pdf">
- <div class="empty" id="vempty"><b>Read any PDF</b><span>Smooth scrolling, zoom and night mode.</span><button class="btn pri" id="vopen2">Open PDF</button></div>
+ <input type="file" id="vfile" accept="application/pdf,image/*">
+ <div class="empty" id="vempty"><b>Read any PDF or picture</b><span>Smooth scrolling, zoom and night mode. “Read text” takes the words out of scans and pictures.</span><button class="btn pri" id="vopen2">Open PDF or picture</button></div>
  <div id="vwrap"><div id="vpages"></div></div>
 </section>
 
@@ -169,6 +170,10 @@ nav button.on svg{stroke:var(--a)}
  <div class="mh"><button class="btn sm" id="edx">Cancel</button><h3 id="edt">Page 1</h3><div class="row"><button class="btn sm" id="edu">Undo</button><button class="btn sm pri" id="eda">Apply</button></div></div>
  <div class="stage" id="est"><div id="ewrap"><canvas id="ebase"></canvas><canvas id="eov" style="position:absolute;left:0;top:0"></canvas></div></div>
  <div class="tb" id="etb"></div>
+</div>
+<div class="modal" id="rt" hidden role="dialog" aria-labelledby="rtt">
+ <div class="mh"><h3 id="rtt">Text</h3><div class="row"><button class="btn sm pri" id="rtc">Copy</button><button class="btn sm" id="rtx">Close</button></div></div>
+ <textarea id="rta" readonly aria-label="Text that was found" style="flex:1;min-height:0;width:100%;resize:none;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:14px;font:16px/1.6 system-ui,'Noto Sans Tamil','Noto Sans Devanagari',sans-serif;margin-bottom:12px"></textarea>
 </div>
 <div id="toast" role="status"></div>
 
@@ -490,16 +495,44 @@ $('#vopen').onclick=$('#vopen2').onclick=()=>$('#vfile').click();
 async function openPdf(file){
   try{
     chip('Opening…');
-    const bytes=new Uint8Array(await file.arrayBuffer());
-    V.bytes=bytes;V.name=file.name;
+    let bytes=new Uint8Array(await file.arrayBuffer());
+    if(/^image\//.test(file.type))bytes=await picPdf(file);
+    rtStop++;V.bytes=bytes;V.name=file.name;
     if(V.doc)V.doc.destroy();
     V.doc=await pj.getDocument({data:bytes.slice()}).promise;
     V.n=V.doc.numPages;V.zoom=1;
     const p1=await V.doc.getPage(1),vp=p1.getViewport({scale:1});V.base=[vp.width,vp.height];
     $('#vtot').textContent=V.n;$('#vempty').hidden=true;$('#vpg').value=1;
     buildPages();chip(V.name);
-  }catch(e){console.error(e);toast('Could not open this PDF');chip('Ready')}
+  }catch(e){console.error(e);toast('Could not open this file');chip('Ready')}
 }
+/* a picture becomes a one-page PDF, so the viewer, the editor and "Read text" all work on it */
+async function picPdf(file){
+  const b=await createImageBitmap(file),k=Math.min(1,4000/Math.max(b.width,b.height)),c=document.createElement('canvas');
+  c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);b.close();
+  const j=await new Promise(r=>c.toBlob(r,'image/jpeg',.94)),d=await PDFLib.PDFDocument.create(),im=await d.embedJpg(await j.arrayBuffer()),f=842/Math.max(c.width,c.height);
+  d.addPage([c.width*f,c.height*f]).drawImage(im,{x:0,y:0,width:c.width*f,height:c.height*f});return new Uint8Array(await d.save());
+}
+/* Read text: typed words plus the words inside pictures and scans, on this device */
+let rtStop=0;
+$('#vread').onclick=async()=>{
+  if(!V.doc)return toast('Open a PDF or picture first');
+  const my=++rtStop,b=$('#vread'),out=[],doc=V.doc,seen=new Set();b.disabled=true;$('#rta').value='';$('#rtt').textContent='Reading…';$('#rt').hidden=false;$('#rtx').focus();
+  try{
+    const o=await import('../inkdex/js/ocr.js');
+    for(let i=1;i<=V.n&&my===rtStop;i++){
+      $('#rtt').textContent=`Reading page ${i} of ${V.n}`;
+      const p=await doc.getPage(i),tc=await p.getTextContent();let t='',y=null;
+      for(const it of tc.items){if(typeof it.str!=='string')continue;if(y!==null&&Math.abs(it.transform[5]-y)>3&&t&&!t.endsWith('\n'))t+='\n';t+=it.str+(it.hasEOL?'\n':'');if(it.str.trim())y=it.transform[5]}
+      const w=await o.readPdfPage(p,t,seen);if(my!==rtStop)return;
+      const a=[t.trim(),w].filter(Boolean).join('\n');if(a)out.push((V.n>1?`Page ${i}\n`:'')+a);$('#rta').value=out.join('\n\n');
+    }
+    if(my===rtStop){$('#rtt').textContent=out.length?'Text':'No words were found';}
+  }catch(e){console.error(e);if(my===rtStop){$('#rtt').textContent='The text could not be read';toast('Check your connection and try again')}}
+  finally{b.disabled=false}
+};
+$('#rtx').onclick=()=>{rtStop++;$('#rt').hidden=true;$('#vread').focus()};
+$('#rtc').onclick=async()=>{const a=$('#rta');if(!a.value)return toast('There is no text to copy');try{await navigator.clipboard.writeText(a.value)}catch(e){a.select();document.execCommand('copy')}toast('Text copied')};
 const pageW=()=>Math.max(120,Math.min($('#vwrap').clientWidth,900)*V.zoom);
 function buildPages(){
   V.tok++;if(V.obs)V.obs.disconnect();

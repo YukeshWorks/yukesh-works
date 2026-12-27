@@ -1,4 +1,5 @@
 // Text helpers shared by the app: tokenising, stemming, PDF line/heading detection, highlighting.
+import {readPdfPage} from './ocr.js';
 export const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const fmtSize=b=>b>=1073741824?(b/1073741824).toFixed(2)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -92,16 +93,18 @@ export function detectHeadings(pagesLines){
 export async function extractPDF(file,worker,onProg){
   const buf=await file.arrayBuffer();
   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf),worker,isEvalSupported:false}).promise;
-  const texts=[],lines=[],scanned=[];
+  const texts=[],lines=[],scanned=[],seen=new Set();let pics=0;
   try{
     for(let p=1;p<=pdf.numPages;p++){
       const page=await pdf.getPage(p);const tc=await page.getTextContent();
-      const ls=pageLines(tc.items);lines.push(ls);const t=ls.map(l=>l.text).join('\n');texts.push(t);
+      const ls=pageLines(tc.items);lines.push(ls);let t=ls.map(l=>l.text).join('\n');
+      try{const w=await readPdfPage(page,t,seen);if(w){t=t?t+'\n'+w:w;pics++}}catch(e){console.warn('picture on page',p,e)}
+      texts.push(t);
       if(t.replace(/\s/g,'').length<12)scanned.push(p);
       page.cleanup();onProg&&onProg(p/pdf.numPages);if(p%8===0)await tick();
     }
   }finally{try{await pdf.destroy()}catch(e){}}
-  return {texts,heads:detectHeadings(lines),scanned,n:texts.length};
+  return {texts,heads:detectHeadings(lines),scanned,pics,n:texts.length};
 }
 
 /* ---------- highlighting & snippets ---------- */

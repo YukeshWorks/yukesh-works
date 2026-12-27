@@ -5,6 +5,7 @@ import * as store from './store.js';
 import {extractPDF,analyzeDoc,topTopics,clean,sectionOf,tick} from './textproc.js';
 
 const PAUSED=new Error('paused');
+export const READS_PICS=2;   // library entries made before pictures were read have no such mark
 export const docRecord=d=>{const {i,base,nameStems,...m}=d;return m};
 
 export function chunkDoc(doc,texts,mode){
@@ -68,7 +69,7 @@ export class Indexer{
       const id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
       const idx=analyzeDoc(r.texts,r.heads);idx.id=id;
       const path=file.nativePath||null,keep=!path&&!!this.cfg().keepCopies;
-      const meta={id,name:file.name,kind:kindOf(file.name)||'pdf',size:file.size,fp,path,mtime:file.lastModified||0,n:r.n,heads:r.heads,scanned:r.scanned,added:Date.now(),vkey:null,hasFile:keep||!!path,topics:topTopics(idx,r.heads,r.n)};
+      const meta={id,name:file.name,kind:kindOf(file.name)||'pdf',size:file.size,fp,path,mtime:file.lastModified||0,n:r.n,heads:r.heads,scanned:r.scanned,pics:r.pics||0,rp:READS_PICS,added:Date.now(),vkey:null,hasFile:keep||!!path,topics:topTopics(idx,r.heads,r.n)};
       await store.putDocBundle(meta,r.texts,idx,keep?file:null);
       this.e.addDoc(meta,idx);
       if(this.e.deltaDocs>=120)this.e.compact();
@@ -79,6 +80,14 @@ export class Indexer{
     }
     this.read.done++;this.emit();
     if(this.read.done%25===0)await tick();
+  }
+  /** Reads a document that is already in the library again, so the words in its pictures are found too. */
+  async reread(meta,file){
+    const r=await extractAny(file);if(!r.n)throw new Error('no pages');
+    const idx=analyzeDoc(r.texts,r.heads),m={...docRecord(meta),n:r.n,heads:r.heads,scanned:r.scanned,pics:r.pics||0,rp:READS_PICS,vkey:null,topics:topTopics(idx,r.heads,r.n)};idx.id=meta.id;
+    await store.del('vecs',meta.id);await store.putDocBundle(m,r.texts,idx,null);
+    this.e.removeDoc(meta.id);this.e.addDoc(m,idx);this.fps.add(m.fp);
+    try{await this.e.saveSnapshot()}catch(e){}this.emit(true);this.kickEmbed();return m;
   }
   resetReadStats(){if(!this.read.active)this.read={active:false,total:0,done:0,skipped:0,failed:[],cur:''}}
 

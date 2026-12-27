@@ -3,7 +3,7 @@ import * as nat from './native.js';
 import {KINDS,kindInfo,ACCEPT} from './office.js';
 import * as store from './store.js';
 import {Engine} from './engine.js';
-import {Indexer,docRecord} from './indexer.js';
+import {Indexer,docRecord,READS_PICS} from './indexer.js';
 import {EMBED_MODELS,CHAT_MODELS,Embedder,Chat,hasWebGPU,cachedFiles,removeCached,progressTracker,storageInfo} from './ai.js';
 import {esc,fmtSize,clean,hiRegex,hiHTML,snippet,sectionOf,tick,SURF} from './textproc.js';
 
@@ -58,7 +58,7 @@ async function boot(){
   initVoice();
   if(nat.isNative()){
     $('#scanbtn').hidden=false;$('#folderbtn').hidden=true;$('#filebtn').classList.add('ghost');
-    $('#drop span').textContent='Tap once to find every PDF, Word, PowerPoint, Excel and text file on your phone, or choose files yourself. Each file is read once on this phone, then every search is instant. Nothing is uploaded.';
+    $('#drop span').textContent='Tap once to find every PDF, Word, PowerPoint, Excel and text file on your phone, or choose files and pictures yourself. Words inside pictures are read too. Each file is read once on this phone, then every search is instant. Nothing is uploaded.';
     if(S.autoScan)setTimeout(()=>scanPhone(true),1500);
   }
 }
@@ -68,7 +68,7 @@ function fmtDate(ms){if(!ms)return '';const x=new Date(ms);let h=x.getHours();co
 const kindOfDoc=d=>d.kind||'pdf';
 const unitN=(d,n)=>{const u=kindInfo(kindOfDoc(d)).unit;return `${n} ${u}${n===1?'':'s'}`};
 const unitCap=(d,p)=>{const u=kindInfo(kindOfDoc(d)).unit;return u[0].toUpperCase()+u.slice(1)+' '+p};
-const canRender=d=>kindOfDoc(d)==='pdf'&&d.hasFile;
+const canRender=d=>(kindOfDoc(d)==='pdf'||kindOfDoc(d)==='image')&&d.hasFile;
 const kIcon=d=>`<div class="ic k-${kindOfDoc(d)}"><em>${kindInfo(kindOfDoc(d)).tag}</em></div>`;
 function catBar(counts,active,total){
   const present=KINDS.filter(k=>(libKindCount[k.id]||0)>0);if(present.length<2)return '';
@@ -268,7 +268,7 @@ async function addFiles(files){
   if(!files||!files.length)return;
   idx.resetReadStats();ask2persist();
   const p=idx.addFiles(files);renderProgress();
-  const r=await p;if(r&&r.added===0&&r.skipped===0&&!idx.read.total)toast('Choose PDF, Word, PowerPoint, Excel or text files.');
+  const r=await p;if(r&&r.added===0&&r.skipped===0&&!idx.read.total)toast('Choose PDF, Word, PowerPoint, Excel, text or picture files.');
 }
 $('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#folder').onchange=e=>{addFiles(e.target.files);e.target.value=''};
@@ -329,7 +329,8 @@ function openDocSheet(id){
   const heads=d.heads.map(h=>`<button class="hrow" data-doc="${d.id}" data-p="${h.p}" style="padding-left:${(h.l-1)*14+4}px"><b>${esc(h.t)}</b><small>p.${h.p}</small></button>`).join('')||'<div class="more">No headings were detected. Search still reads every page.</div>';
   $('#dbody').innerHTML=`<div class="dh" style="margin-bottom:4px">${kIcon(d)}<h3 style="margin:0">${esc(d.name.replace(/\.[a-z0-9]{1,8}$/i,''))}</h3></div><div class="more"><span class="dt">${fmtDate(docTime(d))}</span> · ${kindInfo(kindOfDoc(d)).label} · ${unitN(d,d.n)} · ${fmtSize(d.size)}${d.hasFile||kindOfDoc(d)!=='pdf'?'':' · original file not stored (text view only)'}${d.path?`<br>${esc(d.path.replace(/^\/storage\/emulated\/0\//,'Phone/'))}`:''}</div>
   <div class="acts"><button class="btn" data-a="open"><svg class="i"><use href="#i-doc"/></svg>Open</button><button class="btn ghost" data-a="share"><svg class="i"><use href="#i-share"/></svg>Share</button>${nat.isNative()&&(d.path||d.hasFile)?'<button class="btn ghost" data-a="with"><svg class="i"><use href="#i-ext"/></svg>Open with…</button>':''}<button class="btn ghost" data-a="ask"><svg class="i"><use href="#i-spark"/></svg>Ask AI</button><button class="btn danger" data-a="del"><svg class="i"><use href="#i-trash"/></svg><span>Delete</span></button></div>
-  ${d.scanned.length?`<div class="notice">${d.scanned.length} ${d.scanned.length===1?'page has':'pages have'} no selectable text (scans or images), so ${d.scanned.length===1?'it is':'they are'} not searchable yet.</div>`:''}
+  ${d.scanned.length?`<div class="notice">${d.scanned.length} ${d.scanned.length===1?'page has':'pages have'} no text of ${d.scanned.length===1?'its':'their'} own${d.rp?(d.pics?'. Words found in pictures can be searched.':', and no words were found in the pictures.'):'.'}</div>`:''}
+  ${!d.rp&&!/^(text|sheet)$/.test(kindOfDoc(d))&&(d.path||d.hasFile)?'<div class="notice">This file was added before Inkdex could read pictures.<div class="row" style="margin:8px 0 0"><button class="btn sm" data-a="pics">Read its pictures</button></div></div>':''}
   ${(d.topics||[]).length?`<div class="h2">Topics</div><div class="row">${d.topics.map(t=>`<button class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:''}
   <div class="h2">Contents</div>${heads}`;
   $('#dbody').dataset.id=id;openSheet($('#docsheet'));
@@ -341,6 +342,12 @@ $('#dbody').addEventListener('click',async e=>{
   const a=e.target.closest('[data-a]');if(!a||!d)return;
   if(a.dataset.a==='open')openViewer(id,1);
   if(a.dataset.a==='share')shareDoc(id);
+  if(a.dataset.a==='pics'){
+    a.disabled=true;a.textContent='Reading pictures…';
+    try{const buf=d.path?await nat.readPath(d.path):await (await store.get('files',id)).arrayBuffer(),f=new File([buf],d.name);textCache.delete(id);const m=await idx.reread(d,f);textCache.delete(id);if($('#dbody').dataset.id===id&&$('#docsheet').classList.contains('open'))openDocSheet(id);renderAll();toast(m.pics?'Done. Words in its pictures can be searched now.':'Done. No words were found in its pictures.')}
+    catch(x){a.disabled=false;a.textContent='Read its pictures';toast('Could not read it: '+String(x&&x.message||x).slice(0,70))}
+    return;
+  }
   if(a.dataset.a==='with')openWithDoc(id);
   if(a.dataset.a==='ask'){closeSheet($('#docsheet'));$('#askscope').value=id;showTab('ask');updateAskChips()}
   if(a.dataset.a==='del'){
@@ -372,10 +379,18 @@ async function renderPage(){
   const {doc,p}=V;$('#vpg').textContent=`${unitCap(doc,p)} / ${doc.n}`;$('#vprev').disabled=p<=1;$('#vnext').disabled=p>=doc.n;
   $('#vsub').textContent=sectionOf(doc,p);$$('#vseg button').forEach(b=>b.classList.toggle('on',b.dataset.m===V.mode));
   const texts=await docTexts(doc.id),txt=texts[p-1]||'',re=hiRegex(V.roots),heads=new Set(doc.heads.filter(h=>h.p===p).map(h=>h.t));
-  $('#vtext').innerHTML=txt?txt.split('\n').map(l=>{const b=hiHTML(l,re);return heads.has(l.trim())?`<span class="hd">${b}</span>`:b}).join('\n'):'<span style="color:var(--mute)">This part has no text. It may be a scan or an image.</span>';
+  $('#vtext').innerHTML=txt?txt.split('\n').map(l=>{const b=hiHTML(l,re);return heads.has(l.trim())?`<span class="hd">${b}</span>`:b}).join('\n'):'<span style="color:var(--mute)">No words were found here.</span>';
   const showCanvas=V.mode==='page'&&canRender(doc);$('#vcanvas').hidden=!showCanvas;$('#vtext').hidden=showCanvas;$('#vbody').scrollTop=0;
   if(!showCanvas)return;
   const my=Symbol();V.token=my;
+  if(kindOfDoc(doc)==='image'){
+    try{
+      const blob=doc.path?new Blob([await nat.readPath(doc.path)]):await store.get('files',doc.id),b=await createImageBitmap(blob);if(V.token!==my)return;
+      const cw=Math.min($('#vbody').clientWidth-24,900,b.width),dpr=Math.min(window.devicePixelRatio||1,2.5),k=Math.min(1,cw*dpr/b.width),c=$('#vcanvas');
+      c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.style.width=cw+'px';c.style.height=cw*b.height/b.width+'px';c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();
+    }catch(e){V.mode='text';renderPage();toast('Could not open this picture. Showing its words instead.')}
+    return;
+  }
   try{
     const pdf=await getPdf(doc);if(!pdf){V.mode='text';renderPage();return}if(V.token!==my)return;
     const page=await pdf.getPage(p),cw=Math.min($('#vbody').clientWidth-24,900),base=page.getViewport({scale:1});

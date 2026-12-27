@@ -1,6 +1,7 @@
 // Text extraction for every non-PDF format: Word, PowerPoint, Excel, OpenDocument, RTF, HTML, Markdown, CSV and plain text.
 // Office files are ZIP archives of XML. This module reads them with the browser's own DecompressionStream, so nothing extra is downloaded.
 import {extractPDF,tick} from './textproc.js';
+import {readImage} from './ocr.js';
 
 export const KINDS=[
   {id:'pdf',  label:'PDF',        tag:'PDF', unit:'page'},
@@ -8,9 +9,11 @@ export const KINDS=[
   {id:'slides',label:'PowerPoint',tag:'PPT', unit:'slide'},
   {id:'sheet',label:'Excel',      tag:'XLS', unit:'part'},
   {id:'text', label:'Text',       tag:'TXT', unit:'part'},
+  {id:'image',label:'Pictures',   tag:'IMG', unit:'picture'},
 ];
 const EXT={pdf:'pdf',docx:'word',docm:'word',dotx:'word',odt:'word',rtf:'word',pptx:'slides',pptm:'slides',ppsx:'slides',odp:'slides',
-  xlsx:'sheet',xlsm:'sheet',ods:'sheet',csv:'sheet',tsv:'sheet',txt:'text',md:'text',markdown:'text',json:'text',log:'text',html:'text',htm:'text',xml:'text'};
+  xlsx:'sheet',xlsm:'sheet',ods:'sheet',csv:'sheet',tsv:'sheet',txt:'text',md:'text',markdown:'text',json:'text',log:'text',html:'text',htm:'text',xml:'text',
+  jpg:'image',jpeg:'image',png:'image',webp:'image',gif:'image',bmp:'image',avif:'image'};
 export const SUPPORTED_EXTS=Object.keys(EXT);
 export const OLD_EXTS=['doc','ppt','xls'];
 export const extOf=n=>{const m=/\.([a-z0-9]+)$/i.exec(n||'');return m?m[1].toLowerCase():''};
@@ -20,7 +23,8 @@ export const baseName=n=>(n||'').replace(/\.[a-z0-9]{1,8}$/i,'');
 export const ACCEPT=SUPPORTED_EXTS.map(e=>'.'+e).join(',')+',application/pdf';
 const MIME={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',odt:'application/vnd.oasis.opendocument.text',odp:'application/vnd.oasis.opendocument.presentation',
-  ods:'application/vnd.oasis.opendocument.spreadsheet',rtf:'application/rtf',csv:'text/csv',txt:'text/plain',md:'text/markdown',html:'text/html',htm:'text/html',json:'application/json',xml:'application/xml'};
+  ods:'application/vnd.oasis.opendocument.spreadsheet',rtf:'application/rtf',csv:'text/csv',txt:'text/plain',md:'text/markdown',html:'text/html',htm:'text/html',json:'application/json',xml:'application/xml',
+  jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',bmp:'image/bmp',avif:'image/avif'};
 export const mimeOf=n=>MIME[extOf(n)]||'application/octet-stream';
 
 /* ---------- ZIP ---------- */
@@ -43,18 +47,34 @@ export async function unzip(buf){
   return {
     names:[...entries.keys()],
     has:name=>entries.has(name),
-    async text(name){
+    async text(name){const d=await this.bytes(name);return d&&dec.decode(d)},
+    async bytes(name){
       const en=entries.get(name);if(!en)return null;
       const lo=en.off,start=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u.subarray(start,start+en.csize);
       const data=en.method===0?raw:en.method===8?await inflate(raw):null;
       if(!data)throw new Error('unsupported compression');
-      return dec.decode(data);
+      return data;
     }
   };
 }
 const xml=s=>new DOMParser().parseFromString(s,'application/xml');
 const byTag=(el,tag)=>[...el.getElementsByTagName(tag)];
 const num=s=>+(/(\d+)/.exec(s)||[0,0])[1];
+
+/* ---------- pictures inside documents ---------- */
+const PIC=/\.(png|jpe?g|webp|gif|bmp)$/i;
+const at=(from,to)=>{if(to.startsWith('/'))return to.slice(1);const p=from.split('/').slice(0,-1);for(const s of to.split('/'))if(s==='..')p.pop();else if(s!=='.')p.push(s);return p.join('/')};
+/** Returns read(name) -> words in that picture. Each picture is read once, and small icons are skipped. */
+function picReader(z){
+  const done=new Map(),r=async name=>{
+    if(!PIC.test(name)||!z.has(name))return '';
+    if(!done.has(name)){let w='';try{const d=await z.bytes(name);if(d.length>1500)w=await readImage(new Blob([d],{type:mimeOf(name)}))}catch(e){console.warn('picture',name,e)}done.set(name,w);if(w)r.n++;return w}
+    return '';   // the same logo again
+  };r.n=0;return r;
+}
+/** Relationship id -> file inside the ZIP, for one part of an Office file. */
+async function relsOf(z,part){const i=part.lastIndexOf('/'),n=part.slice(0,i)+'/_rels'+part.slice(i)+'.rels',m=new Map();if(z.has(n))for(const r of byTag(xml(await z.text(n)),'Relationship'))if(r.getAttribute('TargetMode')!=='External')m.set(r.getAttribute('Id'),at(part,r.getAttribute('Target')||''));return m}
+const picIds=el=>[...byTag(el,'a:blip').map(b=>b.getAttribute('r:embed')),...byTag(el,'v:imagedata').map(b=>b.getAttribute('r:id'))].filter(Boolean);
 
 /* ---------- pagination: turn [{text,head:level|0,brk}] into pages ---------- */
 function paginate(blocks,target=2600){
@@ -87,7 +107,8 @@ function wText(el){
 }
 async function docx(z){
   const doc=xml(await z.text('word/document.xml')),body=doc.getElementsByTagName('w:body')[0];if(!body)throw new Error('empty document');
-  const blocks=[];
+  const blocks=[],read=picReader(z),rels=await relsOf(z,'word/document.xml');
+  const pics=async el=>{for(const id of new Set(picIds(el)))for(const l of (await read(rels.get(id)||'')).split('\n'))if(l)blocks.push({text:l})};
   for(const el of body.children){
     if(el.nodeName==='w:p'){
       const st=el.getElementsByTagName('w:pStyle')[0],sv=st?st.getAttribute('w:val')||'':'';
@@ -96,19 +117,21 @@ async function docx(z){
       const t=wText(el);
       if(el.getElementsByTagName('w:lastRenderedPageBreak').length&&blocks.length&&!head)blocks.push({brk:true});
       t.split('\f').forEach((part,i)=>{if(i>0)blocks.push({brk:true});blocks.push({text:part,head})});
+      await pics(el);
     }else if(el.nodeName==='w:tbl'){
       for(const tr of byTag(el,'w:tr'))blocks.push({text:byTag(tr,'w:tc').map(tc=>wText(tc).replace(/\s+/g,' ').trim()).filter(Boolean).join(' | ')});
+      await pics(el);
     }
   }
   // headers, footnotes are skipped on purpose: they repeat on every page
-  return paginate(blocks);
+  return {...paginate(blocks),pics:read.n};
 }
 
 /* ---------- PowerPoint (.pptx): one page per slide ---------- */
 async function pptx(z){
   const slides=z.names.filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>num(a)-num(b));
   if(!slides.length)throw new Error('no slides found');
-  const texts=[],heads=[];
+  const texts=[],heads=[],read=picReader(z);
   for(let i=0;i<slides.length;i++){
     const d=xml(await z.text(slides[i])),lines=[];let title='';
     for(const sp of byTag(d,'p:sp')){
@@ -119,12 +142,13 @@ async function pptx(z){
     let notes=null;const relp=slides[i].replace('slides/','slides/_rels/')+'.rels';
     if(z.has(relp)){const rd=xml(await z.text(relp));for(const r of byTag(rd,'Relationship'))if(/notesSlide$/.test(r.getAttribute('Type')||''))notes='ppt/'+(r.getAttribute('Target')||'').replace(/^\.\.\//,'').replace(/^\/ppt\//,'')}
     if(notes&&z.has(notes)){const nd=xml(await z.text(notes));const nt=byTag(nd,'a:t').map(x=>x.textContent).join(' ').replace(/\s+/g,' ').trim();if(nt.length>3&&!/^\d+$/.test(nt))lines.push('Notes: '+nt)}
+    const ids=picIds(d);if(ids.length){const rels=await relsOf(z,slides[i]);for(const id of new Set(ids))lines.push(...(await read(rels.get(id)||'')).split('\n').filter(Boolean))}
     if(!title&&lines[0]&&lines[0].length<90)title=lines[0];
     if(title)heads.push({p:i+1,t:title.slice(0,120),l:1});
     texts.push([...new Set(lines)].join('\n'));
     if(i%10===9)await tick();
   }
-  return {texts,heads,scanned:texts.map((t,i)=>t.trim()?0:i+1).filter(Boolean),n:texts.length};
+  return {texts,heads,scanned:texts.map((t,i)=>t.trim()?0:i+1).filter(Boolean),pics:read.n,n:texts.length};
 }
 
 /* ---------- Excel (.xlsx): each sheet, split every 50 rows ---------- */
@@ -135,7 +159,7 @@ async function xlsx(z){
   const wb=xml(await z.text('xl/workbook.xml')),rels=z.has('xl/_rels/workbook.xml.rels')?xml(await z.text('xl/_rels/workbook.xml.rels')):null;
   const relMap=new Map();if(rels)for(const r of byTag(rels,'Relationship'))relMap.set(r.getAttribute('Id'),r.getAttribute('Target'));
   const sheets=byTag(wb,'sheet').map((s,i)=>{let t=relMap.get(s.getAttribute('r:id'))||`worksheets/sheet${i+1}.xml`;t=t.replace(/^\/?xl\//,'').replace(/^\//,'');return {name:s.getAttribute('name')||'Sheet '+(i+1),path:'xl/'+t}});
-  const blocks=[];
+  const blocks=[],read=picReader(z);
   for(const sh of sheets){
     const raw=await z.text(sh.path);if(!raw)continue;
     const d=xml(raw);blocks.push({brk:true});blocks.push({text:sh.name,head:1});
@@ -150,14 +174,17 @@ async function xlsx(z){
       const line=cells.filter(x=>x!==undefined&&x!=='').join(' | ');
       if(line){blocks.push({text:line});if(++rows%50===0)blocks.push({brk:true})}
     }
+    // pictures placed on this sheet
+    for(const dr of (await relsOf(z,sh.path)).values())if(/drawings\/drawing[^/]*\.xml$/.test(dr)&&z.has(dr))for(const p of (await relsOf(z,dr)).values())for(const l of (await read(p)).split('\n'))if(l)blocks.push({text:l});
     await tick();
   }
-  return paginate(blocks,3200);
+  return {...paginate(blocks,3200),pics:read.n};
 }
 
 /* ---------- OpenDocument (.odt .odp .ods) ---------- */
 async function odf(z,kind){
-  const d=xml(await z.text('content.xml'));
+  const d=xml(await z.text('content.xml')),read=picReader(z);
+  for(const im of byTag(d,'draw:image')){const w=await read((im.getAttribute('xlink:href')||'').replace(/^\.\//,''));if(w){const p=d.createElementNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0','text:p');p.textContent=w.replace(/\n/g,' ');let to=im;while(to&&!/^(text:p|text:h|draw:page|table:table-cell)$/.test(to.nodeName))to=to.parentNode;if(!to)continue;if(/^text:/.test(to.nodeName))to.after(p);else to.append(p)}}
   const tx=el=>{let s='';const w=n=>{for(const c of n.childNodes){if(c.nodeType===3)s+=c.nodeValue;else if(c.nodeName==='text:s')s+=' ';else if(c.nodeName==='text:tab')s+=' ';else if(c.nodeName==='text:line-break')s+='\n';else w(c)}};w(el);return s};
   if(kind==='slides'){
     const pages=byTag(d,'draw:page'),texts=[],heads=[];
@@ -229,6 +256,7 @@ export async function extractAny(file,worker){
   if(!kind)throw new Error('file type not supported');
   if(kind==='pdf')return extractPDF(file,worker);
   const buf=await file.arrayBuffer();
+  if(kind==='image'){const t=await readImage(new Blob([buf],{type:mimeOf(file.name)}));return {texts:[t],heads:[],scanned:t?[]:[1],pics:t?1:0,n:1}}
   if(['docx','docm','dotx','pptx','pptm','ppsx','xlsx','xlsm','odt','odp','ods'].includes(ext)){
     const z=await unzip(buf);
     if(ext.startsWith('doc')||ext==='dotx')return docx(z);
