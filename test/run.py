@@ -53,10 +53,11 @@ def ver(): return re.findall(r'version(?:Code|Name)=\S+',sh('dumpsys package app
 def widgets(): return len(set(re.findall(r'AppWidgetId\{?\D*(\d+)|\bid=(\d+)',sh('dumpsys appwidget | grep -A2 "app.pulsedeck/.AnimWidget"'))))
 def info(): sh('!adb shell dumpsys appwidget > shots/aw_%d.txt'%int(time.time()))
 sh('settings put global hide_error_dialogs 1');sh('locksettings set-disabled true');sh('settings put system screen_off_timeout 1800000')
-sh('mkdir -p /sdcard/Documents');sh('!adb push test/doc_scan.dat /sdcard/Documents/doc_photo.dat');sh('!adb push test/mygreen.gif /sdcard/Documents/doc_anim.gif')
 log('install 2.4',sh('!adb install test/pd24.apk')[-10:].strip());time.sleep(30)
 pin(kick);last();log('2.4 widget',moving())
 t=S.run('adb install -r test/pd2.apk',shell=True,capture_output=True,text=True);log('UPDATE to 2.5:',t.stdout.strip()[-10:],t.stderr[-200:],ver());time.sleep(12);last();log('widget still moving',moving())
+sh('mkdir -p /sdcard/Documents');sh('!adb push test/doc_scan.dat /sdcard/Documents/doc_photo.dat');sh('!adb push test/mygreen.gif /sdcard/Documents/doc_anim.gif')
+S.run('adb shell mkdir -p /sdcard/Documents; adb push test/doc_scan.dat /sdcard/Documents/doc_photo.dat; adb push test/mygreen.gif /sdcard/Documents/doc_anim.gif',shell=True);log(S.run('adb shell ls -la /sdcard/Documents',shell=True,capture_output=True,text=True));time.sleep(3)
 def add(row,file):
     sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(9);T(540,1014,4);shot('p_dialog_'+file[:6]);p=find(row)
     log('dialog row',p)
