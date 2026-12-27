@@ -27,10 +27,10 @@ public class MainActivity extends Activity {
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
-    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     if (Build.VERSION.SDK_INT >= 28) getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
     web = new WebView(this);
     web.setBackgroundColor(Color.BLACK);
+    if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);      // gives its memory up when hidden
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
@@ -42,8 +42,8 @@ public class MainActivity extends Activity {
         if (ours(r.getUrl())) return false;
         try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (RuntimeException ignored) { } return true;
       }
-      @Override public void onPageFinished(WebView v, String u) { loaded = true;      // hide the bar while the AOD itself is running
-        v.evaluateJavascript("(function(){if(window.__pb)return;window.__pb=1;var l=null;setInterval(function(){try{if(l!==running){l=running;PD.menu(!l)}}catch(e){}},300)})()", null);
+      @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) { recreate(); return true; }
+      @Override public void onPageFinished(WebView v, String u) { loaded = true;
       }
     });
     web.setWebChromeClient(new WebChromeClient() {
@@ -56,7 +56,14 @@ public class MainActivity extends Activity {
     });
     web.addJavascriptInterface(new Object() {
       @android.webkit.JavascriptInterface public String cam() { return Camera.find(MainActivity.this); }
-      @android.webkit.JavascriptInterface public void menu(boolean on) { runOnUiThread(() -> bar.setVisibility(on ? View.VISIBLE : View.GONE)); } }, "PD");
+      @android.webkit.JavascriptInterface public String notes() { return NoteService.json(MainActivity.this); }
+      @android.webkit.JavascriptInterface public int notesState() { return !NoteService.on(MainActivity.this) ? 0 : NoteService.allowed(MainActivity.this) ? 2 : 1; }
+      @android.webkit.JavascriptInterface public void notesSet(boolean on) { runOnUiThread(() -> { NoteService.set(MainActivity.this, on); if (on && !NoteService.allowed(MainActivity.this)) SetupActivity.askNotes(MainActivity.this); }); }
+      @android.webkit.JavascriptInterface public String stats() { return Stats.json(MainActivity.this); }
+      @android.webkit.JavascriptInterface public void menu(boolean on) { runOnUiThread(() -> {      // the page says when the AOD starts and stops
+        bar.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (on) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      }); } }, "PD");
     float d = getResources().getDisplayMetrics().density;
     bar = new android.widget.TextView(this); bar.setTextSize(15); bar.setGravity(android.view.Gravity.CENTER); bar.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
     bar.setPadding((int) (12 * d), (int) (40 * d), (int) (12 * d), (int) (13 * d)); bar.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class)));

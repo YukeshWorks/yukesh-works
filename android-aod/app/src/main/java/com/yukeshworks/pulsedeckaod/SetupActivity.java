@@ -47,6 +47,9 @@ public class SetupActivity extends Activity {
       body.addView(gap(text("Your choices", 17, INK, true), 26));
       chips("Show it", new String[]{"Always", "Only while charging"}, new int[]{0, 1}, Prefs.chargeOnly(this) ? 1 : 0, v -> Prefs.p(this).edit().putBoolean("charge", v == 1).apply());
       chips("Keep it on for", new String[]{"10 min", "30 min", "1 hour", "No limit"}, new int[]{10, 30, 60, 0}, Prefs.minutes(this), v -> Prefs.p(this).edit().putInt("mins", v).apply());
+      final boolean nOn = NoteService.on(this), nOk = NoteService.allowed(this);
+      chips("Notifications on the AOD", new String[]{"All on", "All off"}, new int[]{1, 0}, nOn ? 1 : 0, v -> { NoteService.set(this, v == 1); if (v == 1 && !NoteService.allowed(this)) askNotes(this); });
+      if (nOn && !nOk) body.addView(gap(step("Allow notification access", "Needed to see which apps have something waiting. Only the app's icon and the number are used, never the message.", false, () -> askNotes(this)), 10));
       chips("Brightness", new String[]{"Dim", "Soft", "Phone's own"}, new int[]{8, 25, 0}, Prefs.light(this), v -> Prefs.p(this).edit().putInt("light", v).apply());
       if (Prefs.minutes(this) == 0) body.addView(gap(text("No limit uses the most battery, because the screen stays on.", 13, DIM, false), 8));
 
@@ -71,6 +74,8 @@ public class SetupActivity extends Activity {
     LinearLayout r = new LinearLayout(this); r.setOrientation(LinearLayout.VERTICAL); r.setPadding(dp(14), dp(13), dp(14), dp(13)); r.setBackground(box(CARD, (c & 0xFFFFFF) | 0x88000000));
     r.addView(text(a, 16, c, true)); r.addView(gap(text(d, 13, DIM, false), 3)); if (l.equals("blocked")) r.setOnClickListener(v -> info()); return r;
   }
+
+  static void askNotes(Activity a) { try { a.startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); Toast.makeText(a, "Find PulseDeck AOD and turn it on", Toast.LENGTH_LONG).show(); } catch (RuntimeException e) { a.startActivity(new Intent(Settings.ACTION_SETTINGS)); } }
 
   private void overlay() { open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
   private void info() {

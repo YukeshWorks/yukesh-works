@@ -13,7 +13,7 @@ final class Prefs {
   /** Minutes the AOD stays; 0 = until the phone is picked up. */
   static int minutes(Context c) { return p(c).getInt("mins", 30); }
   /** Percent; 0 = the phone's own brightness. */
-  static int light(Context c) { return p(c).getInt("light", 25); }
+  static int light(Context c) { return p(c).getInt("light", 0); }
   static boolean allowed(Context c) { return Settings.canDrawOverlays(c); }
 
   /** What happened the last time the phone was locked, so a problem can be seen without tools. */

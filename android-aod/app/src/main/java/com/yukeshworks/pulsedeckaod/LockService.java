@@ -10,6 +10,7 @@ import android.os.*;
 public class LockService extends Service {
   private final Handler ui = new Handler(Looper.getMainLooper());
   private BroadcastReceiver rx;
+  private PowerManager.WakeLock hold;
 
   static void sync(Context c) {
     Intent i = new Intent(c, LockService.class);
@@ -64,20 +65,23 @@ public class LockService extends Service {
     if (!Prefs.allowed(this)) { Prefs.last(this, "permission"); return; }
     if (!Prefs.powerOk(this)) { Prefs.last(this, "battery"); return; }
     if (((AudioManager) getSystemService(AUDIO_SERVICE)).getMode() != AudioManager.MODE_NORMAL) { Prefs.last(this, "call"); return; }
-    pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pulsedeck:open").acquire(9000);
+    done(); hold = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pulsedeck:open"); hold.acquire(9000);
     ui.removeCallbacksAndMessages(null);
     ui.postDelayed(() -> open(pm, 1), 500);
   }
 
   /** Opens the AOD and makes sure it really came up: some phones ignore the first request, or block it. */
   private void open(PowerManager pm, int n) {
-    if (AodActivity.live != null && AodActivity.live.up) { Prefs.last(this, "ok"); alert(false); return; }
-    if (pm.isInteractive()) { if (n == 1) Prefs.last(this, "awake"); alert(false); return; }      // he woke the phone, a call came in, or the camera opened
-    if (n > 4) { Prefs.last(this, "blocked"); alert(false); return; }
+    if (AodActivity.live != null && AodActivity.live.up) { Prefs.last(this, "ok"); alert(false); done(); return; }
+    if (pm.isInteractive()) { if (n == 1) Prefs.last(this, "awake"); alert(false); done(); return; }      // he woke the phone, a call came in, or the camera opened
+    if (n > 4) { Prefs.last(this, "blocked"); alert(false); done(); return; }
     if (n < 4) try { startActivity(aod()); } catch (RuntimeException e) { android.util.Log.w("PulseDeckAOD", "open " + e); }
     else alert(true);                                                                              // last way in: the one alarm clocks use
     ui.postDelayed(() -> open(pm, n + 1), n == 1 ? 1300 : 1600);
   }
+
+  /** Lets the processor sleep again as soon as the job is done. */
+  private void done() { if (hold != null && hold.isHeld()) hold.release(); hold = null; }
 
   private Intent aod() { return new Intent(this, AodActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_CLEAR_TOP); }
 

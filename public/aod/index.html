@@ -18,7 +18,7 @@ html,body{height:100%;background:#000;color:#eef3f8;font:15px/1.45 system-ui,-ap
 canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
 #menu{position:fixed;inset:0;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 16px 110px;z-index:5;transition:opacity .35s;background:transparent}
 #menu>*{max-width:560px;margin-left:auto;margin-right:auto}#menu{overflow-x:hidden}.dock .go{display:block;max-width:560px;margin:0 auto;width:100%}
-#menu.off{opacity:0;pointer-events:none}
+#menu.off{opacity:0;pointer-events:none;visibility:hidden}
 #menu>*:not(.hero){background:#000}
 .hd{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px}
 h1{font-size:22px;font-weight:900;letter-spacing:-.02em}
@@ -81,6 +81,7 @@ input[type=time]{background:#0f141c;color:#eef3f8;border:1px solid var(--line);b
 #camReal{display:block;width:100%;min-height:48px;border:0;background:#121a26;color:var(--acc);font:700 15px system-ui}
 #fit{position:fixed;inset:0;z-index:8;background:#000}#fit[hidden]{display:none}#fitCv{position:absolute;inset:0;width:100%;height:100%}.fitBox{position:absolute;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;background:#0a0d13;border:1px solid var(--line);border-radius:18px;padding:16px}
 .pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:14px}.pad button,.fitEnd button{min-height:52px;border:0;border-radius:12px;background:#1b2533;color:#fff;font:700 20px system-ui;touch-action:none;user-select:none}.fitEnd{display:flex;gap:8px;margin-top:10px}.fitEnd button{flex:1;font-size:16px;touch-action:auto}.fitEnd button[hidden]{display:none}#fitDone{background:var(--acc);color:#04120d}
+#dev{position:fixed;left:10px;top:34%;z-index:9;margin:0;padding:10px 12px;background:#05070bdd;border:1px solid #2be3c466;border-radius:10px;color:#9fe9da;font:600 11px/1.55 ui-monospace,monospace;pointer-events:none;white-space:pre}#dev[hidden]{display:none}
 .help ol{margin:10px 0 8px 18px;color:#cdd5e0;font-size:14px;line-height:1.7}
 .status{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .chip{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:var(--dim)}
@@ -102,6 +103,7 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   <div class="fitBox"><b class="ct">Is the light on your camera?</b><p class="sub2">The dashed circle should sit right on it. If not, move it here.</p>
     <div class="pad"><button data-m="l" aria-label="Move left">←</button><button data-m="r" aria-label="Move right">→</button><button data-m="u" aria-label="Move up">↑</button><button data-m="d" aria-label="Move down">↓</button><button data-m="s" aria-label="Smaller camera">−</button><button data-m="b" aria-label="Bigger camera">+</button></div>
     <div class="fitEnd"><button id="fitAuto">Find it for me</button><button id="fitDone">Done</button></div></div></div>
+<pre id="dev" hidden></pre>
 <div id="toast"></div>
 <div id="areaLayer" style="position:fixed;inset:0;z-index:30;display:none;background:rgba(0,0,0,.6);touch-action:none">
   <div style="position:absolute;top:calc(20px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#eef3f8;font:600 15px system-ui">Drag on the screen to draw the area</div>
@@ -113,7 +115,7 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
 <div id="menu">
   <header class="hd"><div><h1>PulseDeck <span>AOD</span></h1><p>A tiny living creature for your black screen</p></div></header>
 
-  <a class="getapp" id="getApp" hidden href="https://github.com/YukeshWorks/yukesh-works/raw/main/public/downloads/pulsedeck/PulseDeck-AOD-1.3.apk"><b>Show it when you lock your phone</b><span>This needs the app, version 1.3. Tap to download.</span></a>
+  <a class="getapp" id="getApp" hidden href="https://github.com/YukeshWorks/yukesh-works/raw/main/public/downloads/pulsedeck/PulseDeck-AOD-1.4.apk"><b>Show it when you lock your phone</b><span>This needs the app, version 1.4. Tap to download.</span></a>
   <section class="hero">
     <div class="phone" id="pv"></div>
     <div class="info">
@@ -191,7 +193,7 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
 
   <section class="tab" data-p="m" hidden>
     <div class="card"><b class="ct">Charging animation</b><p class="sub2">Pick a style, or use your own GIF, video or image.</p>
-      <p class="lbl">Style</p><div class="chips" id="cStyle"><button data-v="line">Power line</button><button data-v="custom">My GIF / video / image</button><button data-v="none">Off</button></div>
+      <p class="lbl">Style</p><div class="chips" id="cStyle"><button data-v="lotus">Storm lotus</button><button data-v="dragon">Thunder dragon</button><button data-v="cloud">Storm cloud</button><button data-v="line">Power line</button><button data-v="custom">My GIF / video / image</button><button data-v="none">Off</button></div>
       <div id="cmOpts">
         <label class="go" style="display:block;text-align:center;margin-top:10px;padding:12px;font-size:15px"><span id="cmPick">Choose GIF, video or image</span><input type="file" id="cmFile" accept="image/*,video/*" hidden></label>
         <p class="lbl">When to show</p><div class="chips" id="cmWhen"><button data-v="plug">When I plug in</button><button data-v="always">Whole time charging</button><button data-v="every">Every few minutes</button><button data-v="full">When full</button></div>
@@ -207,7 +209,8 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
     <div class="card"><b class="ct">They notice you</b><p class="sub2">Away a while and the web gathers dust and flies, creatures fall asleep. Come back and they greet you.</p>
       <div class="rowc"><span class="lbl">Greet me after I'm away</span><output id="awayMinOut"></output></div><input type="range" id="awayMin" min="5" max="120">
       <div class="rowc"><span class="lbl">Deep sleep after</span><output id="deepMinOut"></output></div><input type="range" id="deepMin" min="30" max="480" step="10"></div>
-    <div class="card"><b class="ct">Notification reactions</b><p class="sub2">No text, only body language: the web trembles, Rift glitches to the camera hole, the hole glows the app's colour. Only the app name is sent.</p>
+    <div class="card" id="noteCard" hidden><div class="rowc"><div><b class="ct">All notifications</b><p class="sub2" id="noteSub">Shows each app's icon and how many are waiting. Never the message.</p></div><div class="sw"><input type="checkbox" id="noteOn"><span></span></div></div></div>
+    <div class="card" id="ntfyCard"><b class="ct">Notification reactions</b><p class="sub2">No text, only body language: the web trembles, Rift glitches to the camera hole, the hole glows the app's colour. Only the app name is sent.</p>
       <p class="lbl">Your private channel</p><div style="display:flex;gap:8px"><input id="ntfyTopic" readonly style="flex:1;background:#0b0f16;border:1px solid #232a37;border-radius:12px;color:#eef3f8;padding:10px;font:13px ui-monospace,monospace"><button class="go" id="ntfyTest" style="width:auto;padding:10px 14px;font-size:14px">Test</button></div>
       <div class="rowc" style="margin-top:10px"><span class="lbl" style="margin:0">Reactions on</span><div class="sw"><input type="checkbox" id="ntfyOn"><span></span></div></div>
       <p class="sub2" style="margin-top:10px;line-height:1.6"><b>Set up once in MacroDroid:</b><br>1. Trigger → <i>Notification Received</i> → pick WhatsApp, Gmail…<br>2. Action → <i>HTTP Request</i> · POST · URL <span id="ntfyUrl" style="color:#5ff0ff;word-break:break-all"></span><br>3. Body: <code>[not_app_name]</code> · Save.</p></div>
@@ -223,12 +226,12 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   <div class="dock"><button class="go" id="start">Start Always-On</button></div>
 </div>
 
-<script src="/aod/px.js?44"></script>
-<script src="/aod/light.js?44"></script>
+<script src="/aod/px.js?46"></script>
+<script src="/aod/light.js?46"></script>
 <script>
 "use strict";
 // ---------- settings ----------
-const DEF={webType:"corner",webSize:100,spSize:100,boxMin:10,campMin:10,smkMin:10,pxMin:25,nl:"ring",nlCol:"auto",nlSize:100,nlBright:90,nlWhen:"always",notchY:18,camFit:"auto",holeR:11,ramMin:10,winMin:10,look:{},notchX:50,awayMin:20,deepMin:120,ntfyOn:false,cStyle:"line",cmWhen:"plug",cmDur:8,cmEvery:5,cmPos:"c",cmSize:45,cmOp:90,cmHide:false,webSp:{pulse:true,hex:false,mechspider:false,glitch:false},size:100,pos:"br",scene:"ghost",autoCharge:true,intro:true,bright:80,charge:true,night:true,nFrom:"23:00",nTo:"06:30",guard:true,radius:110};
+const DEF={webType:"corner",webSize:100,spSize:100,boxMin:10,campMin:10,smkMin:10,pxMin:25,nl:"ring",nlCol:"auto",nlSize:100,nlBright:90,nlWhen:"always",notchY:18,camFit:"auto",holeR:11,ramMin:10,winMin:10,look:{},notchX:50,awayMin:20,deepMin:120,ntfyOn:false,cStyle:"lotus",cmWhen:"plug",cmDur:8,cmEvery:5,cmPos:"c",cmSize:45,cmOp:90,cmHide:false,webSp:{pulse:true,hex:false,mechspider:false,glitch:false},size:100,pos:"br",scene:"ghost",autoCharge:true,intro:true,bright:80,charge:true,night:true,nFrom:"23:00",nTo:"06:30",guard:true,radius:110};
 let S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem("pdaod")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("pdaod",JSON.stringify(S))}catch(e){}};
@@ -330,7 +333,7 @@ function drawLight(dt,pv,tapped){lightThumbs();if(tapped&&running)nlLove=2.2;nlL
   const x=NX(),y=pv?15:NY(),R=CAM().r*(pv?.52:1);
   if(nlA>0&&S.nl!=="off"){const f=S.nlSize/100,L=lightLayer(R*f*5.6,pv);L.g.setTransform(1,0,0,1,0,0);L.g.clearRect(0,0,L.n,L.n);L.g.setTransform(L.d,0,0,L.d,L.n/2,L.n/2);
     Light.draw(L.g,S.nl,R*f,{t:st.t,col:notchGlow>.1?notchCol:S.nlCol,lvl:st.level??1,chg:st.charging,night:!!st.sleepy,love:nlLove});
-    ctx.save();ctx.globalAlpha=S.nlBright/100*nlA*(st.sleepy?.6:1);const z=L.n/L.d;ctx.drawImage(L.c,x-z/2,y-z/2,z,z);ctx.restore()}
+    ctx.save();ctx.globalAlpha=S.nlBright/100*nlA*(st.night?.6:1);const z=L.n/L.d;ctx.drawImage(L.c,x-z/2,y-z/2,z,z);ctx.restore()}
   if(pv){ctx.fillStyle="#141923";ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill()}}
 // a camera drawn in close-up, with the chosen light at its true proportion
 function lens(g,R,dash){g.fillStyle="#020306";g.beginPath();g.arc(0,0,R,0,7);g.fill();g.strokeStyle="#2a3344";g.lineWidth=Math.max(1,R*.08);g.stroke();
@@ -388,7 +391,7 @@ loadCustom();
   L.addEventListener("pointerup",()=>{a=null});})();
 
 // ---------- canvas ----------
-const cv=$("c"),ctx=cv.getContext("2d");
+const cv=$("c"),ctx=cv.getContext("2d",{alpha:false});
 let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;ctx.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener("resize",resize);resize();
@@ -402,8 +405,15 @@ const rnd=(a,b)=>a+Math.random()*(b-a), lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>
 function noise1(t,s=0){return Math.sin(t*1.3+s)*.5+Math.sin(t*2.7+s*1.7)*.3+Math.sin(t*.6+s*2.3)*.2}
 
 // ---------- art ----------
-const IMG={};let META={};fetch("/aod/art/meta.json").then(r=>r.json()).then(m=>{META=m;for(const k in m){if(/^((kb|cig|rob)[AB]|ramen|guitar|smith|sword|bowl)/.test(k))continue;const i=new Image();i.src="/aod/art/"+k+".webp";IMG[k]=i}}).catch(()=>{});
-const ok=k=>IMG[k]&&IMG[k].complete&&IMG[k].naturalWidth;
+const IMG={};let META={};
+const ARTOF={ghost:/^ghost/,jelly:/^jelly/,ink:/^$/,heart:/^heart/,mecha:/^mecha/,yumi:/^yumi/,nyx:/^nyx/,box:/^box/,camp:/^ink/,rift:/^rift/,bat:/^bat/,nox:/^(nox|rig|fly)/,pulse:/^(rig|fly)/,hex:/^(rig|fly)/,mechspider:/^(rig|fly)/,glitch:/^(rig|fly)/,web:/^(rig|nox|fly)/,guard:/^guard/,kick:/^(kb|rob)/,smk:/^cig/,ramen:/^(ramen|bowl)/,roof:/^guitar/,smith:/^(smith|sword)/};
+let artRe=/^$/;
+function need(k){let i=IMG[k];if(!i){i=IMG[k]=new Image();i.decoding="async";i.src="/aod/art/"+k+".webp";i.decode&&i.decode().catch(()=>{})}return i}
+function artFor(k){const a=ARTOF[k]||(k.startsWith("w_")?new RegExp("^"+k+"$"):/^$/),g=S.night&&S.guard?/^guard/:/^$/;artRe=a;
+  for(const n in IMG)if(!a.test(n)&&!g.test(n)&&n!=="chg_"+S.cStyle){IMG[n].src="";delete IMG[n]}
+  for(const n in META)if(a.test(n)||g.test(n))need(n);if(k.startsWith("w_"))need(k)}
+fetch("/aod/art/meta.json").then(r=>r.json()).then(m=>{META=m;artFor(S.scene)}).catch(()=>{});
+const ok=k=>{const i=IMG[k]||(META[k]?need(k):null);return i&&i.complete&&i.naturalWidth};
 function spr(k,x,y,h,rot=0,a=1,sx=1,sy=1,ax=.5,ay=.5){const im=IMG[k];if(!ok(k))return false;const w=h*im.naturalWidth/im.naturalHeight;
   ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.rotate(rot);ctx.scale(sx,sy);ctx.drawImage(im,-w*ax,-h*ay,w,h);ctx.restore();return true}
 const SZ=()=>Math.min(W,H)*(S.size||100)/100;
@@ -1022,7 +1032,7 @@ scene.camp=(()=>{
   return{init,draw,center,_a:a=>{cur_={a};fi=0;ft=0}}})();
 // ---------- small characters, each with two looks (S.look.kick / smk = "A" or "B") ----------
 const LK=k=>(S.look&&S.look[k])||"A";
-function art(k){if(META[k]&&!IMG[k]){const i=new Image();i.src="/aod/art/"+k+".webp";IMG[k]=i}return ok(k)}
+function art(k){return ok(k)}
 function cell(k,i,I,x,y,a=1){if(!art(k))return false;if(a<1)ctx.globalAlpha=a;ctx.drawImage(IMG[k],i%I.cols*I.w+1,(i/I.cols|0)*I.h+1,I.w-2,I.h-2,x+1,y+1,I.w-2,I.h-2);ctx.globalAlpha=1;return true}
 const FI={"kbA":{"w":238,"h":250,"ground":244,"ext":[178,162,221,174,219,168,164,233,220,174,168,190,182,193,188,220,160,187,231,161,164,183],"cols":6},"kbB":{"w":227,"h":241,"ground":236,"ext":[173,155,209,173,213,155,155,222,209,166,168,176,171,181,180,199,152,178,216,185,174,173],"cols":6},"cigA":{"w":242,"h":257,"ground":253,"cols":6},"cigB":{"w":276,"h":255,"ground":251,"cols":6},"kbAk":{"w":224,"h":249,"ground":241,"ext":[151,142,148,148,148,139,134,133,131,157,156,185,214,218,182,151,126,134,144,159],"cols":5,"px":80},"kbAp":{"w":214,"h":252,"ground":244,"ext":[152,148,149,177,198,151,149,153,166,207,209,160,154,157,159,168,154,152,154,156],"cols":5,"px":81},"kbBk":{"w":229,"h":248,"ground":240,"ext":[180,172,166,162,158,155,148,146,159,171,183,181,217,224,166,167,148,155,175,182],"cols":5,"px":104},"kbBp":{"w":198,"h":241,"ground":234,"ext":[159,157,156,159,184,162,161,159,161,192,193,161,160,160,158,157,153,156,159,158],"cols":5,"px":86},"robA":{"w":152,"h":215,"ground":209,"cols":4,"px":70},"robB":{"w":149,"h":215,"ground":209,"cols":4,"px":69},"ramen":{"w":309,"h":246,"cols":5},"guitar":{"w":309,"h":252,"cols":5},"smith":{"w":309,"h":253,"cols":5},"sword":{"w":179,"h":40,"cols":1}};
 // impact frame: ink-outlined star, halftone dots and shards — a few drawings long, then gone
@@ -1608,13 +1618,13 @@ scene.paws=(()=>{let sp=null,prints=[],x,y,ang,stepT=0,side=1;
 for(const p of PXS)scene[p[0]]=pxScene(p[1]);
 // frame-by-frame characters from the PulseDeck widget app
 const WCL={"pulse":[20,220,204],"hexidle":[20,220,204],"hextaunt":[20,220,220],"hexangry":[12,220,217],"hexwake":[20,220,220],"hexreturn":[20,218,220],"fight":[20,260,234],"pulsehappy":[12,220,199],"pulsetired":[12,220,168],"pulseback":[12,220,205],"pulsecrawl":[8,260,260],"hexcrawl":[12,260,260],"spider":[12,158,200],"signal":[12,150,200],"sweeper":[12,198,200],"battery_eye":[16,112,65],"motion_rack":[20,420,236],"motion_relay":[20,420,236],"motion_archive":[20,420,236],"motion_eye":[16,112,65],"motion_buds":[18,420,236]};
-for(const k in WCL){const [n,w,h]=WCL[k];let f=0,hop=0,im=null;scene["w_"+k]={init(){f=0;hop=0},center(){return anc(SZ()*(w>h*1.4?.62:.46)*.45)},draw(dt,t){if(!im){im=new Image();im.src="/aod/art/w_"+k+".webp"}if(!im.complete||!im.naturalWidth)return;
-  const s=SZ()*(w>h*1.4?.62:.46),z=s/Math.max(w,h),[x,y]=anc(s*.45);if(st.tap)hop=1;hop=Math.max(0,hop-dt*1.8);f=(f+dt*12*(st.sleepy?.5:1)*(hop>0?1.6:1))%n;const i=f|0,j=hop>0?Math.sin((1-hop)*Math.PI):0;
+for(const k in WCL){const [n,w,h]=WCL[k];let f=0,hop=0;scene["w_"+k]={init(){f=0;hop=0},center(){return anc(SZ()*(w>h*1.4?.62:.46)*.45)},draw(dt,t){const im=need("w_"+k);if(!im.complete||!im.naturalWidth)return;
+  const s=SZ()*(w>h*1.4?.62:.46),z=s/Math.max(w,h),[x,y]=anc(s*.45);if(st.tap)hop=1;hop=Math.max(0,hop-dt*1.8);f=(f+dt*12*(hop>0?1.6:1))%n;const i=f|0,j=hop>0?Math.sin((1-hop)*Math.PI):0;
   if(st.charging&&S.charge)dot(x,y,s*.62,"#4be38a",.10+.05*Math.sin(t*2.4));
   ctx.drawImage(im,i%5*w,(i/5|0)*h,w,h,x-w*z/2,y-h*z/2-j*s*.12,w*z,h*z)}}}
-if(!["line","custom","none"].includes(S.cStyle))S.cStyle="line"; // the old ring styles are gone
+if(S.chgV!==2){if(S.cStyle!=="custom"&&S.cStyle!=="none")S.cStyle="lotus";S.chgV=2}if(!["lotus","dragon","cloud","line","custom","none"].includes(S.cStyle))S.cStyle="lotus";
 let cur=scene[S.scene]||scene.ghost;
-function setScene(k){cur=scene[k]||scene.ghost;drawn=null}
+function setScene(k){artFor(k);cur=scene[k]||scene.ghost;drawn=null}
 
 // ---------- overlays ----------
 let orbs=[];
@@ -1636,13 +1646,29 @@ function lineFx(dt,cx,cy,z,t){const nx=NX(),ny=NY()+6,pp=t-cfx.plug,fp=t-cfx.ful
   if(cfx.full&&fp<1){const k=fp;for(let i=0;i<6;i++){const a=i*1.05;ctx.strokeStyle=`rgba(150,255,255,${1-k})`;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+Math.cos(a)*14*k,hy+Math.sin(a)*14*k);ctx.stroke()}}
   notchGlow=Math.max(notchGlow,.4*ext);notchCol="#5ff0ff";ctx.restore()}
 function fxImg(n,x,y,w,al,rot=0,sx=1,sy=1){if(!ok(n)||al<=0)return;const m=META[n],h=w*m[1]/m[0];ctx.save();ctx.globalAlpha=Math.min(1,al);ctx.translate(x,y);ctx.rotate(rot);ctx.scale(sx,sy);ctx.drawImage(IMG[n],-w/2,-h/2,w,h);ctx.restore()}
+// one small animation beside, under or over the creature, never around it. [cell w, h, anchor x, y]
+const CHG={lotus:[260,190,130,176],dragon:[250,150,125,78],cloud:[236,290,118,270]};
+let chgOpen=0,chgSide=0,chgLY=0;
+function chgCell(i,x,y,k,flip=1,a=1){const m=CHG[S.cStyle],im=need("chg_"+S.cStyle);if(!im.complete||!im.naturalWidth)return;ctx.save();ctx.globalAlpha=a;ctx.translate(x,y);ctx.scale(k*flip,k);ctx.drawImage(im,i%5*m[0],(i/5|0)*m[1],m[0],m[1],-m[2],-m[3],m[0],m[1]);ctx.restore()}
+function chgArt(dt,cx,cy,z,t){const pp=t-cfx.plug,fp=cfx.full?t-cfx.fullAt:9,k0=z/330*.62,inn=Math.min(1,pp/.5);chgLY=0;if(pp<=dt*1.5){chgOpen=0;chgSide=0}
+  if(pp<1.2){notchGlow=Math.max(notchGlow,.8);notchCol="#7fe9ff"}
+  if(S.cStyle==="lotus"){ // opens to the battery level
+    const want=st.full?19:Math.max(0,Math.min(18,(st.level||0)*19));chgOpen=want>chgOpen?Math.min(want,chgOpen+dt*13):want;
+    const m=CHG.lotus,k=k0*.82,y=Math.min(H-10,cy+z*.2+104*k),p=.5+.5*Math.sin(t*2.6),x=clamp(cx,m[2]*k+4,W-m[2]*k-4),i=Math.round(chgOpen);
+    chgCell(i,x,y,k,1,inn);chgLY=y+20;ctx.save();ctx.globalCompositeOperation="lighter";chgCell(i,x,y,k,1,inn*(.10+.22*p+(fp<1.4?.7*(1-fp/1.4):0)));ctx.restore()}
+  else if(S.cStyle==="dragon"){ // flies out of the camera, then swims to and fro over the creature (under it when it hangs at the top)
+    const k=k0,hw=125*k,up=cy-z*.62>20,ty=clamp(cy+(up?-z*.4:z*.42)+Math.sin(t*1.7)*z*.025,60*k+4,H-60*k-4),mid=clamp(cx,hw+z*.12+4,W-hw-z*.12-4),w=t*.8,tx=mid+Math.sin(w)*z*.12;
+    const e=Math.min(1,pp/1.6),q=e*e*(3-2*e),nx=NX(),ny=NY(),turn=clamp(Math.cos(w)*4,-1,1);
+    chgCell(Math.floor(t*14)%20,lerp(nx,tx,q),lerp(ny,ty,q),k*(.25+.75*q),q<1?(tx>=nx?1:-1):Math.abs(turn)<.12?.12*(turn<0?-1:1):turn,inn)}
+  else{ // strikes the creature from above; calm once full
+    const k=k0*.86,top=250*k,y=Math.max(top+6,cy-z*.1),x=clamp(cy-z*.1<top+6?cx+(cx>W/2?-1:1)*z*.34:cx,118*k+4,W-118*k-4),n=Math.floor(t*11)%20;chgCell(st.full?[19,18,17,18][Math.floor(t*3)%4]:n,x,y,k,1,inn);if(cy+z*.4>H-40)chgLY=Math.max(24,y-top-26)}}
 function chargingFx(dt){const [cx,cy]=cur.center(),z=SZ(),t=st.t;
   if(!cfx.was){cfx.plug=t;cfx.full=false}cfx.was=true;if(st.full&&!cfx.full){cfx.full=true;cfx.fullAt=t}else if(!st.full)cfx.full=false;
-  if(S.cStyle==="line")lineFx(dt,cx,cy,z,t);chgLabel(dt,cx,cy,z)}
+  if(S.cStyle==="line")lineFx(dt,cx,cy,z,t);else if(CHG[S.cStyle])chgArt(dt,cx,cy,z,t);chgLabel(dt,cx,cy,z)}
 function chgLabel(dt,cx,cy,z){
   if(st.t>chgNext){chgShow=6;chgNext=st.t+45}
   if(chgShow>0){chgShow-=dt;const a=Math.min(1,chgShow,6-chgShow)*.55;
-    const y=cy+z*.4>H-40?cy-z*.3:cy+z*.4,x=clamp(cx,70,W-70);
+    const y=CHG[S.cStyle]&&chgLY&&chgLY<H-22?chgLY:cy+z*.4>H-40?Math.max(24,cy-z*(S.cStyle==="dragon"?.62:.32)):cy+z*.4+(S.cStyle==="dragon"&&cy-z*.62<=20?z*.2:0),x=clamp(cx,70,W-70);
     ctx.save();ctx.globalAlpha=a;ctx.textAlign="center";ctx.fillStyle="#cdeee6";
     ctx.font="italic 400 15px Georgia,'Times New Roman',serif";ctx.fillText(st.full?"fully charged":"charging",x,y);
     ctx.font="700 11px system-ui";ctx.letterSpacing="3px";ctx.fillStyle="#8be9d0";ctx.fillText(Math.round(st.level*100)+"%",x,y+16);ctx.restore()}
@@ -1662,14 +1688,23 @@ function drawIntro(dt){intro.t+=dt;const T=intro.t;
   return false}
 
 // ---------- loop ----------
-let last=performance.now(),shift={x:0,y:0,tx:0,ty:0},shiftT=0,acc=0;
-function frame(now){requestAnimationFrame(frame);let dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
-  acc+=dt;if(running&&acc<1/30)return;dt=acc;acc=0; // ~30fps cap in AOD to save battery
+const ORBIT=[[1,0],[3,1],[2,3],[0,2],[-2,3],[-3,1],[-1,-1],[-3,-2],[-1,-3],[1,-2],[3,-3],[2,-1]];
+const glide=(a,b,dt)=>Math.abs(b-a)<.01?b:a+Math.sign(b-a)*Math.min(Math.abs(b-a),dt*.75);
+let last=performance.now(),shift={x:0,y:0,tx:0,ty:0},shiftT=0,shiftN=0;
+const STEP=1000/30;let due=0,dev=null;
+const wake=()=>requestAnimationFrame(frame);
+function frame(now){
+  if(running){const lag=now-due;if(lag<-6){if(performance.now()<due-8){next();return}due+=STEP;now=due-STEP}else due=now+STEP-(lag<=7?lag:0);next()}else{due=now;wake()}
+  const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
+  if(dev&&S.dev){const a=performance.now();paint(dt);dev(now,performance.now()-a)}else paint(dt)}
+function next(){const w=due-performance.now()-5;w>2?setTimeout(wake,w):wake()}
+function paint(dt){
   st.t+=dt;const t=st.t;
   // night
-  st.night=S.night&&inNight()&&!(running&&performance.now()-runStart<180000);st.away=running?(Date.now()-lastSeen)/1000:0;st.sleepy=(st.night||st.away>(S.deepMin||120)*60)?1:0;hungry=!st.charging&&st.level!=null&&st.level<.2;if(st.picked>0)st.picked-=dt;
+  st.night=S.night&&nightNow()&&!(running&&performance.now()-runStart<180000);st.away=running?(Date.now()-lastSeen)/1000:0;st.sleepy=(st.night||st.away>(S.deepMin||120)*60)?1:0;hungry=!st.charging&&st.level!=null&&st.level<.2;if(st.picked>0)st.picked-=dt;
   // burn-in shift every 60s
-  shiftT-=dt;if(shiftT<0){shiftT=60;shift.tx=rnd(-10,10);shift.ty=rnd(-10,10)}shift.x=lerp(shift.x,shift.tx,dt*.5);shift.y=lerp(shift.y,shift.ty,dt*.5);
+  if(running){shiftT-=dt;if(shiftT<0){shiftT=60;const q=ORBIT[shiftN++%ORBIT.length],p=S.region?"c":S.pos||"c",ex=/l/.test(p)?1.5:/r/.test(p)?-1.5:0,ey=/^t/.test(p)?1.5:/^b/.test(p)?-1.5:0;shift.tx=q[0]*(ex?.5:1)+ex;shift.ty=q[1]*(ey?.5:1)+ey}
+    shift.x=glide(shift.x,shift.tx,dt);shift.y=glide(shift.y,shift.ty,dt)}
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
   camBig(dt);fitDraw();if(fitOn){lightThumbs();return}
   let pv=null;
@@ -1689,8 +1724,8 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.max(0,Math.min(.05,
   const tapped=!!st.tap;st.tap=null;
   if(rg){ctx.restore();W=rg.W;H=rg.H;if(pv){ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle="rgba(43,227,196,.5)";ctx.lineWidth=1;ctx.strokeRect(rg.R0.x+.5,rg.R0.y+.5,rg.R0.w-1,rg.R0.h-1);ctx.restore()}}
   // global brightness + night tint
+  drawNotch(dt);drawLight(dt,pv,tapped);drawNotes(dt,pv); // moves with everything else, by 3 px at most
   if(!pv)ctx.setTransform(DPR,0,0,DPR,0,0);
-  drawNotch(dt);drawLight(dt,pv,tapped); // no burn-in shift here, so it stays on the real camera
   const b=S.bright/100*(st.night?(OWNNIGHT().includes(curSc)?.8:.55):1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
   if(st.night&&!OWNNIGHT().includes(curSc)){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
   if(pv){ctx.restore();W=pv.W;H=pv.H;st.charging=pv.c;st.night=pv.n;readBattery&&readBattery()}
@@ -1698,21 +1733,34 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.max(0,Math.min(.05,
 let drawn=null,curSc=null,regOff={x:0,y:0},runStart=0;
 // ---- life: the creatures notice you, your notifications, your battery and the camera hole ----
 // Where the front camera is. The phone app tells us exactly; a hand-made fit wins over it.
-let camAuto=null,camAt=-1e9;
-function CAM(){const now=performance.now();if(now-camAt>3000){camAt=now;try{const v=window.PD&&PD.cam?PD.cam().split(",").map(Number):null;camAuto=v&&v.length===3&&v[2]>0?{x:v[0]/v2w(),y:v[1],r:v[2]}:null}catch(e){camAuto=null}}
+let camAuto=null,camAt=-1e9,camTry=0;addEventListener("resize",()=>{camAt=-1e9;camTry=0});
+function CAM(){const now=performance.now();if(!camAuto&&camTry>4&&camAt>0?false:(!camAuto||camAt<0)&&now-camAt>3000){camAt=now;camTry++;try{const v=window.PD&&PD.cam?PD.cam().split(",").map(Number):null;camAuto=v&&v.length===3&&v[2]>0?{x:v[0]/v2w(),y:v[1],r:v[2]}:null}catch(e){camAuto=null}}
   return S.camFit!=="mine"&&camAuto?camAuto:{x:(S.notchX??50)/100,y:S.notchY||18,r:S.holeR||11}}
 const v2w=()=>Math.max(1,innerWidth);
 const NX=()=>W*CAM().x,NY=()=>CAM().y;let notchGlow=0,notchCol="#5ff0ff",hungry=false,wasHungry=false;
 let lastSeen=+(localStorage.getItem("pdSeen")||Date.now());
 function seen(){const away=(Date.now()-lastSeen)/1000;lastSeen=Date.now();try{localStorage.setItem("pdSeen",lastSeen)}catch(e){}
   if(running&&away>(S.awayMin||20)*60){curSc&&curSc.greet?curSc.greet(away):(st.picked=6);notchGlow=1.2;notchCol="#ffd36a"}}
+let NOTES=[],noteT=0;const noteImg={};
+function loadNotes(){let l=[];try{l=JSON.parse(PD.notes())}catch(e){}for(const x of l)if(x.i&&!noteImg[x.a]){const i=noteImg[x.a]=new Image();i.src=x.i}NOTES=l}
+window.notesChanged=app=>{loadNotes();if(app){noteT=2.4;notify(app)}};
+function drawNotes(dt,pv){if(!NOTES.length)return;noteT=Math.max(0,noteT-dt);const s=pv?13:26,g=pv?5:11,n=NOTES.slice(0,/^b[lr]$/.test(S.region?"c":S.pos||"c")?4:6),more=NOTES.length-n.length,w=n.length*(s+g)-g+(more?s+g:0),p=S.region?"c":S.pos||"c",m=pv?12:26;
+  const x0=/l$/.test(p)&&p[0]==="b"?W-m-w:/r$/.test(p)&&p[0]==="b"?m:(W-w)/2,y=H-(pv?26:58);
+  n.forEach((x,i)=>{const X=x0+i*(s+g),hop=i===0&&noteT>0?Math.abs(Math.sin(noteT*5))*s*.3*Math.min(1,noteT):0,im=noteImg[x.a];ctx.save();ctx.translate(X,y-hop);
+    if(im&&im.complete&&im.naturalWidth){ctx.beginPath();ctx.roundRect(0,0,s,s,s*.27);ctx.clip();ctx.drawImage(im,0,0,s,s)}else{ctx.fillStyle="#1b2533";ctx.beginPath();ctx.roundRect(0,0,s,s,s*.27);ctx.fill();ctx.fillStyle="#cfe";ctx.font="700 "+s*.55+"px system-ui";ctx.textAlign="center";ctx.fillText((x.a||"?")[0],s/2,s*.7)}ctx.restore();
+    if(x.n>1){const t=x.n>99?"99+":""+x.n,f=pv?6:10.5;ctx.save();ctx.font="700 "+f+"px system-ui";const bw=Math.max(f*1.55,ctx.measureText(t).width+f*.8);ctx.fillStyle="#000";ctx.beginPath();ctx.roundRect(X+s-bw*.55-1.5,y-hop-f*.6-1.5,bw+3,f*1.55+3,f);ctx.fill();ctx.fillStyle="#2be3c4";ctx.beginPath();ctx.roundRect(X+s-bw*.55,y-hop-f*.6,bw,f*1.55,f);ctx.fill();ctx.fillStyle="#04120d";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(t,X+s-bw*.05,y-hop+f*.22);ctx.restore()}});
+  if(more){ctx.save();ctx.fillStyle="#8892a3";ctx.font="700 "+s*.5+"px system-ui";ctx.textBaseline="middle";ctx.fillText("+"+more,x0+n.length*(s+g),y+s/2);ctx.restore()}}
+function noteUi(){let v=-1;try{v=PD.notesState()}catch(e){}$("noteCard").hidden=v<0;$("ntfyCard").hidden=v>=0;if(v<0)return;$("noteOn").checked=v>0;$("noteSub").textContent=v===1?"Almost done: allow access for PulseDeck AOD. Tap the switch again to open it.":"Shows each app's icon and how many are waiting. Never the message.";loadNotes()}
+$("noteOn").onchange=e=>{let v=0;try{v=PD.notesState()}catch(_){}const on=v===1?true:e.target.checked;try{PD.notesSet(on)}catch(_){}setTimeout(noteUi,700)};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(noteUi,400)});
 function notify(app){const a=(app||"").toLowerCase();notchCol=a.includes("whatsapp")?"#3dff8a":a.includes("gmail")||a.includes("mail")?"#ff5a5a":a.includes("instagram")?"#ff4fd8":"#5ff0ff";
   notchGlow=2.2;if(curSc&&curSc.notify)curSc.notify(a);else st.picked=6}
 function drawNotch(dt){notchGlow=Math.max(0,notchGlow-dt*.6);if(notchGlow<=0)return;const a=Math.min(1,notchGlow),x=NX(),y=running?NY():15,t=st.t;
   ctx.save();ctx.globalCompositeOperation="lighter";for(let i=0;i<3;i++){const k=((t*.7+i/3)%1);ctx.strokeStyle=notchCol;ctx.globalAlpha=a*(1-k)*.55;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,10+k*26,0,7);ctx.stroke()}
   ctx.globalAlpha=a*.5;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.stroke();ctx.restore()}
-const OWNNIGHT=()=>[...PXS.map(p=>scene[p[0]]),scene.kick,scene.smk,scene.ramen,scene.roof,scene.smith,scene.box,scene.camp,scene.rift,scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch];
-function drawScene(dt){const sc=curSc;if(!sc)return;if(!(S.charge&&st.charging))cfx.was=false;if(hungry&&running)dt*=.55;if(wasHungry&&st.charging&&!hungry){wasHungry=false;sc.feed?sc.feed():(st.picked=6);notchGlow=1;notchCol="#8cffd0"}if(hungry)wasHungry=true;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}if(!cmHiding)sc.draw(dt,st.t);if(hungry&&running){ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(0,0,W,H)}}
+let ownN=null;const OWNNIGHT=()=>ownN||(ownN=[...PXS.map(p=>scene[p[0]]),scene.kick,scene.smk,scene.ramen,scene.roof,scene.smith,scene.box,scene.camp,scene.rift,scene.yumi,scene.nyx,scene.bat,scene.nox,scene.pulse,scene.hex,scene.mechspider,scene.glitch]);
+function drawScene(dt){const sc=curSc;if(!sc)return;if(!(S.charge&&st.charging))cfx.was=false;if(wasHungry&&st.charging&&!hungry){wasHungry=false;sc.feed?sc.feed():(st.picked=6);notchGlow=1;notchCol="#8cffd0"}if(hungry)wasHungry=true;if(S.charge&&st.charging&&!((sc===scene.yumi||sc===scene.nyx)&&st.sleepy)){const prev=cur;cur=sc;chargingFx(dt);cur=prev}if(!cmHiding)sc.draw(dt,st.t);}
+let ngAt=-1,ngV=false;const nightNow=()=>{const n=Math.floor(st.t);if(n!==ngAt){ngAt=n;ngV=inNight()}return ngV};
 function inNight(){const n=new Date(),m=n.getHours()*60+n.getMinutes();const p=s=>{const[a,b]=(s||"0:0").split(":").map(Number);return a*60+b};
   const f=p(S.nFrom),to=p(S.nTo);return f<to?(m>=f&&m<to):(m>=f||m<to)}
 
@@ -1731,15 +1779,16 @@ let lastG=null;addEventListener("devicemotion",e=>{const a=e.accelerationIncludi
 // ---------- always-on mode ----------
 let wakeLock=null;
 async function lock(){try{if("wakeLock"in navigator){wakeLock=await navigator.wakeLock.request("screen")}}catch(e){}}
-async function startAOD(){running=true;runStart=performance.now();const mn=$("menu");mn.style.transition="none";mn.classList.add("off");requestAnimationFrame(()=>mn.style.transition="");
+async function startAOD(){running=true;due=0;tellApp();loadNotes();runStart=performance.now();const mn=$("menu");mn.style.transition="none";mn.classList.add("off");requestAnimationFrame(()=>mn.style.transition="");
   try{await document.documentElement.requestFullscreen({navigationUI:"hide"})}catch(e){}
   try{await screen.orientation.lock("portrait")}catch(e){}
   await lock();drawn=null;setScene(S.scene);startIntro();toast("Hold the screen for 1 second to exit")}
-function stopAOD(){running=false;drawn=null;$("menu").classList.remove("off");try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
+function tellApp(){try{window.PD&&PD.menu&&PD.menu(!running)}catch(e){}}
+function stopAOD(){running=false;tellApp();drawn=null;$("menu").classList.remove("off");try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
   try{wakeLock&&wakeLock.release()}catch(e){}wakeLock=null;status()}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&running)lock()});
 $("start").onclick=startAOD;
-$("getApp").hidden=!(/Android/.test(navigator.userAgent)&&!(window.PD&&PD.cam));
+$("getApp").hidden=!(/Android/.test(navigator.userAgent)&&!(window.PD&&PD.notes));
 let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3000)}
 
 // ---------- battery ----------
@@ -1750,7 +1799,16 @@ let readBattery=null;(async()=>{try{const b=await navigator.getBattery();readBat
 function status(){const c=[];c.push(["wakeLock"in navigator,"Screen stays on"]);c.push(["getBattery"in navigator,"Battery & charging"]);c.push([window.matchMedia("(display-mode: standalone)").matches,"Installed as app"]);
   $("status").innerHTML=c.map(([ok,n])=>`<span class="chip ${ok?"ok":""}">${ok?"✓":"–"} ${n}</span>`).join("")}
 
-buildMenu();setScene(S.scene);status();requestAnimationFrame(frame);
+// ---- developer dashboard: costs nothing until it is switched on
+function devOn(){const el=$("dev");el.hidden=!S.dev;if(!S.dev){dev=null;return}
+  let n=0,work=0,peak=0,drop=0,prev=0,t0=performance.now(),hz=0,cpu0=null,rafs=[],probe=now=>{rafs.push(now);if(rafs.length<20)requestAnimationFrame(probe);else hz=Math.round(19000/(rafs[19]-rafs[0]))};requestAnimationFrame(probe);
+  dev=(now,ms)=>{n++;work+=ms;if(ms>peak)peak=ms;const want=running?STEP:hz?1000/hz:16.7;if(prev&&now-prev>want*1.6)drop+=Math.round((now-prev)/want)-1;prev=now;
+    const el_=performance.now()-t0;if(el_<1000)return;let a={};try{a=JSON.parse(PD.stats())}catch(e){}
+    const c=cpu0!=null&&a.cpu!=null?((a.cpu-cpu0)/el_*100).toFixed(1)+"%":"–";cpu0=a.cpu??null;const x=(v,u="")=>v==null?"not available":v+u,mem=performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576)+" MB":"–";
+    el.textContent=["FPS            "+(n*1000/el_).toFixed(1)+(running?"  (target 30)":""),"Frame work     "+(work/n).toFixed(2)+" ms  peak "+peak.toFixed(1),"Dropped        "+drop,"Screen refresh "+x(a.hz??(hz||null)," Hz"),"App CPU        "+c+" of one core","App memory     "+x(a.mem," MB")+"  page "+mem,"GPU per frame  "+x(a.gpu," ms"),"Battery        "+x(a.bat??(st.level!=null?Math.round(st.level*100):null),"%")+(st.charging?" charging":""),"Phone draw     "+x(a.mw," mW")+(a.mw!=null?" (whole phone)":""),"Pictures held  "+Object.keys(IMG).length].join("\n");
+    n=work=peak=0;t0=performance.now()}}
+{let k=0,at=0;document.querySelector(".hd h1").addEventListener("click",()=>{const n=Date.now();k=n-at<600?k+1:1;at=n;if(k===7){k=0;S.dev=!S.dev;save();devOn();toast(S.dev?"Developer dashboard on":"Developer dashboard off")}})}
+buildMenu();setScene(S.scene);status();devOn();noteUi();wake();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)seen()});
 // ---- custom charging media (GIF / video / image), stored on the phone in IndexedDB ----
 const cmDB=()=>new Promise((ok_,no)=>{const r=indexedDB.open("pdaod-media",1);r.onupgradeneeded=()=>r.result.createObjectStore("m");r.onsuccess=()=>ok_(r.result);r.onerror=no});
@@ -1780,10 +1838,12 @@ function cmFrame(rect){const box=$("cmBox"),wrap=$("cm"),now=performance.now();l
   if(cmEl.play){if(show&&cmEl.paused)cmEl.play().catch(()=>{});if(!show&&!cmEl.paused)cmEl.pause()}}
 if(!S.ntfyTopic){S.ntfyTopic="pulsedeck-"+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(36).padStart(2,"0")).join("").slice(0,10);save()}
 $("ntfyTopic").value=S.ntfyTopic;$("ntfyUrl").textContent="https://ntfy.sh/"+S.ntfyTopic;$("ntfyOn").checked=!!S.ntfyOn;
-let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(es){es.close();es=null}}else if(S.ntfyOn&&!es)ntfyConnect()});
+let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn||document.hidden)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="45";function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());location.reload()}}).catch(()=>{})}
+const VER="46";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
+function checkVer(){fetch("/aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());fresh()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("/aod/sw.js").catch(()=>{});
 </script>
