@@ -15,7 +15,7 @@ const BASE = import.meta.env.BASE_URL;
 // Heavy files, so only the GitHub Pages build serves these (see deploy-pages.yml).
 const WEB_TOOLS_URL = "https://yukeshworks.github.io/yukesh-works/";
 const DOCUFLOW_APK = `${WEB_TOOLS_URL}docuflow/DocuFlow-1.2.0.apk`;
-const MY_GALLERY_APK = `${WEB_TOOLS_URL}my-gallery/MyGallery-2.1.apk`;
+const MY_GALLERY_APK = `${WEB_TOOLS_URL}my-gallery/MyGallery-2.2.apk`;
 
 const LOGOS = import.meta.glob<string>("../assets/apps/icons/*.webp", { eager: true, query: "?url", import: "default" });
 const logo = (id: string) => LOGOS[`../assets/apps/icons/${id}.webp`];
@@ -27,7 +27,7 @@ const APKS: AppTile[] = [
   { id: "aod", name: "PulseDeck AOD", href: `${BASE}downloads/pulsedeck/PulseDeck-AOD-1.4.apk` },
   { id: "pulsedeck", name: "PulseDeck", href: `${BASE}downloads/pulsedeck/PulseDeck-Android-2.2.apk` },
   { id: "bl1nk", name: "BL1NK", href: `${BASE}downloads/BL1NK.apk` },
-  { id: "gallery", name: "My Gallery", href: `${WEB_TOOLS_URL}my-gallery/MyGallery-2.1.apk` },
+  { id: "gallery", name: "My Gallery", href: `${WEB_TOOLS_URL}my-gallery/MyGallery-2.2.apk` },
   { id: "docuflow", name: "DocuFlow", href: DOCUFLOW_APK },
   { id: "ringshift", name: "RingShift", href: `${BASE}downloads/ringshift/RingShift-1.1.0.apk` },
 ];
