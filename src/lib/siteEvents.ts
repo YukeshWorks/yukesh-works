@@ -6,7 +6,7 @@
  */
 
 export type Tab = "home" | "puzzle" | "ideas" | "info" | "app" | "pulsedeck" | "apps";
-export type GameId = "snake" | "scratch" | "memory" | "island" | "dino" | "orbit" | "chess" | "nine17" | "umbra" | "crowns";
+export type GameId = "snake" | "scratch" | "memory" | "island" | "dino" | "orbit" | "chess" | "nine17" | "umbra" | "crowns" | "wallop";
 
 export type NavRequest =
   | { kind: "tab"; tab: Tab }
@@ -100,5 +100,5 @@ const track = (bucket: string, item: string, all: string[], reward: AchievementI
 };
 
 export const trackTab = (tab: Tab) => track("tabs", tab, ["home", "puzzle", "info"], "tourist");
-export const trackGame = (game: GameId) => track("games", game, ["snake", "scratch", "memory", "island", "dino", "orbit", "chess", "nine17", "umbra", "crowns"], "explorer");
+export const trackGame = (game: GameId) => track("games", game, ["snake", "scratch", "memory", "island", "dino", "orbit", "chess", "nine17", "umbra", "crowns", "wallop"], "explorer");
 export const trackTheme = (theme: string) => track("themes", theme, ["blue", "red", "dark"], "shapeshifter");

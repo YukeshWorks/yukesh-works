@@ -40,6 +40,7 @@ const WEB: AppTile[] = [
   { id: "nine17", name: "The 9:17", href: `${BASE}the-917/` },
   { id: "orbit", name: "Orbit Forge", href: `${BASE}orbit-forge/` },
   { id: "umbra", name: "Umbra Duel", href: `${BASE}umbra-duel/` },
+  { id: "wallop", name: "Wallop Grumbo", href: `${BASE}wallop-grumbo/` },
 ];
 
 /** Until an app has its own logo, its cover art stands in. */

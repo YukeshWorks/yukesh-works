@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Home, ShieldHalf, User, Briefcase, Joystick, Worm, Sparkles, Brain, TreePalm, Footprints, Rocket, Ghost, Swords, Castle,
+  Home, ShieldHalf, User, Briefcase, Joystick, Worm, Sparkles, Brain, TreePalm, Footprints, Rocket, Ghost, Swords, Castle, Hammer,
   Palette, KeyRound, Crown, Mail, MessageCircle, Send, Instagram, Linkedin, Trophy, Search, Command, CornerDownLeft, Lock, Lightbulb, FlaskConical, Download } from "lucide-react";
 import { ACHIEVEMENTS, getUnlocked, navigate, onUnlock, trackTheme, unlock, type GameId } from "@/lib/siteEvents";
 
@@ -60,6 +60,7 @@ const CommandPalette = () => {
       { id: "g-nine17", group: "Play", label: "The 9:17", icon: Ghost, keywords: "horror ghost mystery train", run: game("nine17") },
       { id: "g-umbra", group: "Play", label: "Umbra Duel", icon: Swords, keywords: "fight sword kung fu shadow versus multiplayer", run: game("umbra") },
       { id: "g-crowns", group: "Play", label: "Shattered Crowns", icon: Castle, keywords: "war strategy army kingdom tower battle download", run: game("crowns") },
+      { id: "g-wallop", group: "Play", label: "Wallop Grumbo", icon: Hammer, keywords: "ragdoll kick buddy stress relief weapons physics", run: game("wallop") },
       { id: "g-dino", group: "Play", label: "Fox Run", icon: Footprints, run: game("dino") },
       { id: "t-blue", group: "Theme", label: "Theme: Ice", icon: Palette, keywords: "blue colour color", run: go(() => setTheme("blue")) },
       { id: "t-red", group: "Theme", label: "Theme: Fire", icon: Palette, keywords: "red colour color", run: go(() => setTheme("red")) },

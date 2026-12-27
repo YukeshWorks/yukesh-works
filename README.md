@@ -29,7 +29,7 @@ A personal portfolio and interactive playground for Yukesh Kumar.
 | Tools | Pixelforge | `web-tools/pixelforge/` |
 | Science | BioPulse | `bio-pulse` |
 | Games | Shattered Crowns | `games/shattered-crowns/` |
-| Games | Orbit Forge, The 9:17, Umbra Duel, Chrome Dino | `public/` |
+| Games | Orbit Forge, The 9:17, Umbra Duel, Wallop Grumbo, Chrome Dino | `public/` |
 
 ## Hosting
 
