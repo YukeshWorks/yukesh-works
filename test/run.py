@@ -26,7 +26,7 @@ class Page:
             r=json.loads(s.w.recv())
             if r.get('id')==s.i: r=r['result'];return r['result'].get('value') if 'exceptionDetails' not in r else 'ERR '+json.dumps(r['exceptionDetails'])[:600]
 def start():
-    sh(f'monkey -p {P} -c android.intent.category.LAUNCHER 1');time.sleep(5);p=Page()
+    log(sh(f'am start -W -n {P}/app.docuflow.engine.WorkspaceActivity')[-120:]);time.sleep(6);p=Page()
     for _ in range(40):
         if p.js('!!window.__ready') is True: break
         time.sleep(1)
