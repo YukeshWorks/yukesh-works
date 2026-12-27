@@ -8,6 +8,25 @@
   const poly = (c, pts, f, s, w = 1) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = w; c.stroke(); } };
   const crystal = (c, x, y, h, w, a, P) => { c.save(); c.translate(x, y); c.rotate(a); poly(c, [[-w, 0], [-w * .9, -h * .7], [0, -h], [w * .9, -h * .7], [w, 0]], mix(P[2], P[0], .55), P[1], .7); poly(c, [[-w, 0], [-w * .9, -h * .7], [0, -h], [-w * .1, -h * .62], [-w * .15, 0]], mix(P[0], P[1], .45)); poly(c, [[w * .35, 0], [w * .3, -h * .6], [w * .9, -h * .7], [w, 0]], mix(P[2], P[0], .3)); c.restore(); };
 
+  // The cocoon and the egg nest from the Windows app, line for line: same shapes, same swing, same glow. They are drawn live, never cached.
+  const LIVE = {
+    cocoon(c, P, t, full) {
+      const cx = Math.sin(t * 1.6) * 2, C = P[0], el = (x, y, a, b) => { c.beginPath(); c.ellipse(x, y, a, b, 0, 0, T); };
+      c.strokeStyle = "rgba(220,235,235,.51)"; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -19); c.lineTo(cx, -7); c.stroke();
+      c.save(); c.translate(cx, 5); c.scale(.6, .6); c.fillStyle = C; c.globalAlpha = full ? (60 + 50 * Math.sin(t * 3)) / 255 : .1; el(0, 0, 19, 22); c.fill(); c.globalAlpha = 1;
+      el(0, 0, 12, 17); c.fillStyle = "rgb(28,32,40)"; c.fill(); c.strokeStyle = C; c.lineWidth = 1.6; c.stroke();
+      c.globalAlpha = .59; c.lineWidth = 1; for (let k = -2; k < 3; k++) { c.beginPath(); c.moveTo(-11, k * 6 - 2); c.lineTo(11, k * 6 + 3); c.stroke(); } c.restore();
+      return cx;
+    },
+    eggs(c, P, t) {
+      const el = (x, y, a, b) => { c.beginPath(); c.ellipse(x, y, a, b, 0, 0, T); }; c.save(); c.translate(0, 7);
+      c.fillStyle = "rgb(255,140,30)"; c.globalAlpha = (50 + 30 * Math.sin(t * 3)) / 255; el(0, 0, 13, 9); c.fill(); c.globalAlpha = 1;
+      c.fillStyle = "rgb(28,22,16)"; el(0, 2, 11, 6); c.fill(); c.strokeStyle = "rgb(255,122,26)"; c.lineWidth = 1.2; c.stroke();
+      [[-4, -1], [3, -2], [0, -5]].forEach(([x, y], i) => { const g = .6 + .4 * Math.sin(t * 2.5 + i * 2.1); el(x, y, 3.6, 4.4); c.fillStyle = `rgb(255,${180 + 50 * g | 0},40)`; c.fill(); c.strokeStyle = "rgb(10,10,12)"; c.lineWidth = 1; c.stroke(); c.fillStyle = `rgba(255,250,220,${.78 * g})`; el(x - 1, y - 1.5, 1.1, 1.3); c.fill(); });
+      c.restore(); return 0;
+    },
+  };
+
   const A = {
     nest(c, P) {
       const R = rng(77); c.lineCap = "round";
@@ -97,20 +116,25 @@
   const EY = { shell: 6, burrow: 14, cave: 6, chest: -3, pixel: 1, lantern: 1 }, TOP = { nest: -31, web: -24, lantern: -24, shell: -34, cave: -20, burrow: -36, chest: -34, pixel: -50, pod: -30 };
   const cache = new Map();
   function still(type, w, P, pn, dpr) {
-    const k = [type, w | 0, pn, dpr].join(); let i = cache.get(k); if (i) return i; i = document.createElement("canvas"); const z = (w / 104) * dpr; i.width = Math.ceil(w * 1.12 * dpr); i.height = Math.ceil(w * 1.12 * dpr); const c = i.getContext("2d"); c.translate(i.width / 2, i.height / 2 + 6 * z); c.scale(z, z); if (type === "web") { c.shadowColor = "#000c"; c.shadowBlur = 2.4 * z; } A[type](c, P);
+    const k = [type, w | 0, pn, dpr].join(); let i = cache.get(k); if (i) return i; i = document.createElement("canvas"); const z = (w / 104) * dpr; i.width = Math.ceil(w * 1.24 * dpr); i.height = Math.ceil(w * 1.24 * dpr); const c = i.getContext("2d"); c.translate(i.width / 2, i.height / 2 + 6 * z); c.scale(z, z); if (type === "web") { c.shadowColor = "#000c"; c.shadowBlur = 2.4 * z; } A[type](c, P);
     if (cache.size > 24) cache.clear(); cache.set(k, i); return i;
   }
   const note = (c, x, y, a, s, P) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = "#f7f4ea"; c.strokeStyle = "#0b0b10"; c.lineWidth = .9; c.beginPath(); c.roundRect(-s * .5, -s * .66, s, s * 1.32, 1.6); c.fill(); c.stroke(); c.strokeStyle = P[0]; c.lineWidth = 1.2; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-s * .3, -s * .36 + i * s * .26); c.lineTo(s * (i === 2 ? .08 : .3), -s * .36 + i * s * .26); c.stroke(); } c.restore(); };
   window.PD_HOME = {
-    PAL, types: Object.keys(A), note,
+    PAL, types: Object.keys(A).concat(Object.keys(LIVE)), note,
     // which home belongs to which creature
     of(k, group) {
-      const X = { ember: ["nest", "ember"], storm: ["nest", "storm"], firefly: ["lantern", "gold"], lumen: ["lantern", "gold"], volt: ["lantern", "cyan"], beetle: ["burrow", "gold"], ghost: ["lantern", "cyan"], jelly: ["shell", "pink"], heart: ["cave", "ember"], mecha: ["pod", "cyan"], yumi: ["burrow", "pink"], paws: ["burrow", "violet"], hex_spider: ["web", "violet"], m_hex: ["web", "violet"], nox: ["web", "violet"], mech_wire: ["web", "rose"], mech_spider: ["web", "cyan"], glitch: ["web", "rose"], valka: ["cave", "pink"], ronin: ["cave", "cyan"], signal: ["pod", "mint"], spider: ["web", "cyan"] };
-      const G = { Spiders: ["web", "mint"], Bugs: ["burrow", "mint"], Creatures: ["cave", "violet"], People: ["chest", "gold"], Pixel: ["pixel", "rose"], More: ["pod", "gold"] }; return X[k] || G[group] || ["pod", "mint"];
+      const X = { ember: ["nest", "ember"], storm: ["nest", "storm"], firefly: ["lantern", "gold"], lumen: ["lantern", "gold"], volt: ["eggs", "gold"], centi: ["eggs", "gold"], beetle: ["burrow", "gold"], ghost: ["lantern", "cyan"], jelly: ["shell", "pink"], heart: ["cave", "ember"], mecha: ["pod", "cyan"], yumi: ["burrow", "pink"], paws: ["burrow", "violet"], hex_spider: ["cocoon", "violet"], m_hex: ["cocoon", "violet"], nox: ["cocoon", "violet"], mech_wire: ["cocoon", "rose"], mech_spider: ["cocoon", "rose"], glitch: ["cocoon", "rose"], valka: ["cave", "pink"], ronin: ["cave", "cyan"], signal: ["pod", "mint"], spider: ["cocoon", "cyan"] };
+      const G = { Spiders: ["cocoon", "mint"], Bugs: ["burrow", "mint"], Creatures: ["cave", "violet"], People: ["chest", "gold"], Pixel: ["pixel", "rose"], More: ["pod", "gold"] }; return X[k] || G[group] || ["pod", "mint"];
     },
     draw(c, type, w, o = {}) {
       const P = PAL[o.pal] || PAL.mint, z = w / 104, t = o.t || 0, d = o.dpr || 2; c.save(); c.scale(1 + (o.squash || 0), 1 - (o.squash || 0));
       if (o.glow) { const g = c.createRadialGradient(0, 0, 2, 0, 0, w * .62); g.addColorStop(0, P[0] + "55"); g.addColorStop(1, P[0] + "00"); c.globalAlpha = o.glow; c.fillStyle = g; c.fillRect(-w, -w, w * 2, w * 2); c.globalAlpha = 1; }
+      if (LIVE[type]) {
+        const q = w / 38; c.scale(q, q); const x = LIVE[type](c, P, t, o.notes > 0);
+        if (o.eyes > 0 && type !== "eggs") { c.globalAlpha = Math.min(1, o.eyes); const shut = t % 4.3 < .13, y = 4; c.fillStyle = P[1]; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(x + d * 2.4 + (o.look || 0) * .8, y, 1.05, o.happy || shut || o.sleep ? .3 : 1.5, d * .16, 0, T); c.fill(); } }
+        c.restore(); return;
+      }
       c.save(); c.scale(z, z); for (let i = 0; i < Math.min(3, o.notes || 0); i++) note(c, [9, -11, 0][i], TOP[type] - 4 + [0, 1, -3][i], [.28, -.3, .02][i], 17, P); c.restore();
       const i = still(type, w, P, o.pal, d); c.drawImage(i, -i.width / d / 2, -i.height / d / 2 - 6 * z, i.width / d, i.height / d);
       if (o.eyes > 0) {                                                  // the owner is at home: only two eyes in the dark
