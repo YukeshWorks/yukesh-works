@@ -351,11 +351,11 @@ kbd{border-color:var(--gA)!important;color:var(--gA)}
 #ld b{font-size:clamp(24px,4.4vw,44px);font-weight:800;color:#f0c766;text-align:center}#ld.bt b{display:none}
 #ld .ldb{width:min(380px,64vw);height:10px;border:2px solid #6b6670;background:#120c14;box-shadow:0 0 0 2px #120c14;overflow:hidden}
 #ld .ldb i{display:block;height:100%;background:linear-gradient(#ff6a4a,#a31420);transform-origin:0 50%;transform:scaleX(var(--p));transition:transform .25s ease-out}
-#ld .ldt{font:600 15px Nunito,system-ui,sans-serif;color:#cfc2a8}
+#ld .ldt{font:600 15px Nunito,system-ui,sans-serif;color:#cfc2a8}#ld .ldn{font:700 17px Nunito,system-ui,sans-serif;color:#f0c766;min-height:24px;margin-top:-10px;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){#ld .shard,#ld .crk{animation:none}}
 </style>
 <div id="ld"><svg viewBox="0 0 200 120" aria-hidden="true"><g class="shard" style="transform-origin:60px 110px"><path d="M14 38 42 70 62 26 82 62 96 8 90 46 99 62 91 82 98 108 26 108Z" fill="#d99a2b" stroke="#2a1408" stroke-width="5" stroke-linejoin="round"/><path d="M28 94H94" stroke="#7a4a10" stroke-width="6"/><circle cx="50" cy="94" r="6" fill="#3b6fe0" stroke="#2a1408" stroke-width="3"/></g><g class="shard r" style="transform-origin:140px 110px"><path d="M186 38 158 70 138 26 118 62 103 8 100 44 109 62 101 82 108 108 174 108Z" fill="#c4811d" stroke="#2a1408" stroke-width="5" stroke-linejoin="round"/><path d="M110 94H172" stroke="#6b3f0c" stroke-width="6"/><circle cx="150" cy="94" r="6" fill="#18a999" stroke="#2a1408" stroke-width="3"/></g><path class="crk" d="M100 12 94 46 104 62 96 82 103 108" fill="none" stroke="#ff3b2f" stroke-width="4" stroke-linejoin="round"/></svg>
-<b>Shattered Crowns</b><div class="ldb" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="ldt">Opening the gates</div></div>
+<b>Shattered Crowns</b><div class="ldb" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="ldt">Opening the gates</div><div class="ldn"></div></div>
 <div id="app">
  <canvas id="cv"></canvas>
  <div id="hud" hidden>
@@ -1100,7 +1100,7 @@ const PERF=(function(){
   L[i]={im:c};if(im.__raw&&i===2)im.__raw=null;return true}
  // smallest level that is still at least as big as the on-screen size
  const pick=s=>{for(let i=2;i>0;i--)if(FS[i]>=s*1.02)return i;return 0};
- function atlasDraw(c,im,sx,sy,sw,sh,dx,dy,dw,dh){const m=c.getTransform(),i=pick(Math.hypot(m.a,m.b)*Math.abs(dw/sw)),f=FS[i];while(!step(im,i));
+ function atlasDraw(c,im,sx,sy,sw,sh,dx,dy,dw,dh){if(!(im.naturalWidth||im.width))return;const m=c.getTransform(),i=pick(Math.hypot(m.a,m.b)*Math.abs(dw/sw)),f=FS[i];while(!step(im,i));
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality=f===1?'high':'medium';_di.call(c,im.__mip[i].im,sx*f,sy*f,sw*f,sh*f,dx,dy,dw,dh)}
  return {wrap,atlasDraw,step,pick}})();
 /*PERF_END*/
@@ -2976,7 +2976,8 @@ function buildPanels(sides){
  }
  drawIcons();
 }
-function drawIcons(){
+function drawIcons(){LD.low(drawIcons_)}
+function drawIcons_(){
  document.querySelectorAll('.panel').forEach(p=>{const s=+p.dataset.side,fac=sideFac(s);p.querySelectorAll('.card canvas').forEach((cn,_j)=>{const i=+cn.parentNode.dataset.u;const c=cn.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,120,120);if(cardArt(c,i,fac))return;const U=UNITS[i],_g=i===5||i===6,k=_g?2.05/U.sz:2.15/U.sz,head=(_g?48:57)*U.sz;c.setTransform(k,0,0,k,0,0);drawUnit(c,{pose:i===2?P_({la:1.45,lf:1.5,ra:1.9,rf:-2.2}):i===4?P_({ra:.15,rf:-.4}):i===3?P_({ra:1.2,rf:1.3,la:1.1,lf:1.6}):i<2?P_({ra:.6,rf:-2.4,la:.2,lf:.8}):P_({ra:-.5,rf:-1.9,la:.2,lf:.8}),type:i,fac,x:(i>=5?46:50)/k,y:(i>=5?54:52)/k+head,face:1,t:1,anim:'idle',atkAnim:0,dead:0,hp:1,maxHp:1,carry:i===0?1:0,id:i},{icon:1})})})
 }
 const sideFac=s=>G?G.sides[s].fac:(ghost?ghost.sides[s].fac:'aldmere');
@@ -3547,17 +3548,23 @@ acts.hostRematch=()=>{Net.wantRematch=0;startHostGame();hide()};
 let last=performance.now(),acc=0,hudAcc=0;
 // soldiers' sheets are fetched, decoded and outlined ahead of time: the common ones behind the loading screen,
 // the rest a small step per frame once a side can nearly afford them
-const WARM={hold:false,q:[],seen:new Set(),g:null,t:0,
- add(G,s,ty,tw){const S=G.sides[s],U=UNITS[ty];if(!U||ty===5||ty===6)return;const k=s+'|'+ty+'|'+(tw?1:0);if(this.seen.has(k))return;this.seen.add(k);
-  for(const fem of [0,1])this.q.push({u:{type:U.base!=null?U.base:ty,sub:U.base!=null?ty:undefined,side:s,fac:S.fac,fem:!!fem,_fem:!!fem,id:fem,tw:tw?1:undefined},t:performance.now()})},
+const WARM={hold:false,q:[],bg:[],seen:new Set(),g:null,t:0,
+ add(G,s,ty,tw,first){const S=G.sides[s],U=UNITS[ty];if(!U||ty===5||ty===6)return;const k=s+'|'+ty+'|'+(tw?1:0);if(this.seen.has(k))return;this.seen.add(k);
+  for(const fem of [0,1])(first&&fem?this.bg:this.q).push({u:{type:U.base!=null?U.base:ty,sub:U.base!=null?ty:undefined,side:s,fac:S.fac,fem:!!fem,_fem:!!fem,id:fem,tw:tw?1:undefined},t:performance.now()})},
  // a giant's walk, blows and falls are ready before it steps out, so it never changes look half way
  big(k){const g=GAI[k];if(g)for(const q of [g.walk,g.walk2,...g.atk,...g.die])if(q)q.ok},
- begin(G){this.g=G;this.q=[];this.seen=new Set();this.t=0;
-  for(const s of [0,1]){const S=G.sides[s];if(!S.hasCodex)continue;this.add(G,s,0);if(G.tm)this.add(G,s,2,1);const l=(S.unl||[]).filter(t=>t>0&&t<5).sort((a,b)=>UNITS[a].cost-UNITS[b].cost);for(const t of l.slice(0,s?3:2))this.add(G,s,t)}
-  if(mode!=='battle'||(battleCtx&&battleCtx.kind==='online'))return;
-  this.hold=true;LD.open('Preparing the battlefield','bt');LD.settle(12000,()=>this.q.length,()=>{this.hold=false;last=performance.now();acc=0;LD.close()})},
+ begin(G){this.g=G;this.q=[];this.bg=[];this.seen=new Set();this.t=0;
+  for(const s of [0,1]){const S=G.sides[s];if(!S.hasCodex)continue;this.add(G,s,0,0,1);if(G.tm)this.add(G,s,2,1,1);const l=(S.unl||[]).filter(t=>t>0&&t<5).sort((a,b)=>UNITS[a].cost-UNITS[b].cost);for(const t of l.slice(0,1))this.add(G,s,t,0,1)}
+  if(mode!=='battle'||(battleCtx&&battleCtx.kind==='online')){this.rest();LD.release();return}
+  for(const j of this.q)this.touch(j);
+  this.hold=true;LD.open('Preparing the battlefield','bt');LD.settle(12000,()=>this.q.length,()=>{this.hold=false;last=performance.now();acc=0;LD.close();this.rest();LD.release()})},
+ // the other half of the army streams in while the battle runs
+ rest(){const now=performance.now();for(const j of this.q)j.t=now;for(const j of this.bg.splice(0)){j.t=now;LD.low(()=>this.touch(j));this.q.push(j)}},
+ // ask for a soldier's sheet and note which pictures it depends on
+ touch(j){const M=window.NSM,seen=j.e=new Set();if(!M)return null;window.NSM=new Proxy(M,{get(t,k){const e=t[k];if(e&&e.img)seen.add(e);return e}});let r=null;try{r=nsEnt(j.u)}finally{window.NSM=M}
+  if(this.hold||mode==='battle')for(const e of seen)if(e.im&&!j.low)LD.raise(e.im);return r},
  // one job: returns true when finished
- job(j){const e=nsEnt(j.u);if(!e)return performance.now()-j.t>9000;if(!e._fit)fitAtlas(e);const im=e.im;
+ job(j){let e=nsEnt(j.u);if(e&&e.im instanceof HTMLImageElement&&!e.im.naturalWidth)e=null;if(!e){let b=0;if(j.e)for(const q of j.e)if(LD.busy(q.im))b=1;if(b&&this.hold)j.t=performance.now();return performance.now()-j.t>(this.hold?3000:60000)}if(!e._fit)fitAtlas(e);const im=e.im;
   if(!j.d&&im.decode&&!im.__mip){j.d=1;im.decode().then(()=>{j.d=2},()=>{j.d=2});return false}if(j.d===1)return false;
   if(!j.l){const z=(UNITS[j.u.type].sz||1)*82/e.h*cam.sc*dpr;j.l=[...new Set([PERF.pick(z*.84),PERF.pick(z*1.12)])]}
   if(!PERF.step(im,j.l[0]))return false;j.l.shift();return !j.l.length},
@@ -3781,7 +3788,9 @@ TM.WORKER={farm:'farmer',caravan:'trader',beast:'tamer',relic:'diver',scavenge:'
 // until a worker has its own art, borrow the closest worker (never the old Stick-War-style miner)
 TM.WFALL={scavenger:'trader',soulbinder:'tamer',pilgrim:'farmer',manadrawer:'diver'};
 function wkEnt(wk,fem){const M=window.NSM||{},ok=e=>e&&!e.bad;let e=M['workers/'+wk+'/'+(fem?'female':'male')];if(!ok(e))e=M['workers/'+wk+'/male'];if(!ok(e)&&TM.WFALL[wk])e=M['workers/'+TM.WFALL[wk]+'/male'];return ok(e)?e:null}
-LD.later(()=>setTimeout(()=>{const M=window.NSM||{};for(const k in M)if(k.startsWith('workers/')){const e=M[k];if(!e.im){e.im=new Image();e.im.onload=()=>{e.ok=1};e.im.onerror=()=>{e.bad=1};e.im.src='sprites/'+e.img}}},0)); // preload
+LD.later(()=>setTimeout(()=>LD.low(()=>{const M=window.NSM||{};for(const k in M)if(k.startsWith('workers/')){const e=M[k];if(!e.im){e.im=new Image();e.im.onload=()=>{e.ok=1};e.im.onerror=()=>{e.bad=1};e.im.src='sprites/'+e.img}}}),0)); // preload
+// the first soldiers most battles need, fetched while the player is still in the menus
+LD.later(()=>LD.prefetch(['sprites/bg/meadow.webp','sprites/ground/meadow.webp','sprites/aldmere/archer-male.webp','sprites/aldmere/swordsman-male.webp']));
 const origNsEnt=nsEnt;
 nsEnt=function(u){
  const g=typeof G!=='undefined'&&G&&G.tm,M=window.NSM;
@@ -4455,7 +4464,9 @@ HOW.lead=mk('cave','Enter the Beast Caves','Win a chapter to open its cave. Beat
 
 /*TOWERMODE_END*/
 window.__ib={dbg:{act,stageBg,drawUnit,P_,UNITS,parts:()=>parts},get G(){return G},get ghost(){return ghost},get mode(){return mode},get cam(){return cam},acts,Net,cmd,save:()=>save};
-/*WARMSTART*/{const sb=startBattle;startBattle=function(){const r=sb.apply(this,arguments);try{if(G)WARM.begin(G)}catch(e){console.error(e);WARM.hold=false;LD.close()}return r}}
+// a soldier whose own sheet is still downloading takes the ready one of its kind, so nobody marches in the old look
+{const ns=nsEnt;nsEnt=function(u){if(u._fem===undefined&&u.fem===undefined&&!u.cre&&mode==='battle'){const want=((u.id||0)*7919)%2===1,look=f=>ns(Object.assign({},u,{_fem:f}));u._fem=!look(want)&&look(!want)?!want:want}return ns(u)}}
+/*WARMSTART*/{const sb=startBattle;startBattle=function(){LD.hold();let r;try{r=sb.apply(this,arguments)}catch(e){LD.release();throw e}try{if(G)WARM.begin(G);else LD.release()}catch(e){console.error(e);WARM.hold=false;LD.close();LD.release()}return r}}
 /*SC_RELEASE_LAYER*/
 /* Shattered Crowns release layer (added by release/tools/build.py; safe to re-run).
    Adds: Yukesh credits, Donate (UPI + Razorpay), per-build switches, Android back button,
@@ -4591,7 +4602,8 @@ if(T==='android'){
 
 /* ---------- web: offline cache ---------- */
 if(T==='web'&&'serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
-  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+  // after the menu is up and quiet, so the offline copy never competes with the game's own downloads
+  LD.later(function(){setTimeout(function(){navigator.serviceWorker.register('sw.js').catch(function(){})},navigator.serviceWorker.controller?0:20000)});
 }
 })();
 
