@@ -3,7 +3,7 @@ download watcher, clipboard pocket and heat/battery alarms."""
 import os, sys, time, math, random, ctypes, json, threading, urllib.request, urllib.error
 import psutil
 from PySide6.QtCore import QObject, QTimer, QFileSystemWatcher, Qt, QMimeData, QUrl, QPoint, QRect, QSize, QPointF, QRectF
-from PySide6.QtGui import QCursor, QDrag, QPixmap, QImage, QPainter, QColor, QFont, QPen, QPainterPath
+from PySide6.QtGui import QCursor, QDrag, QPixmap, QRadialGradient, QImage, QPainter, QColor, QFont, QPen, QPainterPath
 from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QFrame
 
 
@@ -235,57 +235,54 @@ class QuickNote(QWidget):
 
 
 class PocketIcon(QWidget):
-    """Tiny silk cocoon hanging near the web. Click it, or drag something onto it, to open the pocket."""
+    """The creature's home, which is also the clipboard: a silk cocoon with eggs for spiders, a nest for bats,
+    a shell for the jellyfish... Copied things stick out of the top. Click it, or drag something onto it, to open the pocket."""
+    ART = None
+
     def __init__(self, partner):
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
-        self.partner = partner; self.hot = 0.0; self.drag_over = False
+        self.partner = partner; self.drag_over = False; self.pop = 0.0; self.had = 0
         self.setAttribute(Qt.WA_TranslucentBackground); self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setAcceptDrops(True); self.setFixedSize(26, 38); self.setCursor(Qt.PointingHandCursor)
-        self.setToolTip("Clipboard pocket — click, or drag something here")
+        self.setAcceptDrops(True); self.setFixedSize(64, 64); self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip("Clipboard: click to open, or drag something in")
         self.anim = QTimer(self, timeout=self.update); self.anim.start(40)
 
-    def paintEvent(self, _):
-        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing); t = time.time()
-        sk = self.partner.b.cfg.get("skin", "auto")
-        col = {"glitch": QColor(168, 92, 255), "mech": QColor(255, 73, 62), "mech2": QColor(255, 73, 62)}.get(sk, QColor(124, 242, 198))
-        sway = math.sin(t * 1.6) * 2; cx = 13 + sway; big = 1.18 if (self.drag_over or self.underMouse()) else 1.0
-        if sk == "centi": return self.paint_nest(p, t, big)
-        if sk in ("firefly", "beetle", "volt"):
-            p.fillRect(self.rect(), QColor(0, 0, 0, 1)); self.partner.b.creature_obj().draw_home(p, 0, 2, 26 * big, t, 1, 1)
-            n = len(self.partner.clips)
-            if n:
-                p.setPen(Qt.NoPen); p.setBrush(QColor(255, 210, 31)); p.drawEllipse(QPointF(20, 8), 6, 6); p.setPen(QColor(10, 10, 12))
-                p.setFont(QFont("Segoe UI", 6, QFont.Bold)); p.drawText(QRectF(14, 2, 12, 12), Qt.AlignCenter, str(n))
-            return
-        p.fillRect(self.rect(), QColor(0, 0, 0, 1))                           # alpha 1 = clickable but invisible
-        p.setPen(QPen(QColor(220, 235, 235, 130), 1)); p.drawLine(QPointF(13, 0), QPointF(cx, 12))   # silk thread
-        p.save(); p.translate(cx, 24); p.scale(0.6 * big, 0.6 * big)
-        glow = QColor(col); glow.setAlpha(int(60 + 50 * math.sin(t * 3)) if self.partner.clips else 25)
-        p.setPen(Qt.NoPen); p.setBrush(glow); p.drawEllipse(QPointF(0, 0), 19, 22)
-        path = QPainterPath(); path.addEllipse(QPointF(0, 0), 12, 17)       # cocoon
-        p.setBrush(QColor(28, 32, 40)); p.setPen(QPen(col, 1.6)); p.drawPath(path)
-        p.setPen(QPen(QColor(col.red(), col.green(), col.blue(), 150), 1))  # silk wraps
-        for k in range(-2, 3): p.drawLine(QPointF(-11, k * 6 - 2), QPointF(11, k * 6 + 3))
-        n = len(self.partner.clips)
-        if n:
-            p.setBrush(col); p.setPen(Qt.NoPen); p.drawEllipse(QPointF(10, -14), 8, 8)
-            p.setPen(QColor(10, 12, 16)); p.setFont(QFont("Segoe UI", 7, QFont.Bold)); p.drawText(QRectF(2, -22, 16, 16), Qt.AlignCenter, str(n))
-        p.restore()
+    @classmethod
+    def home(cls, skin, glow="red"):
+        """Picture and colour of this creature's home."""
+        if cls.ART is None:
+            d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "homes")
+            with open(os.path.join(d, "homes.json")) as f: cls.ART = {"dir": d, "pix": {}, **json.load(f)}
+        from creatures_art import CLIPS
+        A = cls.ART; k = A["of"].get(skin) or A["group"].get(CLIPS.get(skin, {}).get("group"), ["cocoon", "mint"])
+        if skin in ("mech", "mech2"): k = ["cocoon", {"red": "rose", "mint": "mint", "cyan": "cyan", "gold": "gold", "violet": "violet"}.get(glow, "rose")]
+        name = "_".join(k)
+        if name not in A["pix"]: A["pix"][name] = QPixmap(os.path.join(A["dir"], name + ".png"))
+        return k[0], A["pix"][name], QColor({"ember": "#ff9a3d", "storm": "#46d9ff", "pink": "#ff5fb4", "mint": "#4be3a8", "violet": "#a56bff",
+                                             "gold": "#ffc95e", "cyan": "#4fe6ff", "rose": "#ff6f91"}[k[1]])
 
-    def paint_nest(self, p, t, big):
-        """Centipede version of the pocket: a small burrow nest with glowing amber eggs (badge = item count)."""
-        p.fillRect(self.rect(), QColor(0, 0, 0, 1)); p.save(); p.translate(13, 26); p.scale(big, big)
-        p.setPen(Qt.NoPen); p.setBrush(QColor(255, 140, 30, 50 + int(30 * math.sin(t * 3)))); p.drawEllipse(QPointF(0, 0), 13, 9)
-        p.setBrush(QColor(28, 22, 16)); p.setPen(QPen(QColor(255, 122, 26), 1.2)); p.drawEllipse(QPointF(0, 2), 11, 6)   # burrow rim
-        for i, (ex, ey) in enumerate(((-4, -1), (3, -2), (0, -5))):                                                       # eggs
-            g = 0.6 + 0.4 * math.sin(t * 2.5 + i * 2.1)
-            p.setPen(QPen(QColor(10, 10, 12), 1)); p.setBrush(QColor(255, int(180 + 50 * g), 40)); p.drawEllipse(QPointF(ex, ey), 3.6, 4.4)
-            p.setPen(Qt.NoPen); p.setBrush(QColor(255, 250, 220, int(200 * g))); p.drawEllipse(QPointF(ex - 1, ey - 1.5), 1.1, 1.3)
-        n = len(self.partner.clips)
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing); p.setRenderHint(QPainter.SmoothPixmapTransform); t = time.time()
+        p.fillRect(self.rect(), QColor(0, 0, 0, 1))                           # alpha 1 = clickable but invisible
+        kind, pix, col = self.home(self.partner.b.cfg.get("skin", "auto"), self.partner.b.cfg.get("glow", "red")); S = min(self.width(), self.height()); n = len(self.partner.clips)
+        if n > self.had: self.pop = t                                         # something new was copied: a little gulp
+        self.had = n; q = max(0.0, 1 - (t - self.pop) / 0.6) if self.pop else 0.0; gulp = math.sin((1 - q) * 14) * q * 0.10
+        big = 1.0 if (self.drag_over or self.underMouse()) else 0.93
+        p.translate(self.width() / 2, self.height() / 2); u = S / 240 * big
+        if kind == "cocoon":                                                  # it hangs, so it swings a little
+            p.translate(0, -S * 0.45); p.rotate(math.sin(t * 1.5) * 2.4); p.translate(0, S * 0.45)
+        g = QRadialGradient(QPointF(0, 0), S * 0.5); a = 0.10 + (0.12 + 0.08 * math.sin(t * 2.6) if n else 0) + 0.25 * q
+        c0 = QColor(col); c0.setAlphaF(min(1, a)); c1 = QColor(col); c1.setAlpha(0); g.setColorAt(0, c0); g.setColorAt(1, c1)
+        p.setPen(Qt.NoPen); p.setBrush(g); p.drawEllipse(QPointF(0, 0), S * 0.5, S * 0.5)
+        p.save(); p.scale(u * (1 + gulp), u * (1 - gulp))
+        for i in range(min(3, n)):                                            # the copied things stick out
+            p.save(); p.translate((17, -21, 0)[i], (-60, -58, -66)[i]); p.rotate((16, -17, 1)[i]); p.setPen(QPen(QColor(11, 11, 16), 2)); p.setBrush(QColor(247, 244, 234))
+            p.drawRoundedRect(QRectF(-16, -21, 32, 42), 3, 3); p.setPen(QPen(col, 2.6)); [p.drawLine(QPointF(-9, y), QPointF(9, y)) for y in (-12, -4)]; p.restore()
+        p.drawPixmap(QRectF(-120, -120, 240, 240), pix, QRectF(pix.rect())); p.restore()
         if n:
-            p.setBrush(QColor(255, 210, 31)); p.drawEllipse(QPointF(9, -9), 6, 6); p.setPen(QColor(10, 10, 12))
-            p.setFont(QFont("Segoe UI", 6, QFont.Bold)); p.drawText(QRectF(3, -15, 12, 12), Qt.AlignCenter, str(n))
-        p.restore()
+            r = max(6.5, S * 0.13); x, y = S * 0.5 - r - 1, -S * 0.5 + r + 1
+            p.setPen(QPen(QColor(10, 12, 16), 1.2)); p.setBrush(col); p.drawEllipse(QPointF(x, y), r, r)
+            p.setPen(QColor(10, 12, 16)); p.setFont(QFont("Segoe UI", 7 if S > 50 else 6, QFont.Bold)); p.drawText(QRectF(x - r, y - r, 2 * r, 2 * r), Qt.AlignCenter, str(n))
 
     def mousePressEvent(self, e):
         pan = self.partner.panel
@@ -646,9 +643,13 @@ class Partner(QObject):
         b = self.b
         if not (b.isVisible() and b.cfg.get("pocket", True)): self.icon.hide(); return
         g = b.grect(); ax, ay, _ = b.web_anchor(); w = b.web_size()
+        from pulsedeck_desktop import NO_WEB_SKINS
+        own = b.cfg.get("skin") in NO_WEB_SKINS                               # no web here: the home itself sits in the corner
+        size = max(30, min(44, g.height() - 2)) if b.in_taskbar() else int(max(62, min(110, 96 * b.size_pct() / 100)))
+        if self.icon.width() != size: self.icon.setFixedSize(size, size); self._icon_at = None
         sx = -1 if ax > 0 else 1; sy = -1 if ay > 0 else 1
         if b.in_taskbar():
-            x = g.left() + ax + sx * (w * 0.95) - (self.icon.width() if sx < 0 else 0)
+            x = g.left() + ax + sx * (2 if own else w * 0.95) - (self.icon.width() if sx < 0 else 0)
             y = g.top() + (g.height() - self.icon.height()) // 2
             if not self.icon.isVisible(): self.icon.show()
             if self.b.tb_fallback: y = g.top() + g.height() - self.icon.height() - 2
@@ -657,7 +658,7 @@ class Partner(QObject):
                 if self.b.tb_fallback or not embed_in_taskbar(self.icon, x, y): self.icon.move(int(x), int(y)); keep_top(self.icon)
             return
         if getattr(self, "_icon_at", None): self._icon_at = None; unembed(self.icon)
-        x = g.left() + ax + sx * (w * 0.78) - self.icon.width() / 2
+        x = g.left() + ax + sx * (size * 0.6 if own else w * 0.78) - self.icon.width() / 2
         y = g.top() + ay + (0 if sy > 0 else -self.icon.height()) + sy * 4
         x = int(min(max(g.left(), x), g.right() - self.icon.width()))
         x, y = clear_of_controls(x, int(y), self.icon.width(), self.icon.height())

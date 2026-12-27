@@ -178,7 +178,8 @@ class ClipArt:
     def __init__(self, key):
         self.m = m = CLIPS[key]; self.name = m["name"]; self.home_name = "spot"; self.still = m["kind"] == "still"
         self.acts = m.get("acts") or [["", 0, m["n"], m["ms"], 1]]; self.names = [a[0] for a in self.acts]
-        self.TRICKS = {a[0]: (a[2] * a[3] * a[4] / 1000, lambda u, n=a[0]: (0, 0, {"act": n})) for a in self.acts} if len(self.acts) > 1 else CLIP_TRICKS[m["kind"]]
+        self.rest = {i for i, a in enumerate(self.acts) if len(a) > 5}                             # hanging and waking up: never in mid-air
+        self.TRICKS = {a[0]: (a[2] * a[3] * a[4] / 1000, lambda u, n=a[0]: (0, 0, {"act": n})) for i, a in enumerate(self.acts) if i not in self.rest} if len(self.acts) > 1 else CLIP_TRICKS[m["kind"]]
         self.img = QPixmap(os.path.join(CLIPDIR, key + ".webp")); self.ph = 0.0; self.last = 0.0; self.cur = 0; self.forced = -1; self.prev = 0
 
     def step(self, t, moving, fx):
@@ -193,7 +194,7 @@ class ClipArt:
         elif self.forced >= 0 or (len(self.acts) > 1 and self.ph * 1000 >= a[2] * a[3] * a[4]):
             n = 0
             if self.cur == 0 and self.forced < 0:
-                n = random.choice([i for i in range(1, len(self.acts)) if i != mv and (i != self.prev or len(self.acts) <= 3)]); self.prev = n
+                n = random.choice([i for i in range(1, len(self.acts)) if i != mv and i not in self.rest and (i != self.prev or len(self.acts) - len(self.rest) <= 3)] or [0]); self.prev = n
             self.cur = n; self.ph = 0.0
         self.forced = f; a = self.acts[self.cur]
         return a[1] + int(self.ph * 1000 / a[3]) % a[2]

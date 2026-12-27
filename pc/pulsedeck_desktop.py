@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUNDLE = getattr(sys, "_MEIPASS", HERE)
 ASSETS = os.path.join(BUNDLE, "assets")
 APPDIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else HERE
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 DATADIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "PulseDeck")
 os.makedirs(DATADIR, exist_ok=True)
 CFG = os.path.join(DATADIR, "settings.json")            # survives updates / reinstalls
@@ -269,6 +269,7 @@ def load_cfg():
     try:
         with open(CFG) as f:
             c = {**DEFAULTS, **json.load(f)}
+            c["skin"] = {"rift": "ember", "bat": "storm"}.get(c.get("skin"), c.get("skin"))
             if c.get("skin") not in SKINS: c["skin"] = "firefly"      # its creature was removed
             return c
     except Exception:
@@ -671,6 +672,7 @@ class Buddy(QWidget):
 
     def draw_web(self, p, cx, cy, box):
         if self.cfg.get("skin") in NO_WEB_SKINS:        # creatures live in their own home, no web
+            if self.cfg.get("pocket", True): return      # the clipboard home stands in this corner
             import time as _tm
             ax, ay, _ = self.web_anchor(); s = self.web_size()
             self.creature_obj().draw_home(p, ax + (0 if ax == 0 else -s * 0.9), ay if ay == 0 else ay - s, s, _tm.time(),
