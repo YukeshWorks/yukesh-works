@@ -44,7 +44,7 @@ for n in 'ab':
     oversize('pin '+n);sh('input keyevent HOME');time.sleep(8);oversize('home '+n)
 
 
-sh('input keyevent HOME');time.sleep(4)
+sh('input keyevent HOME');time.sleep(3);sh('input swipe 950 1200 100 1200 250');time.sleep(4)
 if 'app.pulsedeck' : 
     for k in range(24): shot(f'k{k:02d}')
 measure('2.6 fighters')
