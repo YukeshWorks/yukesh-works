@@ -11,7 +11,7 @@ curl -fsSL "$SITE/starter.tar.gz" | tar -xz -C "$tmp" && [ -f "$tmp/bin/wait.sh"
 
 echo
 echo "The first setup takes about 15 to 30 minutes."
-echo "You can use other apps, but do not close this one."
+echo "You can leave and use other apps. Do not swipe this app away in Recents."
 echo "If Android asks to let it run in the background, tap Allow."
 echo
 termux-wake-lock >/dev/null 2>&1 || true
