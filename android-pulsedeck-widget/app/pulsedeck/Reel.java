@@ -11,6 +11,8 @@ import java.util.*;
  */
 final class Reel {
     static final int LAYERS = 5;
+    /** Every new picture makes the home screen lay itself out again, so none is shown for less than this many milliseconds. The moves keep their speed. */
+    static final int CALM = 125;
     /** One picture in one step, placed in output pixels. */
     static final class Cell { Bitmap b; float l, t, r, d; }
     private static final class Spot { Bitmap b; float x, y, w, h; }
@@ -72,9 +74,11 @@ final class Reel {
     AnimEngine.Clip bake(AnimConfig a, int boxPx, long budget) {
         AnimEngine.Clip out = new AnimEngine.Clip();
         boolean turns = a.motion.equals("swing") || a.motion.equals("spin");           // each angle needs its own pictures, so use half the steps
-        int hop = turns ? 2 : 1, total = (steps.size() + hop - 1) / hop;
-        out.interval = Math.max(33, Math.round(interval * hop * 100f / Math.max(25, a.speed)));
-        int loops = Math.max(1, Math.round(total * interval * hop / 2400f));
+        float each = interval * 100f / Math.max(25, a.speed), per = Math.max(CALM, turns ? each * 2 : each);
+        int total = Math.max(1, Math.round(steps.size() * each / per)); int[] pick = new int[total];
+        for (int i = 0; i < total; i++) pick[i] = Math.min(steps.size() - 1, (int) ((long) i * steps.size() / total));      // spread over the whole routine, at its own speed
+        out.interval = Math.round(per);
+        int loops = Math.max(1, Math.round(steps.size() * interval / 2400f));
         boolean glow = !a.glow.equals("none"); float m = Math.max(w, h), gr = m * .035f;
         float[] room = AnimEngine.room(a, w, h); float bw = room[0], bh = room[1];
         if (glow) { bw += gr * 4; bh += gr * 4; }
@@ -86,7 +90,7 @@ final class Reel {
             if (a.motion.equals("swing")) ang += 8 * Math.sin(ph);
             if (a.motion.equals("spin")) ang += 360f * loops * i / total;
             x.setTranslate(-w / 2f, -h / 2f); if (a.flip) x.postScale(-1, 1); x.postRotate(ang); x.postTranslate(bw / 2, bh / 2);
-            for (int z : steps.get(i * hop)) {
+            for (int z : steps.get(pick[i])) {
                 String id = id(z, turns ? i : 0); if (boxes.containsKey(id)) continue;
                 Spot s = spots.get(z); float pad = glow ? gr * 2 : 1;
                 RectF r = new RectF(s.x - pad, s.y - pad, s.x + s.w + pad, s.y + s.h + pad); x.mapRect(r); boxes.put(id, r);
@@ -94,7 +98,7 @@ final class Reel {
         }
         // The same drawing in another place costs nothing extra unless it is turned.
         Set<String> paid = new HashSet<>(); List<float[]> sizes = new ArrayList<>();
-        for (int i = 0; i < total; i++) for (int z : steps.get(i * hop)) if (paid.add(art(z, turns ? i : 0))) { RectF r = boxes.get(id(z, turns ? i : 0)); area += (r.width() + 2) * (r.height() + 2); sizes.add(new float[]{r.width(), r.height()}); }
+        for (int i = 0; i < total; i++) for (int z : steps.get(pick[i])) if (paid.add(art(z, turns ? i : 0))) { RectF r = boxes.get(id(z, turns ? i : 0)); area += (r.width() + 2) * (r.height() + 2); sizes.add(new float[]{r.width(), r.height()}); }
         float most = (float) (Math.sqrt(budget / 4.0 / area) * .985), k = Math.min(Math.min(boxPx / Math.max(bw, bh), most), 1.6f);
         // Pictures under 16 KB travel inside the message to the home screen, and that message may not pass 1 MB in total.
         while (tiny(sizes, k) > 380_000 && k * 1.1f <= most) k *= 1.1f;
@@ -105,7 +109,7 @@ final class Reel {
         if (glow) { blur.setMaskFilter(new BlurMaskFilter(Math.max(1f, gr), BlurMaskFilter.Blur.NORMAL)); gp.setColor(Color.parseColor(a.glow)); gp.setAlpha(Math.round(a.opacity * 2.2f)); }
         Map<String, Bitmap> done = new HashMap<>(); out.cells = new ArrayList<>();
         for (int i = 0; i < total; i++) {
-            int[] row = steps.get(i * hop); float[] d = shake.get(i * hop).clone(); at[i].mapVectors(d);
+            int[] row = steps.get(pick[i]); float[] d = shake.get(pick[i]).clone(); at[i].mapVectors(d);
             double ph = 2 * Math.PI * loops * i / total; float zoom = 1;
             if (a.motion.equals("float")) d[1] += (float) Math.sin(ph) * m * .05f;
             if (a.motion.equals("bounce")) d[1] += m * .06f - (float) Math.abs(Math.sin(ph)) * m * .12f;

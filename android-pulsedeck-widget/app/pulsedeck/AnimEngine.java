@@ -313,6 +313,18 @@ final class AnimEngine {
         return out;
     }
 
+    /** The pictures last made for each look. Making them is the heavy part, and most redraws need the very same ones again. */
+    private static final Map<String, java.lang.ref.SoftReference<Clip>> MADE = new HashMap<>();
+    private static Clip baked(Context c, AnimConfig a, int box, long budget) {
+        if (PxArt.is(a.src)) return bake(c, a, box, budget);                             // these show live values
+        String key = a.key() + "|" + box + "|" + budget;
+        synchronized (MADE) {
+            java.lang.ref.SoftReference<Clip> r = MADE.get(key); Clip k = r == null ? null : r.get();
+            if (k == null) { k = bake(c, a, box, budget); if (MADE.size() > 8) MADE.clear(); MADE.put(key, new java.lang.ref.SoftReference<>(k)); }
+            return k;
+        }
+    }
+
     // ---------------------------------------------------------------- widget
     static RemoteViews widget(Context c, AnimConfig a, int id, int wDp, int hDp) {
         DisplayMetrics dm = new DisplayMetrics();
@@ -320,7 +332,8 @@ final class AnimEngine {
         long screen = (long) dm.widthPixels * dm.heightPixels, budget = a.src.startsWith("c:") || PxArt.is(a.src) ? Math.min(14_000_000L, 4 * screen) : Math.min(15_000_000L, 23 * screen / 4);      // Android allows about 6 bytes per screen pixel
         int W = Math.round(wDp * dm.density), H = Math.round(hDp * dm.density);
         int box = Math.max(24, Math.round(Math.max(W, H) * a.size / 100f));
-        Clip clip = bake(c, a, box, budget);
+        Clip clip = baked(c, a, box, budget);
+        boolean rest = ((android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE)).isPowerSaveMode();      // Battery saver: one still picture
 
         String pkg = c.getPackageName();
         RemoteViews v = new RemoteViews(pkg, res(c, "layout", "anim_widget"));
@@ -333,14 +346,14 @@ final class AnimEngine {
             int fx = Math.max(0, W - w), fy = Math.max(0, H - h), l = fx * (a.pos % 3) / 2, t = fy * (a.pos / 3) / 2;
             v.setViewPadding(res(c, "id", "anim_holder"), l, t, fx - l, fy - t);
             overlay(c, v, a.src, l, t, w, h);
-            if (clip.cells != null) layers(c, book, flip, clip, s, w, h);
+            if (clip.cells != null) layers(c, book, flip, clip, s, w, h, rest);
         }
-        for (Bitmap b : clip.frames) {
+        for (Bitmap b : rest && clip.frames.size() > 1 ? clip.frames.subList(0, 1) : clip.frames) {
             RemoteViews f = new RemoteViews(pkg, res(c, "layout", "anim_frame"));
             f.setImageViewBitmap(res(c, "id", "anim_image"), b);
             book.addView(flip, f);
         }
-        book.setInt(flip, "setFlipInterval", clip.interval);
+        book.setInt(flip, "setFlipInterval", rest ? 3_600_000 : clip.interval);
         v.removeAllViews(reel); v.addView(reel, book);
         boolean small = wDp < 215;
         String text = a.stats ? stats(c, small) : "";
@@ -363,7 +376,7 @@ final class AnimEngine {
     }
 
     /** Pictures are placed with padding, the one position every launcher can set. */
-    private static void layers(Context c, RemoteViews book, int flip, Clip clip, float s, int w, int h) {
+    private static void layers(Context c, RemoteViews book, int flip, Clip clip, float s, int w, int h, boolean rest) {
         int layout = res(c, "layout", "anim_layers"), two = res(c, "layout", "anim_layers2"); int[] ids = new int[Reel.LAYERS];
         for (int i = 0; i < ids.length; i++) ids[i] = res(c, "id", "anim_l" + i);
         for (Reel.Cell[] step : clip.cells) {
@@ -374,6 +387,7 @@ final class AnimEngine {
                 f.setViewPadding(ids[i], l, t, Math.max(0, w - Math.round(x.r * s)), Math.max(0, h - Math.round(x.d * s)));
             }
             book.addView(flip, f);
+            if (rest) break;
         }
     }
 
