@@ -68,18 +68,22 @@ log('install 2.7',sh('!adb install test/pd27.apk')[-10:].strip());time.sleep(30)
 pin(kick);last();log('2.7 widget',moving(8));log('2.7 alarms\n',alarms())
 sh('logcat -c');t=S.run('adb install -r test/pd2.apk',shell=True,capture_output=True,text=True);log('UPDATE to 2.8:',t.stdout.strip()[-10:],t.stderr[-200:],ver());time.sleep(15);last();log('still moving',moving(8));shot('q_kick');log('2.8 alarms\n',alarms())
 offon(6);log('screen off/on',moving(8))
-sh('logcat -c');sh('dumpsys battery unplug');sh('settings put global low_power 1');t0=time.time()
-while time.time()-t0<690:
-    m=moving(6)
-    if m[0]=='0': break
-    time.sleep(15)
-log('battery saver ON by itself: moving',m,'after',int(time.time()-t0),'s');shot('h_saver');pdlog()
-sh('settings put global low_power 0');sh('dumpsys battery reset');t0=time.time()
-while time.time()-t0<690:
-    m=moving(6)
-    if int(m[0])>3: break
-    time.sleep(15)
-log('battery saver OFF by itself: moving',m,'after',int(time.time()-t0),'s');pdlog()
+sh('logcat -c')
+def saver(on):
+    if on: sh('dumpsys battery unplug');sh('settings put global low_power 1')
+    else: sh('settings put global low_power 0');sh('dumpsys battery reset')
+def watch(name,want,sec,every=8):
+    t0=time.time();n=0
+    while time.time()-t0<sec:
+        m=int(moving(6)[0]);n+=1
+        log('   ',name,int(time.time()-t0),'s moving',m,sh('dumpsys power | grep -E "mWakefulness=|mBatterySaverEnabled|mIsPowered"').split());
+        if (m>3)==want: break
+        time.sleep(every)
+    shot('w_'+name);pdlog()
+saver(1);time.sleep(5);beat();log('saver on, beat');watch('on',False,60);log(alarms())
+saver(0);watch('off',True,90);last();log('after a swipe',moving(6))
+saver(1);watch('on_alone',False,640,25);saver(0);watch('off_alone',True,150);
+sh('input keyevent HOME');log('after HOME',moving(6))
 F='/data/data/app.pulsedeck/shared_prefs/keep.xml'
 last();shot('n_before');sh('am kill app.pulsedeck');time.sleep(3);log(sh('cat '+F))
 open('/tmp/n.sh','w').write("sed -i 's/name=\"numbers\" value=\"[0-9]*\"/name=\"numbers\" value=\"99999999999\"/; s/BAT [0-9]*/BAT 1/' "+F+"\n");sh('!adb push /tmp/n.sh /data/local/tmp/n.sh');sh('sh /data/local/tmp/n.sh');log(sh('cat '+F));shot('n_mid')
