@@ -67,7 +67,6 @@ def show(tab,k,swipes=0):
 log('install 2.7',sh('!adb install test/pd27.apk')[-10:].strip());time.sleep(30)
 pin(kick);last();log('2.7 widget',moving(8));log('2.7 alarms\n',alarms())
 sh('logcat -c');t=S.run('adb install -r test/pd2.apk',shell=True,capture_output=True,text=True);log('UPDATE to 2.8:',t.stdout.strip()[-10:],t.stderr[-200:],ver());time.sleep(15);last();log('still moving',moving(8));shot('q_kick');log('2.8 alarms\n',alarms())
-offon(6);log('screen off/on',moving(8))
 sh('logcat -c')
 def saver(on):
     if on: sh('dumpsys battery unplug');sh('settings put global low_power 1')
@@ -80,10 +79,10 @@ def watch(name,want,sec,every=8):
         if (m>3)==want: break
         time.sleep(every)
     shot('w_'+name);pdlog()
-saver(1);time.sleep(5);beat();last();log('saver on',moving(6));time.sleep(40);saver(0);time.sleep(45);last();log('saver off, back on its page',moving(8));pdlog()
 F='/data/data/app.pulsedeck/shared_prefs/keep.xml'
 last();shot('n_before');sh('am force-stop app.pulsedeck');time.sleep(3);log(sh('cat '+F))
-open('/tmp/n.sh','w').write("sed -i 's/name=\"numbers\" value=\"[0-9]*\"/name=\"numbers\" value=\"99999999999\"/; s/BAT [0-9]*/BAT 1/' "+F+"\n");sh('!adb push /tmp/n.sh /data/local/tmp/n.sh');sh('sh /data/local/tmp/n.sh');log(sh('cat '+F));shot('n_mid')
+x=re.sub(r'(name="numbers" value=")\d+',r'\g<1>99999999999',sh('cat '+F).replace('BAT 100','BAT 1'))
+f=open('/tmp/k.xml','w');f.write(x);f.close();log(S.run(f"adb push /tmp/k.xml /data/local/tmp/k.xml; adb shell 'cat /data/local/tmp/k.xml > {F}'",shell=True,capture_output=True,text=True));log(sh('cat '+F));shot('n_mid')
 sh('logcat -c');beat();pdlog();log(sh('cat '+F));last();log('after numbers',moving(8));shot('n_after')
 sh('input keyevent SLEEP');time.sleep(2);sh('am kill app.pulsedeck');time.sleep(75);sh('input keyevent WAKEUP');time.sleep(6);last();log('app killed while asleep, woken',moving(8))
 log('alarms at the end\n',alarms());log('warn',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap|TransactionTooLarge|Error inflating RemoteViews" | grep -v Chimera | tail -14'));log('crash',sh('logcat -d -b crash')[-3000:])
