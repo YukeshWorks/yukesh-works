@@ -1,0 +1,66 @@
+spiders
+12-31 07:03:55.566   520   827 D PackageManager: Clear ephemeral installer activity
+12-31 07:03:55.567  4977  5055 I Backup  : [SourceEnabler] Setting source components to enabled = true
+12-31 07:03:55.567  4977  5055 V Backup  : [MigrateUtil] Using O+ select transport api
+12-31 07:03:55.568  4977  5055 W Backup  : [ComponentEnablerUtil] Unable to set component 'com.google.android.gms.backup.component.CloudRestoreFlowActivity' to enabled=true
+12-31 07:03:55.568  4977  5055 W Backup  : [ComponentEnablerUtil] Unable to set component 'com.google.android.gms.backup.component.RestoreSessionV0Service' to enabled=true
+12-31 07:03:55.568  4977  5055 W Backup  : [ComponentEnablerUtil] Unable to set component 'com.google.android.gms.backup.component.D2dMigrateFlowActivity' to enabled=false
+12-31 07:03:55.569  4977  5055 V Backup  : [GmsBackupScheduler] Disabled, not scheduling.
+12-31 07:03:55.570  4977  5055 V Backup  : [ClearcutLoggerWithVerifier] Logging to Clearcut eventCode: 30, event: # dirw@c01c53bc
+12-31 07:03:55.571  4977  5055 V Backup  : [ClearcutLoggerWithVerifier] Checking UsageReportingClient and (maybe) logging eventCode: 30, event: # dirw@c01c53bc
+12-31 07:03:55.572  4977  5055 V Backup  : [MmsBackupScheduler] Ineligible, not scheduling.
+12-31 07:03:55.576  4977  5049 I Backup  : [GmsBackupAccountManager] Backup account not found in gmscore.
+12-31 07:03:55.578  4930  5172 W ChimeraUtils: Module com.google.android.gms.backup_base missing resource null(0)
+12-31 07:03:55.579  4930  5172 V Backup  : [BackupAccountNotifier] Handling new intent. Show notification: true
+12-31 07:03:55.582  4977  5049 V Backup  : [AccountChangedIO] currentDestinationString: null
+12-31 07:03:55.582   520   596 D BackupTransportManager: [UserID:0] Transport com.google.android.gms/.backup.BackupTransportService updated its attributes
+12-31 07:03:55.584  4930  4930 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.chimera.container.BIND_FIND_BUFFER_SIZE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentInternalBoundBrokerService }
+12-31 07:03:55.585  4930  4930 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.chimera.container.BIND_FIND_BUFFER_SIZE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentInternalBoundBrokerService }
+12-31 07:03:55.587  4977  4977 V Backup  : [ClearcutLoggerWithVerifier] Did not log event due to checkbox denial
+12-31 07:03:55.805     0     0 I binder_alloc: 4930: binder_alloc_buf size 1056768 failed, no address space
+12-31 07:03:55.806     0     0 I binder_alloc: allocated: 0 (num: 0 largest: 0), free: 1040384 (num: 1 largest: 1040384)
+12-31 07:03:55.810     0     0 W binder_debug: 33 callbacks suppressed
+12-31 07:03:55.810     0     0 I binder  : cannot allocate buffer: no space left
+12-31 07:03:55.817     0     0 I binder  : 4977:5049 transaction call to 4930:0 failed 415660/29201/-28, size 1056768-0 line 3406
+12-31 07:03:55.607  4977  5049 E IPCThreadState: Binder transaction failure: 415660/29201/-28
+12-31 07:03:55.607  4977  5049 W BpBinder: Large outgoing transaction of 1056768 bytes, interface descriptor , code 1
+12-31 07:03:55.607  4977  5049 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 1056768)
+12-31 07:03:55.610  4930  4930 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.chimera.container.BIND_FIND_BUFFER_SIZE dat=chimera-action:/... cmp=com.google.android.gms/.chimera.PersistentInternalBoundBrokerService }
+12-31 07:03:55.612  4977  5045 I SyncIntentOperation: Handling the intent: Intent { act=android.intent.action.BOOT_COMPLETED flg=0x89000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }. [CONTEXT service_id=80 ]
+12-31 07:03:55.637  4977  5044 I WakefulBroadcastRcvr: Processing wakeful broadcast: com.google.android.gms.checkin.CHECKIN_START_ACTION
+12-31 07:03:55.638  4977  5044 I AppDoctorManager: Updating appdoctor Uri Permissions. [CONTEXT service_id=256 ]
+12-31 07:03:55.642  4977  5055 I constellation: [intent_handler] Received onBootCompleted intent
+12-31 07:03:55.642  4977  5055 I constellation: [reboot_checker] Reboot checker check status.
+12-31 07:03:55.645  4977  4977 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-31 07:03:55.645  4977  4977 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-31 07:03:55.647  4977  4977 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-31 07:03:55.648  4977  5055 I constellation: [reboot_checker] Reboot Sync didn't run.
+12-31 07:03:55.650  4977  4977 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-31 07:03:55.650  4977  4977 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-31 07:03:55.651  4977  4977 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-31 07:03:55.654  4977  4977 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-31 07:03:55.654  4977  4977 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-31 07:03:55.656  4977  4977 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-31 07:03:55.657  4977  5055 I constellation: [intent_handler] on init with intent Intent { act=android.intent.action.BOOT_COMPLETED flg=0x89000010 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }
+12-31 07:03:55.661  4977  5052 W ChimeraUtils: Module com.google.android.gms.dck_stub missing resource null(0)
+12-31 07:03:55.664  4977  5052 I DckStubModuleInit: Loading stub module components [CONTEXT service_id=289 ]
+12-31 07:03:55.665  4977  5052 I Dck     : doesDeviceHaveSupportedWirelessCapabilities: wccSysProp:0, wccMendel:1, deviceWccOverride:false [CONTEXT service_id=289 ]
+12-31 07:03:55.666  4977  5052 I Dck     : isDckModuleEligible: isAtLeastR:true, hasWccSupport:false, downloadAllowed:false [CONTEXT service_id=289 ]
+12-31 07:03:55.666  4977  5052 W Dck     : Dck module not eligible for asynchronous downloading [CONTEXT service_id=289 ]
+12-31 07:03:55.672  4977  5055 I AlarmManager: set [name: ApiService type: 2 triggerAtMillis: 120000 windowMillis: -1 intervalMillis: 0]
+12-31 07:03:55.673  4977  5044 I Dtdi    : [DtdiModuleInitIntentOperation] Cannot initialize Device Discovery. Flag is disabled. [CONTEXT service_id=312 ]
+12-31 07:03:55.673  4977  5044 I Dtdi    : [DtdiModuleInitIntentOperation] Cannot initialize Spatial Orchestration. Flag is disabled. [CONTEXT service_id=312 ]
+12-31 07:03:55.674  4977  5044 I Dtdi    : [DtdiModuleInitIntentOperation] Cannot initialize Media Transfer. Flag is disabled. [CONTEXT service_id=312 ]
+12-31 07:03:55.677  4977  5041 I EnterpriseLoader: [ConditionsChecker] ZT config not present. [CONTEXT service_id=225 ]
+12-31 07:03:55.677  4977  5041 I EsimModuleInit: onHandleIntent action: android.intent.action.BOOT_COMPLETED [CONTEXT service_id=333 ]
+12-31 07:03:55.677  4977  5041 I Fido    : [FidoInitIntentOperation] Initializing Fido module, InitRuntimeState=2
+12-31 07:03:55.690  4977  4977 D BoundBrokerSvc: onBind: Intent { act=com.google.android.mdd.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+12-31 07:03:55.690  4977  4977 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.mdd.service.START dat=chimera-action:/... cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+12-31 07:03:55.703  4977  5049 I Checkin : [EventLogChimeraService] Opted in for usage reporting: false
+12-31 07:03:55.708  4977  5049 W GmsTaskScheduler: ScheduledCheckinGmsTaskService is not available. This may cause the task to be lost.
+12-31 07:03:55.716  4977  5041 W gle.android.gms: Accessing hidden method Landroid/net/ConnectivityManager;->isNetworkTypeMobile(I)Z (max-target-p, reflection, denied)
+12-31 07:03:55.716  4977  5041 W gle.android.gms: Accessing hidden method Landroid/os/PowerManager;->isLightDeviceIdleMode()Z (max-target-s, reflection, denied)
+12-31 07:03:55.718  4930  4958 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_CONN_ALARM type: 2 triggerAtMillis: 99963]
+12-31 07:03:55.718   520  2351 D CompatibilityChangeReporter: Compat change id reported: 171306433; UID 10132; state: ENABLED
+12-31 07:03:55.720  4977  5049 I Checkin : [EventLogChimeraService] Accumulating logs since 1798700624047
+12-31 07:03:55.728  4977  5055 W ChimeraUtils: Module com.google.android.gms.growth missing resource growth_module_display_name(0)

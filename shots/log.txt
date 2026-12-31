@@ -1,0 +1,30 @@
+no widget cpu% home screen 0.7 display 0.2
+===== 2.7 ['Success']
+ids [2, 3, 4, 5]
+2.7 spiders ['pulse_spider', 'web', 'nox', 'm_pulse'] []
+2.7 spiders cpu% home screen 32.6 display 9.6
+2.7 spiders 10.2 s ['Total frames rendered: 146', 'Janky frames: 136 (93.15%)', '50th percentile: 34ms', '90th percentile: 73ms']
+spiders com.google.android.gms 12-31 07:03:55.607  4977  5049 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 1056768)
+2.7 others ['kick_a', 'kick_b', 'hex_spider', 'mech_spider'] []
+2.7 others cpu% home screen 31.0 display 9.8
+2.7 others 10.1 s ['Total frames rendered: 98', 'Janky frames: 89 (90.82%)', '50th percentile: 18ms', '90th percentile: 48ms']
+2.7 rest ['glitch', 'm_hex', 'volt', 'centi'] []
+2.7 rest cpu% home screen 20.8 display 7.1
+2.7 rest 10.1 s ['Total frames rendered: 166', 'Janky frames: 157 (94.58%)', '50th percentile: 48ms', '90th percentile: 77ms']
+2.7 battery saver cpu% home screen 24.0 display 7.2
+2.7 battery saver 10.0 s ['Total frames rendered: 4', 'Janky frames: 4 (100.00%)', '50th percentile: 61ms', '90th percentile: 89ms']
+crash 
+===== 2.6 ['Success']
+ids [6, 7, 8, 9]
+2.6 spiders ['pulse_spider', 'web', 'nox', 'm_pulse'] []
+2.6 spiders cpu% home screen 28.0 display 8.2
+2.6 spiders 10.2 s ['Total frames rendered: 148', 'Janky frames: 135 (91.22%)', '50th percentile: 53ms', '90th percentile: 89ms']
+2.6 others ['kick_a', 'kick_b', 'hex_spider', 'mech_spider'] []
+2.6 others cpu% home screen 30.3 display 9.9
+2.6 others 10.0 s ['Total frames rendered: 143', 'Janky frames: 134 (93.71%)', '50th percentile: 34ms', '90th percentile: 81ms']
+2.6 rest ['glitch', 'm_hex', 'volt', 'centi'] []
+2.6 rest cpu% home screen 27.0 display 9.3
+2.6 rest 10.1 s ['Total frames rendered: 146', 'Janky frames: 140 (95.89%)', '50th percentile: 57ms', '90th percentile: 89ms']
+2.6 battery saver cpu% home screen 26.0 display 10.1
+2.6 battery saver 10.2 s ['Total frames rendered: 142', 'Janky frames: 124 (87.32%)', '50th percentile: 32ms', '90th percentile: 81ms']
+crash 
