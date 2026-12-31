@@ -5,9 +5,19 @@ SITE="${PC_SITE:-https://your-profile-showcase.vercel.app/downloads/mycloudpc}"
 [[ "${PREFIX:-}" == *com.termux* ]] || { echo "Run this in the My Cloud PC app or in Termux."; exit 1; }
 die() { echo "$*" >&2; exit 1; }
 
-apt-get update
-apt-get full-upgrade -y -o Dpkg::Options::=--force-confold
-apt-get install -y gh git curl
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"; termux-wake-unlock >/dev/null 2>&1 || true' EXIT
+curl -fsSL "$SITE/starter.tar.gz" | tar -xz -C "$tmp" && [ -f "$tmp/bin/wait.sh" ] || die "Download failed. Check the internet and run this again."
+. "$tmp/bin/wait.sh"
+
+echo
+echo "The first setup takes about 15 to 30 minutes."
+echo "You can use other apps, but do not close this one."
+echo "If Android asks to let it run in the background, tap Allow."
+echo
+termux-wake-lock >/dev/null 2>&1 || true
+export DEBIAN_FRONTEND=noninteractive
+base() { apt-get update && apt-get full-upgrade -y -o Dpkg::Options::=--force-confold && apt-get install -y gh git curl; }
+wait_for "Getting ready" 120 base
 
 login() { gh auth login -h github.com -p https -w -s codespace; }
 gh auth status -h github.com >/dev/null 2>&1 || login
@@ -44,8 +54,7 @@ if [ ! -d "$dir/.git" ]; then
       [ "$(gh api "repos/$r" --jq .private)" = true ] || die "$r is public. Make it private on GitHub, then run this again."
     else gh repo create "$r" --private; fi
     new=$(mktemp -d "$HOME/.mycloudpc-new.XXXXXX")
-    curl -fsSL "$SITE/starter.tar.gz" | tar -xz -C "$new" || die "Download failed. Run this again."
-    [ -f "$new/bin/pc" ] || die "Download failed. Run this again."
+    cp -R "$tmp/." "$new/"
     git -C "$new" init -q; git -C "$new" symbolic-ref HEAD refs/heads/main
     git -C "$new" add -A
     git -C "$new" -c user.name="$me" -c user.email="$me@users.noreply.github.com" commit -q -m "My cloud PC"
@@ -56,6 +65,18 @@ if [ ! -d "$dir/.git" ]; then
 fi
 git config --global user.name >/dev/null || git config --global user.name "$me"
 git config --global user.email >/dev/null || git config --global user.email "$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
+
+# Bring older copies up to date, unless you changed these files yourself.
+parts=(bin desktop phone .devcontainer)
+git -C "$dir" pull -q --ff-only 2>/dev/null || true
+if [ -z "$(git -C "$dir" status --porcelain)" ] && ! git -C "$dir" log --format=%s -- "${parts[@]}" | grep -qvxE 'My cloud PC|Update My Cloud PC'; then
+  for p in "${parts[@]}"; do cp -R "$tmp/$p/." "$dir/$p/"; done
+  git -C "$dir" add -A
+  if ! git -C "$dir" diff --cached --quiet; then
+    git -C "$dir" commit -q -m "Update My Cloud PC"
+    git -C "$dir" push -q || echo "Updated on this phone. Tap Save work later to upload it."
+  fi
+fi
 
 bash "$dir/phone/setup.sh"
 "$PREFIX/bin/pc" cloud desktop
