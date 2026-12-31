@@ -80,9 +80,10 @@ def watch(name,want,sec,every=8):
         time.sleep(every)
     shot('w_'+name);pdlog()
 F='/data/data/app.pulsedeck/shared_prefs/keep.xml'
-last();shot('n_before');sh('am force-stop app.pulsedeck');time.sleep(3);log(sh('cat '+F))
-x=re.sub(r'(name="numbers" value=")\d+',r'\g<1>99999999999',sh('cat '+F).replace('BAT 100','BAT 1'))
-f=open('/tmp/k.xml','w');f.write(x);f.close();log(S.run(f"adb push /tmp/k.xml /data/local/tmp/k.xml; adb shell 'cat /data/local/tmp/k.xml > {F}'",shell=True,capture_output=True,text=True));log(sh('cat '+F));shot('n_mid')
-sh('logcat -c');beat();pdlog();log(sh('cat '+F));last();log('after numbers',moving(8));shot('n_after')
+for turn in (1,2):
+  last();shot('n_before');sh('am force-stop app.pulsedeck');time.sleep(3);log(sh('cat '+F))
+  x=re.sub(r'(name="numbers" value=")\d+',r'\g<1>99999999999',sh('cat '+F).replace('BAT 100','BAT 1'))
+  f=open('/tmp/k.xml','w');f.write(x);f.close();log(S.run(f"adb push /tmp/k.xml /data/local/tmp/k.xml; adb shell 'cat /data/local/tmp/k.xml > {F}'",shell=True,capture_output=True,text=True));log(sh('cat '+F));shot('n_mid')
+  sh('logcat -c');beat();pdlog();log(sh('cat '+F));last();log('after numbers',moving(8));shot('n_after')
 sh('input keyevent SLEEP');time.sleep(2);sh('am kill app.pulsedeck');time.sleep(75);sh('input keyevent WAKEUP');time.sleep(6);last();log('app killed while asleep, woken',moving(8))
 log('alarms at the end\n',alarms());log('warn',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap|TransactionTooLarge|Error inflating RemoteViews" | grep -v Chimera | tail -14'));log('crash',sh('logcat -d -b crash')[-3000:])
