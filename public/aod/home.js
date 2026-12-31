@@ -117,7 +117,7 @@
   const cache = new Map();
   function still(type, w, P, pn, dpr) {
     const k = [type, w | 0, pn, dpr].join(); let i = cache.get(k); if (i) return i; i = document.createElement("canvas"); const z = (w / 104) * dpr; i.width = Math.ceil(w * 1.24 * dpr); i.height = Math.ceil(w * 1.24 * dpr); const c = i.getContext("2d"); c.translate(i.width / 2, i.height / 2 + 6 * z); c.scale(z, z); if (type === "web") { c.shadowColor = "#000c"; c.shadowBlur = 2.4 * z; } A[type](c, P);
-    if (cache.size > 24) cache.clear(); cache.set(k, i); return i;
+    if (cache.size > 24) cache.clear(); i._v = 1; cache.set(k, i); return i;
   }
   const note = (c, x, y, a, s, P) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = "#f7f4ea"; c.strokeStyle = "#0b0b10"; c.lineWidth = .9; c.beginPath(); c.roundRect(-s * .5, -s * .66, s, s * 1.32, 1.6); c.fill(); c.stroke(); c.strokeStyle = P[0]; c.lineWidth = 1.2; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-s * .3, -s * .36 + i * s * .26); c.lineTo(s * (i === 2 ? .08 : .3), -s * .36 + i * s * .26); c.stroke(); } c.restore(); };
   window.PD_HOME = {

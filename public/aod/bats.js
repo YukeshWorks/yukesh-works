@@ -29,7 +29,7 @@ window.BATS=()=>{
         const hole=[NX(),camY()];
         // ---- the nest in the corner
         const home=mode==="nest";peek+=((home&&mt>.35?1:0)-peek)*Math.min(1,dt*4);
-        const NO=S.nest===false;if(!NO){ctx.save();ctx.translate(N[0],N[1]);const sq=home&&mt<.5?Math.sin(mt*20)*.06*(1-mt*2):0;PD_HOME.draw(ctx,"nest",nw,{pal:k,eyes:peek,look:Math.sin(t*.7)*(Math.sin(t*.23)>0?1:.2),t,glow:shown*(home?.75+.15*Math.sin(t*2):.32),squash:sq,sleep:home&&mt>9&&Math.sin(t*.5)>.2,dpr:DPR});ctx.restore()}else{if(plan==="nest")plan="hang";if(mode==="nest")leave()}
+        const NO=S.nest===false;if(!NO){ctx.save();ctx.translate(N[0],N[1]);const sq=home&&mt<.5?Math.sin(mt*20)*.06*(1-mt*2):0;PD_HOME.draw(ctx,"nest",nw,{pal:k,eyes:peek,look:Math.sin(t*.7)*(Math.sin(t*.23)>0?1:.2),t,glow:shown*(home?.75+.15*Math.sin(t*2):.32),squash:sq,sleep:home&&mt>9&&Math.sin(t*.5)>.2,dpr:DPR});ctx.restore();ctx.split&&ctx.split()}else{if(plan==="nest")plan="hang";if(mode==="nest")leave()}
         // ---- what it does next
         if(rest&&mode==="nest")leave();
         if(rest&&mode==="fly"&&plan!=="hang"){plan="hang";stay=Math.min(stay,1.2)}

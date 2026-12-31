@@ -20,6 +20,7 @@ window.VALKA=()=>{
     const run=(p,a,r,L,thin,dep)=>{const turn=rnd(.25,.6);let k=0;while(r<L){const d=R*rnd(.07,.2)*(thin?.75:1),h=a+(k++%2?1:-1)*turn*rnd(.35,1),q=[p[0]+Math.cos(h)*d,p[1]+Math.sin(h)*d];put(p,q,r,thin||r>L*.62);r+=d;p=q;if(dep<2&&Math.random()<.36)run(p,a+(Math.random()<.5?-1:1)*rnd(.55,1.05),r,Math.min(R,r+R*rnd(.14,.42)),true,dep+1)}};   // jagged, forking and uneven, like glass and stone really break
     for(let i=0;i<n;i++)run([0,0],a0+i/n*T+rnd(-.4,.4),0,R*(i%3===0?rnd(.85,1.1):rnd(.35,.7)),false,0);
     const sh=[];if(air)for(let i=0;i<11;i++){const a=rnd(0,T),d=R*rnd(.04,.42),z=R*rnd(.06,.17),c=[Math.cos(a)*d,Math.sin(a)*d],t=rnd(0,T);sh.push([[c[0]+Math.cos(t)*z,c[1]+Math.sin(t)*z],[c[0]+Math.cos(t+2.3)*z*.7,c[1]+Math.sin(t+2.3)*z*.7],[c[0]+Math.cos(t+3.7)*z*1.1,c[1]+Math.sin(t+3.7)*z*1.1],rnd(.12,.42),c])}
+    for(const q of B)for(const p of q)p._b=[-1.8*R,-1.8*R*sq,3.6*R,3.6*R*sq];
     cracks.push({x,y,R,air,B,sh,t:0,life})}
   function drawCracks(dt,front){for(const c of cracks){if(c.air!==front)continue;c.t+=dt;const u=Math.min(1,c.t/c.life),g=sm(c.t/(c.air?.12:.4))*4.2,al=(c.air?Math.pow(1-u,1.4):1-sm((u-.35)/.65)),hot=Math.exp(-c.t*(c.air?7:1.1));if(al<=0)continue;
       ctx.save();ctx.translate(c.x,c.y);ctx.globalCompositeOperation="lighter";ctx.lineCap="round";ctx.lineJoin="round";

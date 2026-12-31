@@ -23,7 +23,7 @@ class G{constructor(cv,w,h){cv.width=w;cv.height=h;this.w=w;this.h=h;this.x=cv.g
  big(s,x,y,k,c,o){if(bare)return;for(const pass of o?[1,0]:[0]){let X=x;for(const ch of String(s)){if(ch===':'){for(const yy of[2,4])this.r(X-pass,y+yy*k-pass,k+2*pass,k+2*pass,pass?o:c);X+=k*2;continue}bits5(ch).forEach((b,j)=>{for(let i=0;i<5;i++)if(b>>(4-i)&1)this.r(X+i*k-pass,y+j*k-pass,k+2*pass,k+2*pass,pass?o:c)});X+=k*6}}}
  spr(rows,x,y,pal,fl){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){const c=pal[r[i]];if(c)this.p(x+(fl?r.length-1-i:i),y+j,c)}})}
  sky(a,b,y0,y1,n=7){if(cut){this.b.fill(0);return}for(let y=y0;y<y1;y++){const q=(y-y0)/(y1-y0)*n;for(let x=0;x<this.w;x++){const k=Math.min(n,Math.floor(q+B4[(y&3)<<2|x&3]))/n;this.b[y*this.w+x]=mix(a,b,k)}}}
- out(){this.x.putImageData(this.im,0,0)}}
+ out(){this.x.canvas._v=(this.x.canvas._v||0)+1;this.x.putImageData(this.im,0,0)}}
 // ---------- saved state ----------
 const day=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let st={glass:0,gDay:day(),streak:0,last:'',exam:'',from:'',mins:25,wx:'rain'};try{Object.assign(st,JSON.parse(localStorage.getItem('pxw')||'{}'))}catch(e){}

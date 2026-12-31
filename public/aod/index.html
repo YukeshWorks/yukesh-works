@@ -15,7 +15,7 @@
 :root{--acc:#2be3c4;--acc2:#8a5cff;--line:#1c2230;--dim:#8892a3}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#000;color:#eef3f8;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
-canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;touch-action:none}#stage{position:fixed;inset:0;touch-action:none}
 #menu{position:fixed;inset:0;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 16px 110px;z-index:5;transition:opacity .35s;background:transparent}
 #menu>*{max-width:560px;margin-left:auto;margin-right:auto}#menu{overflow-x:hidden}.dock .go{display:block;max-width:560px;margin:0 auto;width:100%}
 #menu.off{opacity:0;pointer-events:none;visibility:hidden}
@@ -96,7 +96,7 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
+<div id="stage"><canvas id="c"></canvas></div>
 <div id="cm" style="position:fixed;pointer-events:none;z-index:40;display:none;overflow:hidden"><div id="cmBox" style="position:absolute;transition:opacity .6s;opacity:0"></div></div>
 <svg id="hold" viewBox="0 0 84 84"><circle cx="42" cy="42" r="38" fill="none" stroke="#2be3c4" stroke-width="3" stroke-dasharray="239" stroke-dashoffset="239" stroke-linecap="round" transform="rotate(-90 42 42)"/></svg>
 <div id="fit" hidden><canvas id="fitCv"></canvas>
@@ -183,6 +183,7 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
       <p class="sub2" style="margin-top:8px">Draw a box on your screen: the creature only lives inside it. Some need full screen (spider webs, wander).</p></div>
     <div class="card"><div class="rowc"><b class="ct">Size</b><output id="sizeOut"></output></div><input type="range" id="size" min="12" max="170"></div>
     <div class="card"><div class="rowc"><b class="ct">Glow brightness</b><output id="brightOut"></output></div><input type="range" id="bright" min="25" max="100"></div>
+    <div class="card"><div class="rowc"><div><b class="ct">Always full motion</b><p class="sub2">Off: it calms down when you are not looking, so the phone stays cooler. On: 30 pictures a second all the time</p></div><div class="sw"><input type="checkbox" id="smooth"><span></span></div></div></div>
     <div class="card" id="radiusCard"><div class="rowc"><b class="ct">Heart pulse radius</b></div><input type="range" id="radius" min="60" max="170"></div>
   </section>
 
@@ -229,15 +230,16 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   <div class="dock"><button class="go" id="start">Start Always-On</button></div>
 </div>
 
-<script src="../aod/hd.js?58"></script>
-<script src="../aod/home.js?58"></script>
-<script src="../aod/px.js?58"></script>
-<script src="../aod/light.js?58"></script>
-<script src="../aod/bugs.js?58"></script>
-<script src="../aod/crew.js?58"></script>
-<script src="../aod/ronin.js?58"></script>
-<script src="../aod/bats.js?58"></script>
-<script src="../aod/valka.js?58"></script>
+<script src="../aod/pen.js?59"></script>
+<script src="../aod/hd.js?59"></script>
+<script src="../aod/home.js?59"></script>
+<script src="../aod/px.js?59"></script>
+<script src="../aod/light.js?59"></script>
+<script src="../aod/bugs.js?59"></script>
+<script src="../aod/crew.js?59"></script>
+<script src="../aod/ronin.js?59"></script>
+<script src="../aod/bats.js?59"></script>
+<script src="../aod/valka.js?59"></script>
 <script>
 "use strict";
 // ---------- settings ----------
@@ -318,7 +320,7 @@ function buildMenu(){
   lightMenu();
   for(const k of ["cmHide"]){$(k).checked=!!S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
   $("nest").checked=S.nest!==false;$("nest").onchange=e=>{S.nest=e.target.checked;save();buildMenu();drawn=null};$("nestPlace").style.display=S.nest===false?"none":"block";document.querySelectorAll("#nestSeg button").forEach(b=>{b.classList.toggle("on",b.dataset.n===(S.nestAt||(/^[tb][lr]$/.test(S.pos)?S.pos:"br")));b.onclick=()=>{S.nestAt=b.dataset.n;save();buildMenu();drawn=null;$("pv").scrollIntoView({behavior:"smooth",block:"center"})}})
-  for(const k of ["autoCharge","intro","charge","night"]){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
+  for(const k of ["autoCharge","intro","charge","night","smooth"]){$(k).checked=!!S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
   for(const k of ["bright","radius","nFrom","nTo","size","webSize","spSize","nlSize","nlBright","awayMin","deepMin","cmDur","cmEvery","cmSize","cmOp"]){if(S[k]==null)S[k]=DEF[k];$(k).value=S[k];$(k).oninput=e=>{S[k]=e.target.type==="range"?+e.target.value:e.target.value;save();outs();if(k.startsWith("cm"))cmPrevUntil=performance.now()+2500;if(k==="size"||k==="webSize"||k==="spSize")drawn=null}}
   outs();
 }
@@ -339,7 +341,7 @@ function drawLight(dt,pv,tapped){lightThumbs();if(tapped&&running)nlLove=2.2;nlL
   const x=NX(),y=pv?15:NY(),R=CAM().r*(pv?.52:1);
   if(nlA>0&&S.nl!=="off"){const f=S.nlSize/100,L=lightLayer(R*f*5.6,pv),old=st.t-(L.at??-9);
     // its glow is the costliest thing on the screen: once things are calm, ten new ones a second are plenty
-    if(pv||STEP<40||old<0||old>.095||nlLove>0||notchGlow>0){L.at=st.t;L.g.setTransform(1,0,0,1,0,0);L.g.clearRect(0,0,L.n,L.n);L.g.setTransform(L.d,0,0,L.d,L.n/2,L.n/2);
+    if(pv||STEP<40||old<0||old>.095||nlLove>0||notchGlow>0){L.at=st.t;L.c._v=(L.c._v||0)+1;L.g.setTransform(1,0,0,1,0,0);L.g.clearRect(0,0,L.n,L.n);L.g.setTransform(L.d,0,0,L.d,L.n/2,L.n/2);
     Light.draw(L.g,S.nl,R*f,{t:st.t,col:notchGlow>.1?notchCol:S.nlCol,lvl:st.level??1,chg:st.charging,night:!!st.sleepy,love:nlLove});}
     ctx.save();ctx.globalAlpha=S.nlBright/100*nlA*(st.night?.6:1);const z=L.n/L.d;ctx.drawImage(L.c,x-z/2,y-z/2,z,z);ctx.restore()}
   if(pv){ctx.fillStyle="#141923";ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill()}}
@@ -404,16 +406,16 @@ loadCustom();
   L.addEventListener("pointerup",()=>{a=null});})();
 
 // ---------- canvas ----------
-const cv=$("c"),ctx=cv.getContext("2d",{alpha:false});
+const cv=$("stage"),ctx=new Pen($("c"),1,1);
 let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(devicePixelRatio||1,3,Math.max(2,1100/Math.min(innerWidth,innerHeight)));   // sharp on every phone, without the extra work of a 1440-wide screen
-  W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;ctx.setTransform(DPR,0,0,DPR,0,0)}
+  W=innerWidth;H=innerHeight;ctx.screen(W*DPR|0,H*DPR|0)}
 addEventListener("resize",resize);resize();
 
 // glow sprite cache
 const glowCache={};
 function glow(col){if(glowCache[col])return glowCache[col];const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");
-  const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,col);r.addColorStop(.25,col+"aa");r.addColorStop(1,col+"00");g.fillStyle=r;g.fillRect(0,0,64,64);return glowCache[col]=c}
+  const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,col);r.addColorStop(.25,col+"aa");r.addColorStop(1,col+"00");g.fillStyle=r;g.fillRect(0,0,64,64);c._v=1;return glowCache[col]=c}
 function dot(x,y,r,col,a=1){ctx.globalAlpha=a;ctx.drawImage(glow(col),x-r,y-r,r*2,r*2);ctx.globalAlpha=1}
 const rnd=(a,b)=>a+Math.random()*(b-a), lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function noise1(t,s=0){return Math.sin(t*1.3+s)*.5+Math.sin(t*2.7+s*1.7)*.3+Math.sin(t*.6+s*2.3)*.2}
@@ -1324,21 +1326,22 @@ let last=performance.now(),shift={x:0,y:0,tx:0,ty:0},shiftT=0,shiftN=0;
 // Pace. Every picture costs battery, so it is smooth when somebody is looking and calm the rest of the time.
 // 30 a second for the first 15 seconds and after a touch, a notification or a pick-up, then 20, then 15; 12 while asleep or when the battery is low.
 let STEP=1000/30,due=0,dev=null,lively=0;const stir=()=>{lively=performance.now()};
-const pace=now=>{const q=(now-lively)/1000;return 1000/(q<15?30:st.sleepy||st.level!=null&&st.level<.2&&!st.charging?12:q<120?20:15)};
+const pace=now=>{const q=(now-lively)/1000;return 1000/(q<15||S.smooth?30:st.sleepy||st.level!=null&&st.level<.2&&!st.charging?12:q<120?20:15)};
 const wake=()=>requestAnimationFrame(frame);
 function frame(now){
   if(running){STEP=pace(now);const lag=now-due;if(lag<-6){if(performance.now()<due-8){next();return}due+=STEP;now=due-STEP}else due=now+STEP-(lag<=7?lag:0);next()}else{due=now;wake()}
   const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
   if(dev&&S.dev){const a=performance.now();paint(dt);dev(now,performance.now()-a)}else paint(dt)}
 function next(){const w=due-performance.now()-5;w>2?setTimeout(wake,w):wake()}
-function paint(dt){
+function paint(dt){ctx.begin(running);picture(dt);ctx.end()}
+function picture(dt){
   st.t+=dt;const t=st.t;
   // night
   st.night=S.night&&nightNow()&&!(running&&performance.now()-runStart<180000);st.away=running?(Date.now()-lastSeen)/1000:0;st.sleepy=(st.night||st.away>(S.deepMin||120)*60)?1:0;hungry=!st.charging&&st.level!=null&&st.level<.2;if(st.picked>0)st.picked-=dt;
   // burn-in shift every 60s
   if(running){shiftT-=dt;if(shiftT<0){shiftT=60;const q=ORBIT[shiftN++%ORBIT.length],p=S.region?"c":S.pos||"c",ex=/l/.test(p)?1.5:/r/.test(p)?-1.5:0,ey=/^t/.test(p)?1.5:/^b/.test(p)?-1.5:0;shift.tx=q[0]*(ex?.5:1)+ex;shift.ty=q[1]*(ey?.5:1)+ey}
     shift.x=glide(shift.x,shift.tx,dt);shift.y=glide(shift.y,shift.ty,dt)}
-  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+  ctx.setTransform(DPR,0,0,DPR,0,0);   // the pen starts every picture black
   camBig(dt);fitDraw();if(fitOn){lightThumbs();return}
   let pv=null;
   if(!running){const r=$("pv").getBoundingClientRect();if(!r.width||r.bottom<0||r.top>H){lightThumbs();$("cm").style.display="none";return}pv={W,H,r};
@@ -1352,16 +1355,17 @@ function paint(dt){
   if(S.region){const R0={x:S.region.x*W,y:S.region.y*H,w:S.region.w*W,h:S.region.h*H};ctx.save();ctx.beginPath();ctx.rect(R0.x,R0.y,R0.w,R0.h);ctx.clip();ctx.translate(R0.x,R0.y);
     rg={W,H,R0};regOff=pv?{x:0,y:0}:{x:R0.x,y:R0.y};W=R0.w;H=R0.h}else regOff={x:0,y:0};
   const sc=cur;
-  if(sc!==drawn){drawn=sc;sc.init()}
+  if(sc!==drawn){drawn=sc;ctx.refit();sc.init()}
   curSc=sc;
-  if(intro&&drawIntro(dt)){}else{intro=null;drawScene(dt)}
+  if(intro&&drawIntro(dt)){}else{if(intro){intro=null;ctx.refit()}drawScene(dt)}
   const tapped=!!st.tap;st.tap=null;
   if(rg){ctx.restore();W=rg.W;H=rg.H;if(pv){ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle="rgba(43,227,196,.5)";ctx.lineWidth=1;ctx.strokeRect(rg.R0.x+.5,rg.R0.y+.5,rg.R0.w-1,rg.R0.h-1);ctx.restore()}}
   // global brightness + night tint
-  drawNotch(dt);drawLight(dt,pv,tapped);drawNotes(dt,pv); // moves with everything else, by 3 px at most
+  ctx.split();   // the camera light and the icons are usually far from the creature
+  drawNotch(dt);drawLight(dt,pv,tapped);ctx.split();drawNotes(dt,pv); // moves with everything else, by 3 px at most
   if(!pv)ctx.setTransform(DPR,0,0,DPR,0,0);
-  const b=S.bright/100*(st.night?(OWNNIGHT().includes(curSc)?.8:.55):1);if(b<1){ctx.fillStyle=`rgba(0,0,0,${1-b})`;ctx.fillRect(0,0,W,H)}
-  if(st.night&&!OWNNIGHT().includes(curSc)){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}
+  const b=S.bright/100*(st.night?(OWNNIGHT().includes(curSc)?.8:.55):1);if(b<1){const k=`rgba(0,0,0,${1-b})`;if(pv){ctx.fillStyle=k;ctx.fillRect(0,0,W,H)}else ctx.wash(k)}
+  if(st.night&&!OWNNIGHT().includes(curSc)){if(pv){ctx.globalCompositeOperation="multiply";ctx.fillStyle="#ff4a2e";ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation="source-over"}else ctx.wash("#ff4a2e","multiply")}
   if(pv){ctx.restore();W=pv.W;H=pv.H;st.charging=pv.c;st.night=pv.n;st.level=pv.l;st.full=pv.f;readBattery&&readBattery()}
 }
 let drawn=null,curSc=null,regOff={x:0,y:0},runStart=0;
@@ -1480,7 +1484,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){if(es){es.
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn||document.hidden)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="58";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
+const VER="59";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
 function checkVer(){fetch("../aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());fresh()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../aod/sw.js").catch(()=>{});
