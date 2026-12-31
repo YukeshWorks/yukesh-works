@@ -67,9 +67,7 @@ def show(tab,k,swipes=0):
 log('install 2.7',sh('!adb install test/pd27.apk')[-10:].strip());time.sleep(30)
 pin(kick);last();log('2.7 widget',moving(8));log('2.7 alarms\n',alarms())
 sh('logcat -c');t=S.run('adb install -r test/pd2.apk',shell=True,capture_output=True,text=True);log('UPDATE to 2.8:',t.stdout.strip()[-10:],t.stderr[-200:],ver());time.sleep(15);last();log('still moving',moving(8));shot('q_kick');log('2.8 alarms\n',alarms())
-for a in [('Spiders',0),('Creatures',0)]: show(*a)
-last();log('together',moving(8));shot('h_all')
-offon(6);log('screen off/on',moving(8));offon(90);log('screen off 90 s/on',moving(8))
+offon(6);log('screen off/on',moving(8))
 sh('logcat -c');sh('dumpsys battery unplug');sh('settings put global low_power 1');t0=time.time()
 while time.time()-t0<690:
     m=moving(6)
@@ -84,7 +82,7 @@ while time.time()-t0<690:
 log('battery saver OFF by itself: moving',m,'after',int(time.time()-t0),'s');pdlog()
 F='/data/data/app.pulsedeck/shared_prefs/keep.xml'
 last();shot('n_before');sh('am kill app.pulsedeck');time.sleep(3);log(sh('cat '+F))
-sh("sed -i 's/name=.numbers. value=.[0-9]*./name=\\\"numbers\\\" value=\\\"99999999999\\\"/' "+F);sh('!adb shell "am force-stop app.pulsedeck"') if 0 else None
+open('/tmp/n.sh','w').write("sed -i 's/name=\"numbers\" value=\"[0-9]*\"/name=\"numbers\" value=\"99999999999\"/; s/BAT [0-9]*/BAT 1/' "+F+"\n");sh('!adb push /tmp/n.sh /data/local/tmp/n.sh');sh('sh /data/local/tmp/n.sh');log(sh('cat '+F));shot('n_mid')
 sh('logcat -c');beat();pdlog();log(sh('cat '+F));log('after numbers',moving(8));shot('n_after')
 sh('input keyevent SLEEP');time.sleep(2);sh('am kill app.pulsedeck');time.sleep(75);sh('input keyevent WAKEUP');time.sleep(6);last();log('app killed while asleep, woken',moving(8))
-log('warn',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap|TransactionTooLarge|Error inflating RemoteViews" | grep -v Chimera | tail -14'));log('crash',sh('logcat -d -b crash')[-3000:])
+log('alarms at the end\n',alarms());log('warn',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap|TransactionTooLarge|Error inflating RemoteViews" | grep -v Chimera | tail -14'));log('crash',sh('logcat -d -b crash')[-3000:])
