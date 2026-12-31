@@ -13,7 +13,7 @@ import android.os.SystemClock;
  * It never wakes a sleeping phone.
  */
 final class KeepAlive {
-    static final String BEAT = "app.pulsedeck.BEAT";
+    static final String BEAT = "app.pulsedeck.BEAT", FREE = "app.pulsedeck.FREE";
     private static final long EVERY = 10 * 60_000, NUMBERS = 30 * 60_000;
     private static boolean listening, wasOff;
 
@@ -63,6 +63,8 @@ final class KeepAlive {
         AlarmManager m = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE); long at = SystemClock.elapsedRealtime() + in;
         c.getSharedPreferences("keep", 0).edit().putLong("due", at).apply();
         try { m.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, at, beat(c)); } catch (SecurityException e) { m.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, at, beat(c)); }
+        // Battery saver holds back an ordinary alarm. So this one rings the moment battery saver ends, and the widgets move again at once.
+        if (saver(c)) try { m.setExact(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 1000, PendingIntent.getBroadcast(c, 4, new Intent(c, AnimWidget.class).setAction(FREE), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)); } catch (SecurityException ignored) { }
     }
 
     static boolean saver(Context c) { return ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isPowerSaveMode(); }

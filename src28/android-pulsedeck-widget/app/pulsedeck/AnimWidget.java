@@ -14,7 +14,8 @@ public final class AnimWidget extends AppWidgetProvider {
 
     @Override public void onReceive(Context c, Intent i) {
         String a = i.getAction();
-        if (KeepAlive.BEAT.equals(a)) {
+        if (KeepAlive.FREE.equals(a) && KeepAlive.saver(c)) return;                     // it rang too early
+        if (KeepAlive.BEAT.equals(a) || KeepAlive.FREE.equals(a)) {
             final boolean go = KeepAlive.due(c, i.getBooleanExtra("now", false)); KeepAlive.start(c); if (!go && !KeepAlive.old(c)) return;
             final AppWidgetManager w = AppWidgetManager.getInstance(c); final PendingResult r = goAsync(); final Context app = c.getApplicationContext();
             new Thread(() -> { try { for (int id : w.getAppWidgetIds(new ComponentName(app, AnimWidget.class))) if (go || numbers(app, w, id)) update(app, w, id);
