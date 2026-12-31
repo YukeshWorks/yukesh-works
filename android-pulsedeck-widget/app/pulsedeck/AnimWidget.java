@@ -9,15 +9,17 @@ import android.os.Bundle;
 public final class AnimWidget extends AppWidgetProvider {
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { later(c, m, ids, null); }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { later(c, m, new int[]{id}, null); }
-    @Override public void onDeleted(Context c, int[] ids) { for (int i : ids) AnimConfig.delete(c, i); }
+    @Override public void onDeleted(Context c, int[] ids) { for (int i : ids) { AnimConfig.delete(c, i); c.getSharedPreferences("keep", 0).edit().remove("n" + i).apply(); } }
     @Override public void onDisabled(Context c) { PxArt.refresh(c, false); if (!KeepAlive.any(c)) KeepAlive.stop(c); }
 
     @Override public void onReceive(Context c, Intent i) {
         String a = i.getAction();
-        if (KeepAlive.BEAT.equals(a)) {
-            final boolean go = KeepAlive.due(c, i.getBooleanExtra("now", false)); KeepAlive.start(c); if (!go) return;
+        if (KeepAlive.FREE.equals(a) && KeepAlive.saver(c)) { KeepAlive.free(c, 60_000); return; }                     // it rang too early
+        if (KeepAlive.BEAT.equals(a) || KeepAlive.FREE.equals(a)) {
+            final boolean go = KeepAlive.due(c, i.getBooleanExtra("now", false)); KeepAlive.start(c); if (!go && !KeepAlive.old(c)) return;
             final AppWidgetManager w = AppWidgetManager.getInstance(c); final PendingResult r = goAsync(); final Context app = c.getApplicationContext();
-            new Thread(() -> { try { for (int id : w.getAppWidgetIds(new ComponentName(app, AnimWidget.class))) update(app, w, id); KeepAlive.main(app); android.util.Log.i("PulseDeck", "widgets restarted"); } finally { r.finish(); } }).start(); return;
+            new Thread(() -> { try { for (int id : w.getAppWidgetIds(new ComponentName(app, AnimWidget.class))) if (go || numbers(app, w, id)) update(app, w, id);
+                    KeepAlive.main(app); KeepAlive.shown(app); android.util.Log.i("PulseDeck", go ? "widgets restarted, saver " + KeepAlive.saver(app) : "numbers"); } finally { r.finish(); } }).start(); return;
         }
         KeepAlive.start(c);
         if (PxArt.TAP.equals(a) || PxArt.TICK.equals(a)) {
@@ -38,9 +40,16 @@ public final class AnimWidget extends AppWidgetProvider {
                 for (int i : m.getAppWidgetIds(new ComponentName(app, AnimWidget.class))) { String s = AnimConfig.load(app, i).src; live |= PxArt.is(s); home |= s.equals("px_home"); }
                 if (first == null) { PxArt.refresh(app, live); PxArt.alarm(app); }      // alarms are lost on a restart; this puts them back
                 for (int i : ids) if (first == null || PxArt.is(AnimConfig.load(app, i).src)) update(app, m, i);
+                if (first == null && ids.length > 0 && ids.length == m.getAppWidgetIds(new ComponentName(app, AnimWidget.class)).length) KeepAlive.shown(app);
                 if (home) { long w = PxArt.p(app).getLong("wAt", 0); PxArt.weather(app); if (PxArt.p(app).getLong("wAt", 0) != w) for (int i : ids) if (AnimConfig.load(app, i).src.equals("px_home")) update(app, m, i); }
             } finally { if (r != null) r.finish(); }
         }).start();
+    }
+
+    /** Only a widget whose numbers changed is sent again: sending one makes the home screen build it anew. */
+    private static boolean numbers(Context c, AppWidgetManager m, int id) {
+        AnimConfig a = AnimConfig.load(c, id); if (!a.stats) return false;
+        return !AnimEngine.stats(c, size(m, id)[0] < 215).equals(c.getSharedPreferences("keep", 0).getString("n" + id, ""));
     }
 
     static int[] size(AppWidgetManager m, int id) {
@@ -51,7 +60,9 @@ public final class AnimWidget extends AppWidgetProvider {
 
     static void update(Context c, AppWidgetManager m, int id) {
         int[] s = size(m, id);
-        try { m.updateAppWidget(id, AnimEngine.widget(c, AnimConfig.load(c, id), id, s[0], s[1])); }
+        AnimConfig a = AnimConfig.load(c, id);
+        if (a.stats) c.getSharedPreferences("keep", 0).edit().putString("n" + id, AnimEngine.stats(c, s[0] < 215)).apply();
+        try { m.updateAppWidget(id, AnimEngine.widget(c, a, id, s[0], s[1])); }
         catch (RuntimeException | OutOfMemoryError e) { android.util.Log.e("PulseDeck", "widget " + id, e); }
     }
 }
