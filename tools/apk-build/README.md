@@ -28,3 +28,7 @@ enough for the memory Android gives a widget. `reel/view.py` shows the result, `
 `reel/rim.py` lifts the darkest tones of the spiders and draws a pale line around them, so the body shows on a dark wallpaper, and
 replaces the faded step between two moods. Run it once on the packed 2.6 reels: `python3 rim.py <in assets/anim> <out assets/anim>`.
 `KeepAlive.java` now gives the home screen a new flip-book only when the old one is really stuck.
+`pulsedeck-2.7.sh` does the whole build from the 2.6 APK and leaves an unsigned APK. `Reel.CALM` caps the animations at 8 pictures a second.
+
+Emulator, percent of one core used by the home screen with one widget: Spider web 7.8 -> 5.7, Pulse moods 8.2 -> 5.6, kickboxer 12.4 -> 5.0.
+Battery saver: 8 -> 0. With another app open it was and is 0. Four widgets overload the emulator, so that saving is not measured.
