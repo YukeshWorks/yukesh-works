@@ -14,6 +14,7 @@ import jarSheet from "@/assets/apps/donate-jar-sheet.webp";
 const BASE = import.meta.env.BASE_URL;
 
 const DOCUFLOW_APK = `${WEB_TOOLS_URL}docuflow/DocuFlow-1.3.0.apk`;
+const NOVA_APK = `${WEB_TOOLS_URL}nova/NOVA-1.0.apk`;
 
 const LOGOS = import.meta.glob<string>("../assets/apps/icons/*.webp", { eager: true, query: "?url", import: "default" });
 const logo = (id: string) => LOGOS[`../assets/apps/icons/${id}.webp`];
@@ -28,6 +29,7 @@ const APKS: AppTile[] = [
   { id: "gallery", name: "My Gallery", href: MY_GALLERY_APK },
   { id: "docuflow", name: "DocuFlow", href: DOCUFLOW_APK },
   { id: "ringshift", name: "RingShift", href: `${BASE}downloads/ringshift/RingShift-1.1.0.apk` },
+  { id: "nova", name: "NOVA", href: NOVA_APK },
 ];
 
 /** Everything that opens in the browser. */

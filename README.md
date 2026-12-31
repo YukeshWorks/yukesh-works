@@ -24,6 +24,7 @@ A personal portfolio and interactive playground for Yukesh Kumar.
 | Phone and PC apps | RingShift | `shuffle-`, branch `ringshift` |
 | Phone and PC apps | DocuFlow | APK in `web-tools/docuflow/`, served by GitHub Pages only |
 | Phone and PC apps | My Gallery | APK in `web-tools/my-gallery/`, served by GitHub Pages only |
+| Phone and PC apps | NOVA | `nova` (private); APK in `web-tools/nova/`, served by GitHub Pages only |
 | Phone and PC apps | Needle Pocket | `oombu`, folder `needle-pocket/` |
 | Tools | Inkdex | `web-tools/inkdex/`; Android project in `oombu` |
 | Tools | Pixelforge | `web-tools/pixelforge/` |
