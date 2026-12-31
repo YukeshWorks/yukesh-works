@@ -41,9 +41,9 @@ final class KeepAlive {
         c.registerReceiver(new BroadcastReceiver() {
             @Override public void onReceive(Context y, Intent i) {
                 if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { wasOff = true; next(c, EVERY); }
-                else if (PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(i.getAction())) ask(c);      // still pictures on battery saver
+                else if (PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(i.getAction())) ask(c, false);      // still pictures on battery saver
                 else if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { wasOff = false; c.getSharedPreferences("keep", 0).edit().putBoolean("off", false).apply(); }      // the flip-book heard this too
-                else if (wasOff && !locked(c)) ask(c);
+                else if (wasOff && !locked(c)) ask(c, true);
             }
         }, f);
     }
@@ -52,17 +52,17 @@ final class KeepAlive {
 
     static void stop(Context c) { ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(beat(c)); }
 
-    private static void ask(Context c) { c.sendBroadcast(new Intent(c, AnimWidget.class).setAction(BEAT).putExtra("now", true)); }
+    private static void ask(Context c, boolean now) { c.sendBroadcast(new Intent(c, AnimWidget.class).setAction(BEAT).putExtra("now", now)); }
 
     private static PendingIntent beat(Context c) {
         return PendingIntent.getBroadcast(c, 3, new Intent(c, AnimWidget.class).setAction(BEAT), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** ELAPSED_REALTIME without WAKEUP: when the phone sleeps, this waits and comes the moment it is used again. */
+    /** ELAPSED_REALTIME without WAKEUP: when the phone sleeps, this waits and comes the moment it is used again. "AllowWhileIdle" does not wake it either: without it, battery saver holds the alarm back for good. */
     private static void next(Context c, long in) {
         AlarmManager m = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE); long at = SystemClock.elapsedRealtime() + in;
         c.getSharedPreferences("keep", 0).edit().putLong("due", at).apply();
-        try { m.setExact(AlarmManager.ELAPSED_REALTIME, at, beat(c)); } catch (SecurityException e) { m.set(AlarmManager.ELAPSED_REALTIME, at, beat(c)); }
+        try { m.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, at, beat(c)); } catch (SecurityException e) { m.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, at, beat(c)); }
     }
 
     static boolean saver(Context c) { return ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isPowerSaveMode(); }
