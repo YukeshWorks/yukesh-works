@@ -11,6 +11,8 @@ import java.util.*;
  */
 final class Reel {
     static final int LAYERS = 5;
+    /** Every new picture makes the home screen lay itself out again, so none is shown for less than this many milliseconds. The moves keep their speed. */
+    static final int CALM = 80;
     /** One picture in one step, placed in output pixels. */
     static final class Cell { Bitmap b; float l, t, r, d; }
     private static final class Spot { Bitmap b; float x, y, w, h; }
@@ -72,7 +74,8 @@ final class Reel {
     AnimEngine.Clip bake(AnimConfig a, int boxPx, long budget) {
         AnimEngine.Clip out = new AnimEngine.Clip();
         boolean turns = a.motion.equals("swing") || a.motion.equals("spin");           // each angle needs its own pictures, so use half the steps
-        int hop = turns ? 2 : 1, total = (steps.size() + hop - 1) / hop;
+        int hop = turns ? 2 : 1; while (interval * hop * 100f / Math.max(25, a.speed) < CALM && hop < 4) hop++;      // see CALM
+        int total = (steps.size() + hop - 1) / hop;
         out.interval = Math.max(33, Math.round(interval * hop * 100f / Math.max(25, a.speed)));
         int loops = Math.max(1, Math.round(total * interval * hop / 2400f));
         boolean glow = !a.glow.equals("none"); float m = Math.max(w, h), gr = m * .035f;

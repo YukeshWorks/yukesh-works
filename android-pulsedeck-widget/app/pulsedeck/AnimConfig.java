@@ -52,6 +52,8 @@ final class AnimConfig {
         return a;
     }
 
+    /** Same text, same pictures. */
+    String key() { return json(); }
     AnimConfig copy() { return parse(json()); }
     boolean custom() { return src.startsWith("c:"); }
 }

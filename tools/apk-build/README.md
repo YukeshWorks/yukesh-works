@@ -22,3 +22,9 @@ table in `scene.kick` (`public/aod/index.html`) change:
 `reel/rec.py` plays every scene of `public/aod` in a square window with a clear background and records it (needs a local server for
 `public` on port 8123). `reel/dec.py` turns each recording into a still layer, moving pieces stored once, and a `reel` text file, small
 enough for the memory Android gives a widget. `reel/view.py` shows the result, `reel/pack.py` puts it into `assets/anim`.
+
+## Dark creatures and battery use (2.7)
+
+`reel/rim.py` lifts the darkest tones of the spiders and draws a pale line around them, so the body shows on a dark wallpaper, and
+replaces the faded step between two moods. Run it once on the packed 2.6 reels: `python3 rim.py <in assets/anim> <out assets/anim>`.
+`KeepAlive.java` now gives the home screen a new flip-book only when the old one is really stuck.

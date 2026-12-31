@@ -8,15 +8,14 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 
 /**
- * Keeps the widgets moving. The home screen's flip-book pauses when the screen turns off and only goes on after a real unlock,
- * so a quick off-and-on leaves it frozen. This notices the screen coming back and hands the home screen a new, running one.
+ * Keeps the widgets moving. The home screen's flip-book pauses when the screen turns off and goes on by itself after an unlock, but not
+ * after a quick off-and-on without the lock screen. Only then does it get a new one from here: a new one costs battery.
  * It never wakes a sleeping phone.
  */
 final class KeepAlive {
     static final String BEAT = "app.pulsedeck.BEAT";
-    private static final long EVERY = 60_000;
+    private static final long EVERY = 10 * 60_000;
     private static boolean listening, wasOff;
-    private static long healed;
 
     private KeepAlive() { }
 
@@ -38,14 +37,18 @@ final class KeepAlive {
         next(c, EVERY);
         if (listening) return;
         listening = true;
-        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_USER_PRESENT);
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_USER_PRESENT); f.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
         c.registerReceiver(new BroadcastReceiver() {
             @Override public void onReceive(Context y, Intent i) {
                 if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { wasOff = true; next(c, EVERY); }
-                else if (wasOff || Intent.ACTION_USER_PRESENT.equals(i.getAction())) ask(c);
+                else if (PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(i.getAction())) ask(c);      // still pictures on battery saver
+                else if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { wasOff = false; c.getSharedPreferences("keep", 0).edit().putBoolean("off", false).apply(); }      // the flip-book heard this too
+                else if (wasOff && !locked(c)) ask(c);
             }
         }, f);
     }
+
+    private static boolean locked(Context c) { return ((android.app.KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked(); }
 
     static void stop(Context c) { ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(beat(c)); }
 
@@ -67,8 +70,9 @@ final class KeepAlive {
         SharedPreferences p = c.getSharedPreferences("keep", 0); long t = SystemClock.elapsedRealtime(), late = t - p.getLong("due", t);
         boolean on = ((PowerManager) c.getSystemService(Context.POWER_SERVICE)).isInteractive(), off = wasOff || p.getBoolean("off", false);
         if (!on) { p.edit().putBoolean("off", true).apply(); return false; }
-        boolean old = healed == 0 || t - healed > 5 * EVERY;                          // and a fresh one every five minutes of use, whatever the launcher did
-        if (!(now || off || old || late > 15_000 || late < -EVERY * 2) || healed != 0 && t - healed < 1500) return false;
-        wasOff = false; healed = t; p.edit().putBoolean("off", false).apply(); return true;
+        long healed = p.getLong("healed", 0); if (healed > t) healed = 0;                   // the clock starts again when the phone does
+        boolean slept = late > 60_000 && !locked(c);                                      // the app was closed and missed the screen going off
+        if (!(now || off && !locked(c) || slept || healed == 0) || healed != 0 && t - healed < 1500) return false;
+        wasOff = false; p.edit().putLong("healed", t).putBoolean("off", false).apply(); return true;
     }
 }
