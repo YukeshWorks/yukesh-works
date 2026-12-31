@@ -1,0 +1,23 @@
+install 2.6 l
+Success
+pin (831, 2253)
+2.6 widget 6/6
+UPDATE to 2.7: ll
+Success  ['versionCode=18', 'versionName=2.7']
+kickboxer still moving 5/6
+ids []
+Spiders 0 0 pin True moving 8/8
+Spiders 0 2 pin True moving 8/8
+Creatures 0 0 pin True moving 8/8
+People 0 1 pin True moving 8/8
+Spiders 0 3 pin True moving 8/8
+all together 8/8
+screen off/on 8/8
+screen off 90 s/on 8/8
+battery saver ON, moving 6/6
+battery saver OFF, moving 8/8
+app killed while asleep, woken  8/8
+4 min later 8/8
+warn 12-31 08:14:36.396  7801  7819 I PulseDeck: widgets restarted
+
+crash 
