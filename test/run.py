@@ -35,24 +35,45 @@ def oversize(when):
     k=[i for i,l in enumerate(x.splitlines()) if 'FAILED BINDER' in l]
     if k: L_=x.splitlines();open('shots/around.txt','a').write(when+'\n'+'\n'.join(L_[max(0,k[0]-25):k[0]+40])+'\n')
     sh('logcat -c')
-oversize('before install')
-log(adb('install test/pd.apk').split());sh('am start -n app.pulsedeck/.Dashboard');time.sleep(6);oversize('dashboard')
 
+import threading
+def jif(p):
+    x=sh('cat /proc/%s/stat'%p).split(')')[-1].split();return int(x[11])+int(x[12])
 def cpu(tag,sec=20):
     pid=sh('pidof '+H).split();sf=sh('pidof surfaceflinger').split()
-    def j(p): 
-        x=sh('cat /proc/%s/stat'%p).split(')')[-1].split();return int(x[11])+int(x[12])
-    a=[j(p[0]) for p in (pid,sf)];t=time.time();time.sleep(sec);b=[j(p[0]) for p in (pid,sf)];d=time.time()-t
+    a=[jif(p[0]) for p in (pid,sf)];t=time.time();time.sleep(sec);b=[jif(p[0]) for p in (pid,sf)];d=time.time()-t
     log(tag,'cpu% home screen',round((b[0]-a[0])/d,1),'display',round((b[1]-a[1])/d,1))
-sh('input keyevent HOME');time.sleep(4);cpu('no widget')
-for n in ['spider','pulse_spider','hex_spider','m_pulse','m_hex','mech_spider','glitch','nox','mech_wire','web']:
-    draft(src=n);sh('am start -W -n app.pulsedeck/.WidgetStudio');time.sleep(5);T(888,218,4)
-    p=find('Add to home screen') or find('Add automatically') or find('Add')
-    if p: T(*p,5)
-    sh('input keyevent HOME');time.sleep(3)
-    for q in range(5): sh('input swipe 950 1500 100 1500 200');time.sleep(.8)
+def page():
+    sh('input keyevent HOME');time.sleep(2)
+    for q in range(4): sh('input swipe 950 1500 100 1500 200');time.sleep(.8)
     time.sleep(2)
-    for k in range(3): shot(f'{n}-{k}');time.sleep(1)
-    oversize(n)
-cpu('last page');measure('last page')
-log('widgets',len(re.findall('provider=.*AnimWidget',sh('dumpsys appwidget'))));log(sh('logcat -d | grep -i -E "PulseDeck|RemoteViews|AppWidgetHostView" | tail -40')[:5000])
+def run(v,apk):
+    log('=====',v,adb('install '+apk,200).split()[-1:]);sh('am start -n app.pulsedeck/.Dashboard');time.sleep(5)
+    for n in ['m_pulse','pulse_spider','web','nox']:
+        draft(src=n,stats=False,size=100);sh('am start -W -n app.pulsedeck/.WidgetStudio');time.sleep(5);T(888,218,4)
+        p=find('Add to home screen') or find('Add automatically') or find('Add')
+        if p: T(*p,5)
+        sh('input keyevent HOME');time.sleep(2)
+    page()
+    for k in range(6): shot(f'{v}-p{k}');time.sleep(.5)
+    log('hosted',len(re.findall('provider=.*AnimWidget',sh('dumpsys appwidget'))));cpu(v+' four widgets');measure(v)
+    # the phone in use while Android closes the app now and then, as it does on a real phone
+    sh('logcat -c');n=0
+    for q in range(9): time.sleep(20);sh('am kill app.pulsedeck')
+    log(v,'full rebuilds in 3 minutes of use:',sh('logcat -d').count('widgets restarted'))
+    # what one rebuild costs
+    sh('am broadcast -n app.pulsedeck/.AnimWidget -a app.pulsedeck.BEAT --ez now true');time.sleep(12);p=sh('pidof app.pulsedeck').split()
+    if p: log(v,'app cpu seconds for one rebuild, cold',jif(p[0])/100)
+    if p:
+        a=jif(p[0]);sh('am broadcast -n app.pulsedeck/.AnimWidget -a app.pulsedeck.BEAT --ez now true');time.sleep(8);log(v,'and the next one, app still open',(jif(p[0])-a)/100)
+    sh('logcat -c')
+    for q in range(3): sh('input keyevent 26');time.sleep(4);sh('input keyevent 224');time.sleep(1);sh('wm dismiss-keyguard');time.sleep(5)
+    log(v,'rebuilds in 3 unlocks:',sh('logcat -d').count('widgets restarted'));page();measure(v+' after unlock')
+    sh('locksettings set-disabled true');sh('input keyevent 26');time.sleep(3);sh('input keyevent 224');time.sleep(8);page();measure(v+' off and on without lock');shot(v+'-nolock');sh('locksettings set-disabled false')
+    sh('dumpsys battery unplug');sh('settings put global low_power 1');time.sleep(10);page();log(v,'saver on',sh('settings get global low_power').strip());cpu(v+' battery saver',10);measure(v+' battery saver');shot(v+'-saver')
+    sh('settings put global low_power 0');sh('dumpsys battery reset');time.sleep(10);page();measure(v+' saver off again')
+    log('crash',sh('logcat -d -b crash | grep -A8 pulsedeck')[:700])
+sh('input keyevent HOME');time.sleep(4);cpu('no widget',10)
+run('2.6','test/pd.apk')
+adb('uninstall app.pulsedeck');time.sleep(5)
+run('2.7','test/pd27.apk')
