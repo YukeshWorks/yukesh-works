@@ -37,18 +37,22 @@ def oversize(when):
     sh('logcat -c')
 oversize('before install')
 log(adb('install test/pd.apk').split());sh('am start -n app.pulsedeck/.Dashboard');time.sleep(6);oversize('dashboard')
-for n in 'ab':
-    draft(src='kick_'+n,stats=False,size=100);sh('am start -W -n app.pulsedeck/.WidgetStudio');time.sleep(6);oversize('studio '+n);T(888,218,5)
+
+def cpu(tag,sec=20):
+    pid=sh('pidof '+H).split();sf=sh('pidof surfaceflinger').split()
+    def j(p): 
+        x=sh('cat /proc/%s/stat'%p).split(')')[-1].split();return int(x[11])+int(x[12])
+    a=[j(p[0]) for p in (pid,sf)];t=time.time();time.sleep(sec);b=[j(p[0]) for p in (pid,sf)];d=time.time()-t
+    log(tag,'cpu% home screen',round((b[0]-a[0])/d,1),'display',round((b[1]-a[1])/d,1))
+sh('input keyevent HOME');time.sleep(4);cpu('no widget')
+for n in ['spider','pulse_spider','hex_spider','m_pulse','m_hex','mech_spider','glitch','nox','mech_wire','web']:
+    draft(src=n);sh('am start -W -n app.pulsedeck/.WidgetStudio');time.sleep(5);T(888,218,4)
     p=find('Add to home screen') or find('Add automatically') or find('Add')
-    if p: T(*p,6)
-    oversize('pin '+n);sh('input keyevent HOME');time.sleep(8);oversize('home '+n)
-
-
-sh('input keyevent HOME');time.sleep(3);sh('input swipe 950 1200 100 1200 250');time.sleep(4)
-if 'app.pulsedeck' : 
-    for k in range(24): shot(f'k{k:02d}')
-measure('2.6 fighters')
-sh('input keyevent 26');time.sleep(8);sh('input keyevent 224');sh('wm dismiss-keyguard');time.sleep(6);measure('after screen off')
-for k in range(4): shot(f'z{k}')
-log('version',sh('dumpsys package app.pulsedeck | grep versionName'));oversize('end')
-log('crash',sh('logcat -d -b crash | grep -A6 pulsedeck')[:600])
+    if p: T(*p,5)
+    sh('input keyevent HOME');time.sleep(3)
+    for q in range(5): sh('input swipe 950 1500 100 1500 200');time.sleep(.8)
+    time.sleep(2)
+    for k in range(3): shot(f'{n}-{k}');time.sleep(1)
+    oversize(n)
+cpu('last page');measure('last page')
+log('widgets',len(re.findall('provider=.*AnimWidget',sh('dumpsys appwidget'))));log(sh('logcat -d | grep -i -E "PulseDeck|RemoteViews|AppWidgetHostView" | tail -40')[:5000])
