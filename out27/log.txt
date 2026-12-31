@@ -1,0 +1,18 @@
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+centi pictures 56
+ember faded steps replaced [127]
+glitch pictures 131
+hex_spider pictures 139
+m_hex faded steps replaced [41, 78]
+m_hex pictures 95
+m_pulse faded steps replaced [30, 57]
+m_pulse pictures 89
+mech_spider pictures 99
+nox pictures 91
+pulse_spider pictures 104
+storm faded steps replaced [131]
+volt pictures 145
+web pictures 140
+package: name='app.pulsedeck' versionCode='18' versionName='2.7' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+f535879acc1a73fd28e12d421026d3801e22195fff3b73a2fec4df2ccf8507a8  ci/out27/unsigned27.apk
