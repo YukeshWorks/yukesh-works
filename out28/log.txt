@@ -1,0 +1,4 @@
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+package: name='app.pulsedeck' versionCode='19' versionName='2.8' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+9c5ee549cfaa1e19d691a04d5177261a52193d63c1dedb2a18caf21fb3623613  ci/out28/unsigned28.apk
