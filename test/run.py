@@ -80,10 +80,9 @@ def watch(name,want,sec,every=8):
         if (m>3)==want: break
         time.sleep(every)
     shot('w_'+name);pdlog()
-saver(1);time.sleep(5);beat();log('saver on, beat');watch('on',False,60);log(alarms())
-saver(0);watch('off',True,90);last();log('after a swipe',moving(6))
-saver(1);watch('on_alone',False,640,25);saver(0);watch('off_alone',True,150);
-sh('input keyevent HOME');log('after HOME',moving(6))
+saver(1);watch('on_alone',False,640,25);log('held',sh('dumpsys alarm | grep -A3 FREE | head -5'));saver(0);watch('off_alone',True,150);
+sh('input keyevent HOME');log('after HOME',moving(6));sh('input swipe 540 1500 540 1450 100');log('after touch',moving(6));last();log('after swipes',moving(6))
+log('service',sh('dumpsys appwidget | grep -A6 "hostId" | head -8'))
 F='/data/data/app.pulsedeck/shared_prefs/keep.xml'
 last();shot('n_before');sh('am kill app.pulsedeck');time.sleep(3);log(sh('cat '+F))
 open('/tmp/n.sh','w').write("sed -i 's/name=\"numbers\" value=\"[0-9]*\"/name=\"numbers\" value=\"99999999999\"/; s/BAT [0-9]*/BAT 1/' "+F+"\n");sh('!adb push /tmp/n.sh /data/local/tmp/n.sh');sh('sh /data/local/tmp/n.sh');log(sh('cat '+F));shot('n_mid')
