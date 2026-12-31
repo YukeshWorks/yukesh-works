@@ -53,23 +53,38 @@ def ver(): return re.findall(r'version(?:Code|Name)=\S+',sh('dumpsys package app
 def widgets(): return len(set(re.findall(r'AppWidgetId\{?\D*(\d+)|\bid=(\d+)',sh('dumpsys appwidget | grep -A2 "app.pulsedeck/.AnimWidget"'))))
 def info(): sh('!adb shell dumpsys appwidget > shots/aw_%d.txt'%int(time.time()))
 sh('settings put global hide_error_dialogs 1');sh('locksettings set-disabled true');sh('settings put system screen_off_timeout 1800000')
-log('install 2.6',sh('!adb install test/pd26.apk')[-10:].strip());time.sleep(30)
-pin(kick);last();log('2.6 widget',moving())
-sh('logcat -c');t=S.run('adb install -r test/pd2.apk',shell=True,capture_output=True,text=True);log('UPDATE to 2.7:',t.stdout.strip()[-10:],t.stderr[-200:],ver());time.sleep(12);last();log('kickboxer still moving',moving());shot('q_kick')
-w=sorted(set(int(x) for x in re.findall(r'id=(\d+)',sh('dumpsys appwidget | grep -B1 -A3 "app.pulsedeck/app.pulsedeck.AnimWidget"'))));log('ids',w)
+
+sh('!adb root');time.sleep(4);sh('!adb wait-for-device')
+def alarms(): return sh('dumpsys alarm | grep -B1 -A4 -E "app.pulsedeck|APPWIDGET" | grep -E "type=|tag=|repeatInterval|RTC|ELAPSED" | head -16').strip()
+def beat(): sh('am broadcast -n app.pulsedeck/.AnimWidget -a app.pulsedeck.BEAT');time.sleep(8)
 TAB={'Spiders':310,'Creatures':530,'People':745,'Pixel':880}
 def show(tab,k,swipes=0):
     sh('am start -S -n app.pulsedeck/.WidgetStudio');time.sleep(7);T(TAB[tab],1259,4)
     for i in range(swipes): sh('input swipe 900 1475 230 1475 900');time.sleep(2)
-    T((170,432,694,950)[k],1475,6);shot(f's_{tab[:2]}{swipes}{k}')
-    sh('input tap 888 218');time.sleep(5);p=find('Add to home screen')
+    T((170,432,694,950)[k],1475,6);sh('input tap 888 218');time.sleep(5);p=find('Add to home screen')
     if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(7)
     last();log(tab,swipes,k,'pin',bool(p),'moving',moving(8));shot(f'h_{tab[:2]}{swipes}{k}')
-for a in [('Spiders',0),('Spiders',2),('Creatures',0),('People',1),('Spiders',3)]: show(*a)
-time.sleep(30);last();log('all together',moving(8));shot('h_all')
+log('install 2.7',sh('!adb install test/pd27.apk')[-10:].strip());time.sleep(30)
+pin(kick);last();log('2.7 widget',moving(8));log('2.7 alarms\n',alarms())
+sh('logcat -c');t=S.run('adb install -r test/pd2.apk',shell=True,capture_output=True,text=True);log('UPDATE to 2.8:',t.stdout.strip()[-10:],t.stderr[-200:],ver());time.sleep(15);last();log('still moving',moving(8));shot('q_kick');log('2.8 alarms\n',alarms())
+for a in [('Spiders',0),('Creatures',0)]: show(*a)
+last();log('together',moving(8));shot('h_all')
 offon(6);log('screen off/on',moving(8));offon(90);log('screen off 90 s/on',moving(8))
-sh('dumpsys battery unplug');sh('settings put global low_power 1');time.sleep(12);last();log('battery saver ON, moving',moving(6));shot('h_saver')
-sh('settings put global low_power 0');sh('dumpsys battery reset');time.sleep(12);last();log('battery saver OFF, moving',moving(8))
-sh('input keyevent SLEEP');time.sleep(2);sh('am kill app.pulsedeck');time.sleep(75);sh('input keyevent WAKEUP');time.sleep(6);last();log('app killed while asleep, woken',sh('pidof app.pulsedeck').strip(),moving(8))
-time.sleep(240);last();log('4 min later',moving(8));shot('h_late')
+sh('logcat -c');sh('dumpsys battery unplug');sh('settings put global low_power 1');t0=time.time()
+while time.time()-t0<690:
+    m=moving(6)
+    if m[0]=='0': break
+    time.sleep(15)
+log('battery saver ON by itself: moving',m,'after',int(time.time()-t0),'s');shot('h_saver');pdlog()
+sh('settings put global low_power 0');sh('dumpsys battery reset');t0=time.time()
+while time.time()-t0<690:
+    m=moving(6)
+    if int(m[0])>3: break
+    time.sleep(15)
+log('battery saver OFF by itself: moving',m,'after',int(time.time()-t0),'s');pdlog()
+F='/data/data/app.pulsedeck/shared_prefs/keep.xml'
+last();shot('n_before');sh('am kill app.pulsedeck');time.sleep(3);log(sh('cat '+F))
+sh("sed -i 's/name=.numbers. value=.[0-9]*./name=\\\"numbers\\\" value=\\\"99999999999\\\"/' "+F);sh('!adb shell "am force-stop app.pulsedeck"') if 0 else None
+sh('logcat -c');beat();pdlog();log(sh('cat '+F));log('after numbers',moving(8));shot('n_after')
+sh('input keyevent SLEEP');time.sleep(2);sh('am kill app.pulsedeck');time.sleep(75);sh('input keyevent WAKEUP');time.sleep(6);last();log('app killed while asleep, woken',moving(8))
 log('warn',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap|TransactionTooLarge|Error inflating RemoteViews" | grep -v Chimera | tail -14'));log('crash',sh('logcat -d -b crash')[-3000:])
