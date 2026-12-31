@@ -106,12 +106,12 @@
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-1.9.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.6.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.7.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.0.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.6.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.7.apk",
       "permanent": false
     },
     {
@@ -136,27 +136,32 @@
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.3.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.6.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.7.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.4.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.6.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.7.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.5.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.6.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.7.apk",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/pulsedeck/PulseDeck-Android-2.6.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.7.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.2.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.6.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.7.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.1.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.6.apk",
+      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.7.apk",
       "permanent": false
     }
   ]

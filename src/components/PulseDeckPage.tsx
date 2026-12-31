@@ -35,7 +35,7 @@ const downloads = [
   { icon: Monitor, title: "Windows", sub: "Windows 10 / 11 installer", file: "PulseDeck-Windows-Setup.exe", note: "Run it, pick a creature, done." },
   { icon: Chrome, title: "Browser extension", sub: "Chrome, Edge, Brave", file: "PulseDeck-Extension.zip", note: "It flies, hangs and has a home in the corner that keeps the text you copy.", href: `${import.meta.env.BASE_URL}extension/` },
   { icon: Smartphone, title: "Always-On Display", sub: "Android phone app", file: "PulseDeck AOD", note: "Ghost, jellyfish, dragon heart and more, alive on your black screen.", href: `${import.meta.env.BASE_URL}aod/` },
-  { icon: Smartphone, title: "Android", sub: "APK · version 2.6", file: "PulseDeck-Android-2.6.apk", note: "Animated widgets, your own GIFs and images, edge panel and RAM tools." },
+  { icon: Smartphone, title: "Android", sub: "APK · version 2.7", file: "PulseDeck-Android-2.7.apk", note: "Animated widgets, your own GIFs and images, edge panel and RAM tools." },
   { icon: Apple, title: "Mac & Linux", sub: "Source + build script", file: "PulseDeck-Source.zip", note: "Unzip and run build_mac.sh (Mac) or run.sh (Linux)." },
 ];
 
