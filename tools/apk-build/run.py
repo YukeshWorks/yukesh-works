@@ -1,4 +1,5 @@
-import subprocess as S,time,re,os
+import subprocess as S,time,re,os,io
+from PIL import Image,ImageChops
 os.makedirs('shots',exist_ok=True);L=open('shots/log.txt','w')
 def log(*a): print(*a,flush=True);print(*a,file=L,flush=True)
 def sh(c,t=90):
@@ -20,37 +21,69 @@ def tap(t,scroll=0):
         p=find(t)
         if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(2);log('tap',t,p);return True
         if i<scroll: sh('input swipe 540 1900 540 1300 400');time.sleep(1)
-    log('MISSING',t);return False
-log(sh('getprop ro.build.version.release'),sh('wm size'),sh('wm density'))
-log('1.9',sh('!adb install test/pd1.apk'));log('2.0 over 1.9',sh('!adb install -r test/pd2.apk'));log('aod',sh('!adb install test/aod.apk'))
-log(sh('dumpsys package app.pulsedeck | grep versionName'))
-sh('!adb push test/mygreen.gif /sdcard/Download/mygreen.gif');sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/mygreen.gif')
-sh('settings put global hide_error_dialogs 1');time.sleep(45);sh('input keyevent HOME');time.sleep(5)
-def T(x,y,w=2): sh(f'input tap {x} {y}');time.sleep(w)
-def up(): sh('input swipe 1060 2200 1060 1200 1600');time.sleep(1.2)
-def top():
-    for i in range(3): sh('input swipe 1060 1300 1060 2250 200');time.sleep(.6)
-    time.sleep(1)
-def pin(n):
-    T(888,218,5);shot(n+'_pin')
-    for t in('Add to home screen','Add*automatically','Add'):
-        p=find(t)
-        if p: T(*p,6);log('pinned via',t,p);return
-    log('pin fallback');T(800,2200,6)
-sh('logcat -c');sh('am start -n app.pulsedeck/.Dashboard');time.sleep(8);T(540,656,8);shot('02_studio')
-T(694,1340,3);up();T(940,1646);T(664,1903,4);shot('03_style');top();shot('03_top')
-pin('04');sh('input keyevent HOME');time.sleep(8);shot('05_home');time.sleep(.4);shot('05_home_b')
-log('widgets',sh('dumpsys appwidget | grep -B1 -A14 "provider=ProviderId{user:0, app:[0-9]*, cmp:ComponentInfo{app.pulsedeck" | grep -iE "id=|bounds|appWidget|views" | head -20'))
-sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(8);T(540,1012,7);shot('06_picker')
-T(177,815,3);shot('06b');q=find('Add*');log('picker add',q);T(*(q or (900,2250)),9)
-shot('07_custom');up();up();shot('07b');T(667,1695,5);shot('07c');top();shot('08_keyed')
-pin('09');sh('input keyevent HOME');time.sleep(8);shot('09_home2')
-T(815,530,8);shot('09b_edit');up();T(99*2+40,1646-257,3);shot('09c');T(930,218,6);sh('input keyevent HOME');time.sleep(5);shot('09d_done')
-sh('!adb reboot');sh('!adb wait-for-device');
-for i in range(60):
-    if sh('getprop sys.boot_completed').strip()=='1':break
-    time.sleep(3)
-time.sleep(60);sh('input keyevent 82');sh('input keyevent HOME');time.sleep(4);sh('input swipe 900 1200 150 1200 250');time.sleep(5);shot('12_after_reboot')
-log('crash',sh('logcat -d -b crash')[-3000:]);log('pd',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap" | tail'))
-sh('settings put secure immersive_mode_confirmations confirmed');sh('logcat -c');sh('am start -n com.yukeshworks.pulsedeckaod/.MainActivity');time.sleep(25);shot('10_aod');T(540,2294,12);shot('11_aod_run')
-log('aod crash',sh('logcat -d -b crash')[-2000:]);log(sh('logcat -d | grep "chromium.*CONSOLE" | cut -c1-200 | tail -4'))
+
+def grab():
+    return Image.open(io.BytesIO(S.run('adb exec-out screencap -p',shell=True,capture_output=True).stdout)).convert('L')
+def moving(n=6):
+    """how many of n screenshots differ from the one before, below the clock"""
+    a=grab();k=0
+    for i in range(n):
+        time.sleep(.45);b=grab();w,h=a.size;box=(0,int(h*.06),w,int(h*.93))
+        d=ImageChops.difference(a.crop(box),b.crop(box)).point(lambda v:255 if v>24 else 0);k+=(sum(d.histogram()[200:])>150);a=b
+    return f'{k}/{n}'
+def offon(sec):
+    sh('input keyevent SLEEP');time.sleep(sec);sh('input keyevent WAKEUP');time.sleep(2)
+def pin(cat=None):
+    sh('am start -n app.pulsedeck/.WidgetStudio');time.sleep(9)
+    if cat: cat()
+    sh(f'input tap 888 218');time.sleep(5);p=find('Add to home screen');log('pin',p)
+    if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(6)
+    sh('input keyevent HOME');time.sleep(8)
+def pdlog(): log('  log:',sh('logcat -d | grep -E "PulseDeck *:" | tail -3').strip());
+
+
+def last():
+    sh('input keyevent HOME');time.sleep(2)
+    for i in range(3): sh('input swipe 950 1200 150 1200 250');time.sleep(1.5)
+    time.sleep(2)
+def T(x,y,w=3): sh(f'input tap {x} {y}');time.sleep(w)
+def kick(n=1):
+    T(745,1259,5);T(694 if n==1 else 950,1475,6);shot(f'k_pick{n}_{int(time.time())%1000}')
+def ver(): return re.findall(r'version(?:Code|Name)=\S+',sh('dumpsys package app.pulsedeck'))
+def widgets(): return len(set(re.findall(r'AppWidgetId\{?\D*(\d+)|\bid=(\d+)',sh('dumpsys appwidget | grep -A2 "app.pulsedeck/.AnimWidget"'))))
+def info(): sh('!adb shell dumpsys appwidget > shots/aw_%d.txt'%int(time.time()))
+sh('settings put global hide_error_dialogs 1');sh('locksettings set-disabled true');sh('settings put system screen_off_timeout 1800000')
+
+sh('!adb root');time.sleep(4);sh('!adb wait-for-device')
+def alarms(): return sh('dumpsys alarm | grep -B1 -A4 -E "app.pulsedeck|APPWIDGET" | grep -E "type=|tag=|repeatInterval|RTC|ELAPSED" | head -16').strip()
+def beat(): sh('am broadcast -f 32 -n app.pulsedeck/.AnimWidget -a app.pulsedeck.BEAT');time.sleep(8)
+TAB={'Spiders':310,'Creatures':530,'People':745,'Pixel':880}
+def show(tab,k,swipes=0):
+    sh('am start -S -n app.pulsedeck/.WidgetStudio');time.sleep(7);T(TAB[tab],1259,4)
+    for i in range(swipes): sh('input swipe 900 1475 230 1475 900');time.sleep(2)
+    T((170,432,694,950)[k],1475,6);sh('input tap 888 218');time.sleep(5);p=find('Add to home screen')
+    if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(7)
+    last();log(tab,swipes,k,'pin',bool(p),'moving',moving(8));shot(f'h_{tab[:2]}{swipes}{k}')
+log('install 2.7',sh('!adb install test/pd27.apk')[-10:].strip());time.sleep(30)
+pin(kick);last();log('2.7 widget',moving(8));log('2.7 alarms\n',alarms())
+sh('logcat -c');t=S.run('adb install -r test/pd2.apk',shell=True,capture_output=True,text=True);log('UPDATE to 2.8:',t.stdout.strip()[-10:],t.stderr[-200:],ver());time.sleep(15);last();log('still moving',moving(8));shot('q_kick');log('2.8 alarms\n',alarms())
+sh('logcat -c')
+def saver(on):
+    if on: sh('dumpsys battery unplug');sh('settings put global low_power 1')
+    else: sh('settings put global low_power 0');sh('dumpsys battery reset')
+def watch(name,want,sec,every=8):
+    t0=time.time();n=0
+    while time.time()-t0<sec:
+        m=int(moving(6)[0]);n+=1
+        log('   ',name,int(time.time()-t0),'s moving',m,sh('dumpsys power | grep -E "mWakefulness=|mBatterySaverEnabled|mIsPowered"').split());
+        if (m>3)==want: break
+        time.sleep(every)
+    shot('w_'+name);pdlog()
+F='/data/data/app.pulsedeck/shared_prefs/keep.xml'
+for turn in (1,2):
+  last();shot('n_before');sh('am force-stop app.pulsedeck');time.sleep(3);log(sh('cat '+F))
+  x=re.sub(r'(name="numbers" value=")\d+',r'\g<1>99999999999',sh('cat '+F).replace('BAT 100','BAT 1'))
+  f=open('/tmp/k.xml','w');f.write(x);f.close();log(S.run(f"adb push /tmp/k.xml /data/local/tmp/k.xml; adb shell 'cat /data/local/tmp/k.xml > {F}'",shell=True,capture_output=True,text=True));log(sh('cat '+F));shot('n_mid')
+  sh('logcat -c');beat();pdlog();log(sh('cat '+F));last();log('after numbers',moving(8));shot('n_after')
+sh('input keyevent SLEEP');time.sleep(2);sh('am kill app.pulsedeck');time.sleep(75);sh('input keyevent WAKEUP');time.sleep(6);last();log('app killed while asleep, woken',moving(8))
+log('alarms at the end\n',alarms());log('warn',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap|TransactionTooLarge|Error inflating RemoteViews" | grep -v Chimera | tail -14'));log('crash',sh('logcat -d -b crash')[-3000:])
