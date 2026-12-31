@@ -14,7 +14,7 @@ import jarSheet from "@/assets/apps/donate-jar-sheet.webp";
 const BASE = import.meta.env.BASE_URL;
 
 const DOCUFLOW_APK = `${WEB_TOOLS_URL}docuflow/DocuFlow-1.3.0.apk`;
-const NOVA_APK = `${WEB_TOOLS_URL}nova/NOVA-1.0.1.apk`;
+const NOVA_APK = `${WEB_TOOLS_URL}nova/NOVA-2.0.apk`;
 
 const LOGOS = import.meta.glob<string>("../assets/apps/icons/*.webp", { eager: true, query: "?url", import: "default" });
 const logo = (id: string) => LOGOS[`../assets/apps/icons/${id}.webp`];
