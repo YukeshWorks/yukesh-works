@@ -30,6 +30,7 @@ const APKS: AppTile[] = [
   { id: "docuflow", name: "DocuFlow", href: DOCUFLOW_APK },
   { id: "ringshift", name: "RingShift", href: `${BASE}downloads/ringshift/RingShift-1.1.0.apk` },
   { id: "nova", name: "NOVA", href: NOVA_APK },
+  { id: "mycloudpc", name: "My Cloud PC", href: `${BASE}downloads/mycloudpc/MyCloudPC-1.1.apk` },
 ];
 
 /** Everything that opens in the browser. */
