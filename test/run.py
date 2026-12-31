@@ -56,7 +56,7 @@ sh('settings put global hide_error_dialogs 1');sh('locksettings set-disabled tru
 
 sh('!adb root');time.sleep(4);sh('!adb wait-for-device')
 def alarms(): return sh('dumpsys alarm | grep -B1 -A4 -E "app.pulsedeck|APPWIDGET" | grep -E "type=|tag=|repeatInterval|RTC|ELAPSED" | head -16').strip()
-def beat(): sh('am broadcast -n app.pulsedeck/.AnimWidget -a app.pulsedeck.BEAT');time.sleep(8)
+def beat(): sh('am broadcast -f 32 -n app.pulsedeck/.AnimWidget -a app.pulsedeck.BEAT');time.sleep(8)
 TAB={'Spiders':310,'Creatures':530,'People':745,'Pixel':880}
 def show(tab,k,swipes=0):
     sh('am start -S -n app.pulsedeck/.WidgetStudio');time.sleep(7);T(TAB[tab],1259,4)
@@ -80,12 +80,10 @@ def watch(name,want,sec,every=8):
         if (m>3)==want: break
         time.sleep(every)
     shot('w_'+name);pdlog()
-saver(1);watch('on_alone',False,640,25);log('held',sh('dumpsys alarm | grep -A3 FREE | head -5'));saver(0);watch('off_alone',True,150);
-sh('input keyevent HOME');log('after HOME',moving(6));sh('input swipe 540 1500 540 1450 100');log('after touch',moving(6));last();log('after swipes',moving(6))
-log('service',sh('dumpsys appwidget | grep -A6 "hostId" | head -8'))
+saver(1);time.sleep(5);beat();last();log('saver on',moving(6));time.sleep(40);saver(0);time.sleep(45);last();log('saver off, back on its page',moving(8));pdlog()
 F='/data/data/app.pulsedeck/shared_prefs/keep.xml'
-last();shot('n_before');sh('am kill app.pulsedeck');time.sleep(3);log(sh('cat '+F))
+last();shot('n_before');sh('am force-stop app.pulsedeck');time.sleep(3);log(sh('cat '+F))
 open('/tmp/n.sh','w').write("sed -i 's/name=\"numbers\" value=\"[0-9]*\"/name=\"numbers\" value=\"99999999999\"/; s/BAT [0-9]*/BAT 1/' "+F+"\n");sh('!adb push /tmp/n.sh /data/local/tmp/n.sh');sh('sh /data/local/tmp/n.sh');log(sh('cat '+F));shot('n_mid')
-sh('logcat -c');beat();pdlog();log(sh('cat '+F));log('after numbers',moving(8));shot('n_after')
+sh('logcat -c');beat();pdlog();log(sh('cat '+F));last();log('after numbers',moving(8));shot('n_after')
 sh('input keyevent SLEEP');time.sleep(2);sh('am kill app.pulsedeck');time.sleep(75);sh('input keyevent WAKEUP');time.sleep(6);last();log('app killed while asleep, woken',moving(8))
 log('alarms at the end\n',alarms());log('warn',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap|TransactionTooLarge|Error inflating RemoteViews" | grep -v Chimera | tail -14'));log('crash',sh('logcat -d -b crash')[-3000:])
