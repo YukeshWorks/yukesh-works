@@ -59,22 +59,42 @@ def show(tag,srcs,ids):
     m={'draft':dict(src=srcs[0],stats=False,size=100)}
     for i,x in enumerate(ids): m['w_%d'%x]=dict(src=srcs[i%4],stats=False,size=100)
     prefs(m);time.sleep(2);beat();beat();page();log(tag,srcs,sh('grep -o "src&quot;:&quot;[a-z_]*" /data/data/app.pulsedeck/shared_prefs/anim_widgets.xml').split())
-def run(v,apk):
-    log('=====',v,adb('install '+apk,200).split()[-1:]);sh('am start -n app.pulsedeck/.Dashboard');time.sleep(5)
-    for n in range(4):
-        prefs({'draft':dict(src=SRC[n],stats=False,size=100)});sh('am start -W -n app.pulsedeck/.WidgetStudio');time.sleep(5);T(888,218,4)
-        p=find('Add to home screen') or find('Add automatically') or find('Add')
-        if p: T(*p,5)
-        sh('input keyevent HOME');time.sleep(2)
-    ids=wid();log('ids',ids)
-    for tag,sr in (('spiders',SRC),('others',['kick_a','kick_b','hex_spider','mech_spider']),('rest',['glitch','m_hex','volt','centi'])):
-        show(v+' '+tag,sr,ids)
-        for k in range(5): shot(f'{v}-{tag}{k}');time.sleep(.45)
-        time.sleep(8);cpu(v+' '+tag);measure(v+' '+tag);oversize(tag)
-    sh('dumpsys battery unplug');sh('settings put global low_power 1');time.sleep(10);page();time.sleep(25);cpu(v+' battery saver',20);measure(v+' battery saver')
-    sh('settings put global low_power 0');sh('dumpsys battery reset');time.sleep(8)
-    log('crash',sh('logcat -d -b crash | grep -A8 pulsedeck')[:700])
-sh('input keyevent HOME');time.sleep(15);cpu('no widget')
-run('2.7','test/pd27.apk')
-adb('uninstall app.pulsedeck');time.sleep(8)
-run('2.6','test/pd.apk')
+
+def both(tag,sec=10):
+    """frames and cpu over the very same seconds, with the busiest threads"""
+    p=sh('pidof '+H).split()[0];f=sh('pidof surfaceflinger').split()[0]
+    def th():
+        r={}
+        for l in sh('cat /proc/%s/task/*/stat'%p).splitlines():
+            m=re.match(r'(\d+) \((.*)\) \S (.*)',l)
+            if m: x=m[3].split();r[m[1]]=(m[2],int(x[10])+int(x[11]))
+        return r
+    sh('dumpsys gfxinfo '+H+' reset');a,b,c=jif(p),jif(f),th();t=time.time();time.sleep(sec)
+    d=time.time()-t;a2,b2,c2=jif(p),jif(f),th();g=sh('dumpsys gfxinfo '+H)
+    n=re.findall(r'Total frames rendered: (\d+)',g)[:1];w=sorted(((c2[k][1]-c.get(k,(0,0))[1],c2[k][0]) for k in c2),reverse=True)[:4]
+    log(tag,'| fps',round(int((n or [0])[0])/d,1),'| home cpu%',round((a2-a)/d,1),'| display',round((b2-b)/d,1),'|',[(n_,round(j/d,1)) for j,n_ in w if j])
+def put(tag,cfg,ids):
+    m={'draft':dict(src='web',stats=False,size=100)}
+    for x,c in zip(ids,cfg): m['w_%d'%x]=dict(stats=False,size=100,**c)
+    prefs(m);time.sleep(1);beat();page();time.sleep(12)
+v=os.environ['V'];apk={'2.6':'test/pd.apk','2.7':'test/pd27.apk'}[v]
+sh('input keyevent HOME');time.sleep(15);page();both(v+' no widget')
+log('=====',v,adb('install '+apk,200).split()[-1:]);sh('am start -n app.pulsedeck/.Dashboard');time.sleep(5);ids=[]
+def add(k):
+    prefs({'draft':dict(src=k,stats=False,size=100),**{'w_%d'%x:dict(src='web',stats=False,size=100) for x in ids}});sh('am start -W -n app.pulsedeck/.WidgetStudio');time.sleep(5);T(888,218,4)
+    p=find('Add to home screen') or find('Add automatically') or find('Add')
+    if p: T(*p,5)
+    sh('input keyevent HOME');time.sleep(2);ids[:]=wid();log('ids',ids)
+add('web')
+for sp in (100,50,25): put('',[dict(src='web',speed=sp)],ids);both(f'{v} ONE web speed {sp}');both(f'{v} ONE web speed {sp} again')
+for k in ('kick_a','m_pulse'): put('',[dict(src=k)],ids);both(f'{v} ONE {k}')
+sh('input keyevent HOME');time.sleep(1)
+for q in range(4): sh('input swipe 100 1500 950 1500 200');time.sleep(.6)
+time.sleep(4);shot(v+'-otherpage');both(v+' widget on another home page')
+put('',[dict(src='web')],ids);sh('am start -a android.settings.SETTINGS');time.sleep(8);both(v+' another app open')
+page();sh('dumpsys battery unplug');sh('settings put global low_power 1')
+for q in range(5): both(f'{v} ONE saver, window {q}',8)
+shot(v+'-saver');sh('settings put global low_power 0');sh('dumpsys battery reset');time.sleep(8)
+for k in ('m_pulse','nox','pulse_spider'): add(k)
+put('',[dict(src=k) for k in SRC],ids);shot(v+'-four');both(v+' FOUR');both(v+' FOUR again')
+log('crash',sh('logcat -d -b crash | grep -A8 pulsedeck')[:700])
