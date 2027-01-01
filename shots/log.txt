@@ -1,103 +1,22 @@
-install 2.7 l
-Success
-pin (831, 2253)
-2.7 widget 8/8
-2.7 alarms
- ELAPSED #14: Alarm{b616b58 type 3 origWhen 702857 whenElapsed 702857 app.pulsedeck}
-      tag=*alarm*:app.pulsedeck.BEAT
-      type=ELAPSED origWhen=+9m24s635ms window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x1
-    ELAPSED #15: Alarm{7b1ad17 type 3 origWhen 940997 whenElapsed 940997 com.google.android.configupdater}
-      tag=*alarm*:com.google.android.configupdater.DELAYED_FLAG_COMMIT
-      type=ELAPSED origWhen=+13m22s775ms window=+15m0s0ms repeatInterval=0 count=0 flags=0x0
-    ELAPSED_WAKEUP #18: Alarm{dfad09c type 2 origWhen 1902838 whenElapsed 1902838 android}
-      tag=*walarm*:android.appwidget.action.APPWIDGET_UPDATE
-      type=ELAPSED_WAKEUP origWhen=+29m24s616ms window=+22m30s0ms repeatInterval=1800000 count=0 flags=0x8
-UPDATE to 2.8: ll
+install 2.8 d Install
+pin None
+2.8 widget 0/8
+UPDATE: ll
 Success  ['versionCode=19', 'versionName=2.8']
-still moving 8/8
-2.8 alarms
- ELAPSED #10: Alarm{6c72c7e type 3 origWhen 739058 whenElapsed 739058 app.pulsedeck}
-      tag=*alarm*:app.pulsedeck.BEAT
-      type=ELAPSED origWhen=+9m23s27ms window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
-    ELAPSED #11: Alarm{7b1ad17 type 3 origWhen 940997 whenElapsed 940997 com.google.android.configupdater}
-      tag=*alarm*:com.google.android.configupdater.DELAYED_FLAG_COMMIT
-      type=ELAPSED origWhen=+12m44s966ms window=+15m0s0ms repeatInterval=0 count=0 flags=0x0
-          type=ELAPSED_WAKEUP tag=*walarm*:android.appwidget.action.APPWIDGET_UPDATE 
-          type=ELAPSED_WAKEUP tag=*walarm*:android.appwidget.action.APPWIDGET_UPDATE 
-          type=ELAPSED_WAKEUP tag=*walarm*:WificondScannerImpl Scan Timeout
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <long name="numbers" value="139348" />
-    <boolean name="rest" value="false" />
-    <string name="n2">RAM 40 · BAT 100 · DISK 19</string>
-    <long name="due" value="739058" />
-</map>
-
-CompletedProcess(args="adb push /tmp/k.xml /data/local/tmp/k.xml; adb shell 'cat /data/local/tmp/k.xml > /data/data/app.pulsedeck/shared_prefs/keep.xml'", returncode=0, stdout='', stderr='/tmp/k.xml: 1 file pushed, 0 skipped. 5.8 MB/s (257 bytes in 0.000s)\n')
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <long name="numbers" value="99999999999" />
-    <boolean name="rest" value="false" />
-    <string name="n2">RAM 40 · BAT 1 · DISK 19</string>
-    <long name="due" value="739058" />
-</map>
-
-  log: 12-31 11:20:30.776  6418  6437 I PulseDeck: widgets restarted, saver false
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <boolean name="rest" value="false" />
-    <long name="healed" value="190280" />
-    <string name="n2">RAM 39 · BAT 100 · DISK 19</string>
-    <long name="due" value="790281" />
-    <long name="numbers" value="190516" />
-    <boolean name="off" value="false" />
-</map>
-
-after numbers 8/8
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <boolean name="rest" value="false" />
-    <long name="healed" value="190280" />
-    <string name="n2">RAM 39 · BAT 100 · DISK 19</string>
-    <long name="due" value="790281" />
-    <long name="numbers" value="190516" />
-    <boolean name="off" value="false" />
-</map>
-
-CompletedProcess(args="adb push /tmp/k.xml /data/local/tmp/k.xml; adb shell 'cat /data/local/tmp/k.xml > /data/data/app.pulsedeck/shared_prefs/keep.xml'", returncode=0, stdout='', stderr='/tmp/k.xml: 1 file pushed, 0 skipped. 7.6 MB/s (340 bytes in 0.000s)\n')
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <boolean name="rest" value="false" />
-    <long name="healed" value="190280" />
-    <string name="n2">RAM 39 · BAT 1 · DISK 19</string>
-    <long name="due" value="790281" />
-    <long name="numbers" value="99999999999" />
-    <boolean name="off" value="false" />
-</map>
-
-  log: 12-31 11:21:14.489  6560  6578 I PulseDeck: numbers
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <boolean name="rest" value="false" />
-    <long name="healed" value="190280" />
-    <string name="n2">RAM 38 · BAT 100 · DISK 19</string>
-    <long name="due" value="834007" />
-    <long name="numbers" value="234229" />
-    <boolean name="off" value="false" />
-</map>
-
-after numbers 8/8
-app killed while asleep, woken 8/8
-alarms at the end
- ELAPSED #10: Alarm{43926e type 3 origWhen 834007 whenElapsed 834007 app.pulsedeck}
-      tag=*alarm*:app.pulsedeck.BEAT
-      type=ELAPSED origWhen=+7m47s383ms window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
-    ELAPSED #11: Alarm{7b1ad17 type 3 origWhen 940997 whenElapsed 940997 com.google.android.configupdater}
-      tag=*alarm*:com.google.android.configupdater.DELAYED_FLAG_COMMIT
-      type=ELAPSED origWhen=+9m34s373ms window=+15m0s0ms repeatInterval=0 count=0 flags=0x0
-          type=ELAPSED_WAKEUP tag=*walarm*:android.appwidget.action.APPWIDGET_UPDATE 
-          type=ELAPSED_WAKEUP tag=*walarm*:android.appwidget.action.APPWIDGET_UPDATE 
-          type=ELAPSED_WAKEUP tag=*walarm*:WificondScannerImpl Scan Timeout
-warn 12-31 11:21:14.489  6560  6578 I PulseDeck: numbers
+old widget still moving 0/8
+home moving 6/6
+resolve ['priority=0', 'preferredOrder=0', 'match=0x108000', 'specificIndex=-1', 'isDefault=false', 'app.pulsedeck/.Dashboard']
+found None
+d_ram None
+d_dup None
+d_net None
+d_side None
+d_status None
+pin None
+new widget moving 0/8
+pin status None
+after the timer 0/8
+after screen off 0/8
+warn 01-01 21:54:20.594  7569  7823 I PulseDeck: widgets restarted, saver false
 
 crash 
