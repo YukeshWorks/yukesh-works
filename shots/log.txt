@@ -1,22 +1,54 @@
-install 2.8 d Install
-pin None
-2.8 widget 0/8
+install 2.8 l
+Success
+ACTIVITY app.pulsedeck/.WidgetStudio a9af3d6 pid=5826 userId=0 uid=10192 displayId=0(type=INTERNAL)
+pin (831, 2253)
+2.8 widget 8/8
 UPDATE: ll
-Success  ['versionCode=19', 'versionName=2.8']
-old widget still moving 0/8
+Success  ['versionCode=20', 'versionName=3.0']
+old widget still moving 8/8
 home moving 6/6
 resolve ['priority=0', 'preferredOrder=0', 'match=0x108000', 'specificIndex=-1', 'isDefault=false', 'app.pulsedeck/.Dashboard']
-found None
-d_ram None
-d_dup None
-d_net None
-d_side None
-d_status None
-pin None
-new widget moving 0/8
-pin status None
-after the timer 0/8
-after screen off 0/8
-warn 01-01 21:54:20.594  7569  7823 I PulseDeck: widgets restarted, saver false
+tap Apps (569, 1492)
+tap Last used (942, 207)
+tap CANCEL (709, 1379)
+found (611, 530)
+tap Last used (942, 207)
+tap Back (84, 207)
+tap Free up memory (569, 1761)
+d_ram True
+tap Duplicate files (569, 1903)
+d_dup True
+tap Internet speed (569, 2045)
+d_net True
+tap Bluetooth and side panel (569, 2187)
+d_side True
+tap Phone status widget (569, 2319)
+d_status True
+tap Change animation (540, 603)
+tap Creatures (300, 1093)
+tap Storm Bat (665, 1294)
+tap Adjust (783, 948)
+tap Show memory, battery and storage (540, 1559)
+tap More options (540, 1717)
+tap Add to home screen (540, 2229)
+pin (831, 2253)
+new widget moving 8/8
+tap Spiders (91, 1093)
+tap Pixel (850, 1093)
+tap Water tank (917, 1294)
+tap Adjust (783, 948)
+tap Choose (296, 948)
+tap Mine (983, 1093)
+tap Add your own* (162, 1294)
+tap Phone status widget (569, 2319)
+tap Add to home screen (540, 1165)
+pin status (831, 2253)
+tap Apps (539, 1862)
+after the timer 8/8
+after screen off 8/8
+warn 01-01 22:07:17.362  6526  6778 I PulseDeck: widgets restarted, saver true
+01-01 22:10:46.452  7416  7728 I PulseDeck: widgets restarted, saver false
+01-01 22:11:23.342  7416  7920 I PulseDeck: widgets restarted, saver true
+01-01 22:13:16.392  8178  8369 I PulseDeck: widgets restarted, saver false
 
 crash 
