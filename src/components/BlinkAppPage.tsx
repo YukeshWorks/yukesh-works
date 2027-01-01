@@ -1,8 +1,8 @@
-import { Download, Smartphone, ShieldCheck, Sparkles } from "lucide-react";
+import { Download, RefreshCw, Smartphone, ShieldCheck, Sparkles } from "lucide-react";
 import icon from "@/assets/blink/icon.png";
 import shotPlan from "@/assets/blink/plan.jpg";
-import shotBuddy from "@/assets/blink/buddy.jpg";
-import shotGym from "@/assets/blink/gym.jpg";
+import shotEyes from "@/assets/blink/eyes.jpg";
+import shotSettings from "@/assets/blink/settings.jpg";
 
 import { cover } from "@/lib/covers";
 import SceneGlow from "./SceneGlow";
@@ -13,14 +13,14 @@ import bg from "@/assets/art/bg-bl1nk.webp";
 import bgMd from "@/assets/art/bg-bl1nk-md.webp";
 
 const APK_URL = appFile(DOWNLOADS.bl1nk);
-const VERSION = "1.5";
-const SIZE = "16.4 MB";
+const VERSION = "1.22";
+const SIZE = "24.4 MB";
 
 const features = [
-  { art: "plan", tab: "Plan", title: "Your day, in focus", text: "Schedule, college timetable, calendar and reminders that pop up over any app." },
-  { art: "eyes", tab: "Mood", title: "Living eyes", text: "Glowing eyes that flow between moods at 60fps: hearts for food, sparks for gym, sleepy for bedtime, furious when you scroll too long." },
+  { art: "plan", tab: "Plan", title: "Your day, in focus", text: "Schedule, college timetable, calendar and reminders that open at the camera, over any app." },
+  { art: "eyes", tab: "Mood", title: "Living eyes", text: "Two eyes live beside your camera. They dance to music, follow the plane in airplane mode and get sleepy at bedtime." },
   { art: "gym", tab: "Body", title: "Gym, food, sleep", text: "Workout library, meals, water and sleep tracking with gentle nudges." },
-  { art: "buddy", tab: "Guard", title: "Screen-time buddy", text: "Pick apps to watch. Scroll past your limit and she pops up over Instagram, angry, telling you to swipe it away." },
+  { art: "buddy", tab: "Guard", title: "Study guard", text: "Start 25 minutes. Open Instagram and the eyes stare at you, then get angry. Pass your daily limit and a girl breaks the screen." },
 ];
 
 const BlinkAppPage = () => (
@@ -39,7 +39,7 @@ const BlinkAppPage = () => (
         <h1 className="page-title mt-4">BL<b>1</b>NK</h1>
         <p className="page-lede">Your day in one place, with living eyes that watch over you and keep you on track.</p>
         <div className="mt-7 flex flex-wrap items-center gap-4">
-          <a href={APK_URL} download="BL1NK.apk" className="cta"><Download className="h-5 w-5" /> Download APK</a>
+          <a href={APK_URL} download={DOWNLOADS.bl1nk} className="cta"><Download className="h-5 w-5" /> Download APK</a>
           <span className="text-sm text-foreground/70">Free, no account needed</span>
         </div>
       </div>
@@ -63,12 +63,13 @@ const BlinkAppPage = () => (
           <div className="mt-5 grid gap-4 text-[15px] text-foreground/80">
             <div className="flex gap-3"><Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> Android 8.0 or newer.</div>
             <div className="flex gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> Installing outside the Play Store: open the file, then allow "Install unknown apps" for your browser when Android asks.</div>
-            <div className="flex gap-3"><Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> Tap the 🫧 button in the app to meet your buddy.</div>
+            <div className="flex gap-3"><Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> Tap the eyes to see today or start studying.</div>
+            <div className="flex gap-3"><RefreshCw className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> Have the older BL1NK? This one installs beside it as "BL1NK Island". To keep your data: Download all data in the old app, then Upload data in the new one.</div>
           </div>
         </div>
         <div className="grid min-w-0 grid-cols-3 gap-3">
-          {[shotPlan, shotBuddy, shotGym].map((src, i) => (
-            <img key={i} src={src} alt={["BL1NK plan screen", "BL1NK 3D buddy", "Buddy cheering for gym time"][i]}
+          {[shotPlan, shotEyes, shotSettings].map((src, i) => (
+            <img key={i} src={src} alt={["BL1NK plan screen", "The eyes studying, staring, cheering and on special days", "BL1NK eyes settings"][i]}
               loading="lazy" className="w-full rounded-2xl border border-white/15" style={{ marginTop: i === 1 ? 0 : 24 }} />
           ))}
         </div>
