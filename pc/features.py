@@ -1,6 +1,6 @@
 """PulseDeck partner features: mouse awareness, typing reactions, petting, focus guard,
 download watcher, clipboard pocket and heat/battery alarms."""
-import os, sys, time, math, random, ctypes, json, threading, urllib.request, urllib.error
+import os, re, sys, time, math, random, ctypes, json, threading, urllib.request, urllib.error
 import psutil
 from PySide6.QtCore import QObject, QTimer, QFileSystemWatcher, Qt, QMimeData, QUrl, QPoint, QRect, QSize, QPointF, QRectF
 from PySide6.QtGui import QCursor, QDrag, QPixmap, QRadialGradient, QImage, QPainter, QColor, QFont, QPen, QPainterPath
@@ -31,6 +31,8 @@ class ClipCard(QFrame):
         else:
             p.setPen(QColor(226, 236, 232)); p.setFont(QFont("Segoe UI", 8))
             p.drawText(r.adjusted(8, 6, -24, -6), Qt.TextWordWrap, " ".join(val.split())[:140])
+        from weblife import cocoon, look
+        cocoon(p, r.right() - 12, r.bottom() - 15, 21, look(self.item))          # the same small cocoon that hangs in the web
 
     def enterEvent(self, e): self.update()
     def leaveEvent(self, e): self.update()
@@ -242,7 +244,7 @@ class PocketIcon(QWidget):
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
         self.partner = partner; self.hot = 0.0; self.pop = 0.0; self.had = 0; self.grab = None; self.moved = False; self.drag_over = False
         self.setAttribute(Qt.WA_TranslucentBackground); self.setAttribute(Qt.WA_ShowWithoutActivating)
-        self.setAcceptDrops(True); self.setFixedSize(26, 38); self.setCursor(Qt.PointingHandCursor)
+        self.setAcceptDrops(True); self.setFixedSize(50, 58); self.setCursor(Qt.PointingHandCursor)
         self.setToolTip("Clipboard pocket — click to open, drop something in, or drag it to another place")
         self.anim = QTimer(self, timeout=self.update); self.anim.start(40)
 
@@ -252,15 +254,17 @@ class PocketIcon(QWidget):
         sk = self.partner.b.cfg.get("skin", "auto")
         col = {"glitch": QColor(168, 92, 255), "mech": QColor(255, 73, 62), "mech2": QColor(255, 73, 62)}.get(sk, QColor(124, 242, 198))
         sway = math.sin(t * 1.6) * 2; cx = 13 + sway; big = 1.18 if (self.drag_over or self.underMouse()) else 1.0
+        q = max(0.0, 1 - (t - self.pop) / 0.6) if self.pop else 0.0; big *= 1 + 0.2 * math.sin((1 - q) * 9) * q        # a little gulp when something new is put in
+        self.minis(p, t); p.translate((self.width() - 26) / 2, 0)
         if sk == "centi": return self.paint_nest(p, t, big)
         if sk in ("firefly", "beetle", "volt"):
-            p.fillRect(self.rect(), QColor(0, 0, 0, 1)); self.partner.b.creature_obj().draw_home(p, 0, 2, 26 * big, t, 1, 1)
-            n = len(self.partner.clips)
+            p.fillRect(QRect(0, 0, 26, 38), QColor(0, 0, 0, 1)); self.partner.b.creature_obj().draw_home(p, 0, 2, 26 * big, t, 1, 1)
+            n = len(self.partner.inside())
             if n:
                 p.setPen(Qt.NoPen); p.setBrush(QColor(255, 210, 31)); p.drawEllipse(QPointF(20, 8), 6, 6); p.setPen(QColor(10, 10, 12))
                 p.setFont(QFont("Segoe UI", 6, QFont.Bold)); p.drawText(QRectF(14, 2, 12, 12), Qt.AlignCenter, str(n))
             return
-        p.fillRect(self.rect(), QColor(0, 0, 0, 1))                           # alpha 1 = clickable but invisible
+        p.fillRect(QRect(0, 0, 26, 38), QColor(0, 0, 0, 1))                           # alpha 1 = clickable but invisible
         p.setPen(QPen(QColor(220, 235, 235, 130), 1)); p.drawLine(QPointF(13, 0), QPointF(cx, 12))   # silk thread
         p.save(); p.translate(cx, 24); p.scale(0.6 * big, 0.6 * big)
         glow = QColor(col); glow.setAlpha(int(60 + 50 * math.sin(t * 3)) if self.partner.clips else 25)
@@ -269,22 +273,37 @@ class PocketIcon(QWidget):
         p.setBrush(QColor(28, 32, 40)); p.setPen(QPen(col, 1.6)); p.drawPath(path)
         p.setPen(QPen(QColor(col.red(), col.green(), col.blue(), 150), 1))  # silk wraps
         for k in range(-2, 3): p.drawLine(QPointF(-11, k * 6 - 2), QPointF(11, k * 6 + 3))
-        n = len(self.partner.clips)
+        n = len(self.partner.inside())
         if n:
             p.setBrush(col); p.setPen(Qt.NoPen); p.drawEllipse(QPointF(10, -14), 8, 8)
             p.setPen(QColor(10, 12, 16)); p.setFont(QFont("Segoe UI", 7, QFont.Bold)); p.drawText(QRectF(2, -22, 16, 16), Qt.AlignCenter, str(n))
         p.restore()
 
+    def spot(self):
+        """Middle of the cocoon on the screen."""
+        from PySide6.QtCore import QPoint
+        return self.mapToGlobal(QPoint(self.width() // 2, self.height() // 2 if self.width() == self.height() else 24))
+
+    def minis(self, p, t):
+        """Every copied thing hangs under the main cocoon as a small cocoon of its own."""
+        from weblife import cocoon, look
+        if self.height() < 50: return
+        own = self.partner.inside()[:6]; x0 = self.width() / 2
+        for i, it in enumerate(own):
+            a = (i - (len(own) - 1) / 2); x = x0 + a * 8.2 + math.sin(t * 1.6 + i) * 1.2; y = 48 - abs(a) * 3.2 + (i % 2) * 2
+            p.setPen(QPen(QColor(220, 235, 235, 130), 0.8)); p.drawLine(QPointF(x0 + a * 2, 30), QPointF(x, y - 5))
+            p.setPen(Qt.NoPen); p.setBrush(QColor(0, 0, 0, 1)); p.drawRect(QRectF(x - 5, y - 8, 10, 16)); cocoon(p, x, y, 13, look(it))
+
     def paint_nest(self, p, t, big):
         """Centipede version of the pocket: a small burrow nest with glowing amber eggs (badge = item count)."""
-        p.fillRect(self.rect(), QColor(0, 0, 0, 1)); p.save(); p.translate(13, 26); p.scale(big, big)
+        p.fillRect(QRect(0, 0, 26, 38), QColor(0, 0, 0, 1)); p.save(); p.translate(13, 26); p.scale(big, big)
         p.setPen(Qt.NoPen); p.setBrush(QColor(255, 140, 30, 50 + int(30 * math.sin(t * 3)))); p.drawEllipse(QPointF(0, 0), 13, 9)
         p.setBrush(QColor(28, 22, 16)); p.setPen(QPen(QColor(255, 122, 26), 1.2)); p.drawEllipse(QPointF(0, 2), 11, 6)   # burrow rim
         for i, (ex, ey) in enumerate(((-4, -1), (3, -2), (0, -5))):                                                       # eggs
             g = 0.6 + 0.4 * math.sin(t * 2.5 + i * 2.1)
             p.setPen(QPen(QColor(10, 10, 12), 1)); p.setBrush(QColor(255, int(180 + 50 * g), 40)); p.drawEllipse(QPointF(ex, ey), 3.6, 4.4)
             p.setPen(Qt.NoPen); p.setBrush(QColor(255, 250, 220, int(200 * g))); p.drawEllipse(QPointF(ex - 1, ey - 1.5), 1.1, 1.3)
-        n = len(self.partner.clips)
+        n = len(self.partner.inside())
         if n:
             p.setBrush(QColor(255, 210, 31)); p.drawEllipse(QPointF(9, -9), 6, 6); p.setPen(QColor(10, 10, 12))
             p.setFont(QFont("Segoe UI", 6, QFont.Bold)); p.drawText(QRectF(3, -15, 12, 12), Qt.AlignCenter, str(n))
@@ -308,7 +327,7 @@ class PocketIcon(QWidget):
         """Homes of the newer creatures (bats, Valka, Ronin)."""
         p = QPainter(self); p.setRenderHint(QPainter.Antialiasing); p.setRenderHint(QPainter.SmoothPixmapTransform); t = time.time()
         p.fillRect(self.rect(), QColor(0, 0, 0, 1))                           # alpha 1 = clickable but invisible
-        kind, pix, col = self.home(self.partner.b.cfg.get("skin", "auto"), self.partner.b.cfg.get("glow", "red")); S = min(self.width(), self.height()); n = len(self.partner.clips)
+        kind, pix, col = self.home(self.partner.b.cfg.get("skin", "auto"), self.partner.b.cfg.get("glow", "red")); S = min(self.width(), self.height()); n = len(self.partner.inside())
         if n > self.had: self.pop = t                                         # something new was copied: a little gulp
         self.had = n; q = max(0.0, 1 - (t - self.pop) / 0.6) if self.pop else 0.0; gulp = math.sin((1 - q) * 14) * q * 0.10
         big = 1.0 if (self.drag_over or self.underMouse()) else 0.93
@@ -454,6 +473,8 @@ class Partner(QObject):
         self.notion = NotionSync(buddy); self.qnote = QuickNote(self); self.hk_prev = False
         self.favs = self._load_favs()          # starred text clips: never drop out
         self.panel = ClipPanel(self); self.icon = PocketIcon(self)
+        self.b.life.store = self.stored; self.b.life.home = self.icon_spot
+        if not self.b.cfg.get("cocoon_in_web"): self.b.cfg["cocoon_in_web"] = True; self.b.cfg["home_at"] = "web"        # the main cocoon lives in the web now (it can still be dragged away)
         self.notify = NotifyWatcher(self); self.media = Media(); self.mbar = MediaBar(self); self.meter = None; self.mbar_t = 0; self.beat_prev = 0; self.dance_t = 0
         self.sync_t = QTimer(self, timeout=lambda: threading.Thread(target=self.notion.flush, daemon=True).start()); self.sync_t.start(5 * 60 * 1000)
         self.chase = None   # created lazily (needs rig images)
@@ -503,7 +524,7 @@ class Partner(QObject):
                 self.hk_prev = hk
             except Exception: pass
         near = 170 * max(0.6, sc); touch = 55 * max(0.6, sc)
-        self.media_tick(c, now, d, near)
+        self.media_tick(c, now, d, near); self.web_scrub(c, now)
         # (1) look at the cursor when it comes close
         self.b.look_at = math.degrees(math.atan2(dy, dx)) if d < near * 1.6 and self.calm() else None
         # (4) petting = wiggling the cursor back and forth over the spider
@@ -579,16 +600,19 @@ class Partner(QObject):
     # ---------- break the web by scrubbing the cursor across it (the web itself is click-through) ----------
     def web_scrub(self, c, now):
         b = self.b
-        if b.cfg.get("skin") in ("firefly", "beetle", "volt") or b.web_state != "ok": return
+        if not b.life.webbed() or b.web_state != "ok" or not b.isVisible(): self._scrub = []; return
         g = b.grect(); ax, ay, _ = b.web_anchor(); w = b.web_size()
         x0 = g.left() + (ax - w if ax > 0 else ax); y0 = g.top() + (ay - w if ay > 0 else ay)
         inside = x0 <= c.x() <= x0 + w and y0 <= c.y() <= y0 + w
         sc = getattr(self, "_scrub", [])
         if inside:
-            sc.append((now, c.x(), c.y())); sc = [s for s in sc if now - s[0] < 1.0]
+            px = sc[-1][1:] if sc else (c.x(), c.y()); lim = w * 0.3; pull = lambda v: max(-lim, min(lim, v * 0.8))
+            if px != (c.x(), c.y()): b.life.brush = (c.x() - g.left(), c.y() - g.top(), pull(c.x() - px[0]), pull(c.y() - px[1]))      # strands give way under the mouse
+            if not sc or px != (c.x(), c.y()): sc.append((now, c.x(), c.y()))
+            sc = [s for s in sc if now - s[0] < 1.3]
             turns = sum(1 for i in range(2, len(sc)) if (sc[i][1] - sc[i - 1][1]) * (sc[i - 1][1] - sc[i - 2][1]) < 0
                         or (sc[i][2] - sc[i - 1][2]) * (sc[i - 1][2] - sc[i - 2][2]) < 0)
-            if turns >= 4: sc = []; b.break_web()
+            if turns >= 3 and max(s[1] for s in sc) - min(s[1] for s in sc) + max(s[2] for s in sc) - min(s[2] for s in sc) > w * 0.35: sc = []; b.break_web()
         else: sc = []
         self._scrub = sc
 
@@ -607,7 +631,7 @@ class Partner(QObject):
         """Keeps the beat: a steady pulse that is pulled towards the loud hits of the song. The creature dances on it, whichever it is."""
         b = self.b; dt = min(0.2, max(0.0, now - getattr(self, "_gt", now))); self._gt = now; pk = m.peak() if m.playing and m.meter else 0.0
         if pk > 0.015: self._loud = now
-        on = m.playing and (not m.meter or now - getattr(self, "_loud", 0) < 1.5)                    # a muted or silent player: no dance
+        on = m.playing and b.is_spider() and (not m.meter or now - getattr(self, "_loud", 0) < 1.5)                    # a muted or silent player: no dance
         b.dance += (1 if on else -1) * dt * 2.5; b.dance = max(0.0, min(1.0, b.dance))
         if not on: self.beat_prev = 0; return
         b.beat += dt / b.beat_len; b.beat_at = now; b.loud += ((min(1.0, pk * 1.6) if m.meter else 0.7) - b.loud) * min(1.0, dt * 3)
@@ -616,6 +640,15 @@ class Partner(QObject):
             while gap > 0.8: gap /= 2
             if 0.33 <= gap <= 0.8: b.beat_len += (gap - b.beat_len) * 0.12
             b.beat -= ((b.beat + 0.5) % 1 - 0.5) * 0.3
+        # the mood of the song: how fast it is, how hard the beats hit and how loud it is; words in the title help
+        self._hit = getattr(self, "_hit", 0.3) + (min(1.0, max(0.0, pk - self.beat_prev) * 6) - getattr(self, "_hit", 0.3)) * min(1.0, dt * 0.5)
+        fast = max(0.0, min(1.0, (60 / b.beat_len - 80) / 65)); e = 0.45 * fast + 0.35 * min(1.0, self._hit * 2.2) + 0.2 * b.loud if m.meter else 0.5
+        name = (str(getattr(m, "title", "")) + " " + str(getattr(m, "artist", ""))).lower(); w = lambda ws: any(re.search(r"\b" + x + r"\b", name) for x in ws)
+        if w(SOFT): e -= 0.3
+        if w(WILD): e += 0.3
+        self._mood = getattr(self, "_mood", e) + (e - getattr(self, "_mood", e)) * min(1.0, dt * 0.4); g = 0.05                            # slow to change, so one quiet bar does not stop the party
+        now_is = b.song; v = self._mood
+        b.song = "calm" if v < 0.27 + (g if now_is == "calm" else -g) else "hype" if v > 0.52 - (g if now_is == "hype" else -g) else "groove"
         self.beat_prev = max(pk, self.beat_prev * max(0.0, 1 - dt * 3.5)) if pk > self.beat_prev else self.beat_prev * max(0.0, 1 - dt * 3.5) + pk * min(1.0, dt * 3.5)
 
     # ---------- quick notes + favourites (synced to Notion) ----------
@@ -693,13 +726,27 @@ class Partner(QObject):
         if a[0] == "text": return a[1] == b[1]
         return a[1].size() == b[1].size() and a[1].pixel(a[1].width() // 2, a[1].height() // 2) == b[1].pixel(b[1].width() // 2, b[1].height() // 2)
 
+    def icon_spot(self):
+        """Middle of the main cocoon in the buddy's window, or None when it is somewhere else or switched off."""
+        if not self.icon.isVisible() or not self.b.cfg.get("flies", True): return None
+        g = self.b.grect(); i = self.icon.spot(); x, y = i.x() - g.left(), i.y() - g.top()
+        return (x, y) if -5 <= x <= g.width() + 5 and -5 <= y <= g.height() + 5 else None
+
+    def stored(self, item): self.icon.pop = time.time(); self.icon.update()
+
+    def inside(self):
+        """What already hangs in the main cocoon (a fly still on its way is not there yet)."""
+        out = self.b.life.pending(); return [c for c in self.clips if not any(c is o for o in out)]
+
     def add_clip(self, item):
+        new = not any(self._same(c, item) for c in self.clips)
         self.clips = [c for c in self.clips if not self._same(c, item)]
         self.clips.insert(0, item)
         favs = [c for c in self.clips if self.is_fav(c)]; rest = [c for c in self.clips if not self.is_fav(c)]
         for f_ in self.favs:
             if not any(c[1] == f_ for c in favs): favs.append(("text", f_))
         self.clips = favs + rest[:10]
+        if new and not self.b.life.catch(item): self.stored(item)
         if self.dash: self.dash.refresh_clips()
         if self.panel.isVisible(): self.panel.refresh()
 
@@ -717,7 +764,7 @@ class Partner(QObject):
         g = b.grect(); ax, ay, _ = b.web_anchor(); w = b.web_size()
         own = b.cfg.get("skin") in PocketIcon.NEW                             # these have a bigger home of their own, right in the corner
         size = max(30, min(44, g.height() - 2)) if b.in_taskbar() else int(max(62, min(110, 96 * b.size_pct() / 100)))
-        size = (size, size) if own else (26, 38)
+        size = (size, size) if own else (26, 38) if b.in_taskbar() else (50, 58)
         if (self.icon.width(), self.icon.height()) != size: self.icon.setFixedSize(*size); self._icon_at = None
         if self.icon.moved: return                                            # he is dragging it right now
         at = b.cfg.get("home_at", "web")
@@ -743,8 +790,11 @@ class Partner(QObject):
                 if self.b.tb_fallback or not embed_in_taskbar(self.icon, x, y): self.icon.move(int(x), int(y)); keep_top(self.icon)
             return
         if getattr(self, "_icon_at", None): self._icon_at = None; unembed(self.icon)
-        x = g.left() + ax + sx * (size[0] * 0.6 if own else w * 0.78) - self.icon.width() / 2
-        y = g.top() + ay + (0 if sy > 0 else -self.icon.height()) + sy * 4
+        if b.life.webbed():                                                   # in the middle of the web
+            x = g.left() + ax + sx * w * 0.47 - self.icon.width() / 2; y = g.top() + ay + sy * w * 0.47 - 26
+        else:
+            x = g.left() + ax + sx * (size[0] * 0.6 if own else w * 0.78) - self.icon.width() / 2
+            y = g.top() + ay + (0 if sy > 0 else -self.icon.height()) + sy * 4
         x = int(min(max(g.left(), x), g.right() - self.icon.width()))
         x, y = clear_of_controls(x, int(y), self.icon.width(), self.icon.height())
         if (self.icon.x(), self.icon.y()) != (x, int(y)): self.icon.move(x, int(y))
@@ -982,6 +1032,10 @@ class NotifyWatcher(QObject):
     def drop(self, name):
         bug = self.bugs.pop(name, None)
         if bug: bug.hide(); bug.deleteLater()
+
+
+SOFT = ("sad", "slow", "slowed", "lofi", "lo-fi", "acoustic", "unplugged", "lullaby", "sleep", "calm", "piano", "melody", "soft", "ambient", "relax", "relaxing", "reverb", "flute", "rain")
+WILD = ("kuthu", "dance", "party", "remix", "dj", "edm", "phonk", "rock", "metal", "mass", "dubstep", "drill", "trap", "hardstyle", "workout", "bass", "boosted", "techno", "house", "rave")
 
 
 # ======================= (3) media control + dance to the beat =======================

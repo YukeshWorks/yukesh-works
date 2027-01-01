@@ -9,7 +9,7 @@ Tray icon (bottom-right) -> size, tone, demo crisis, quit.
 import math, os, random, sys, json
 import psutil
 from PySide6.QtCore import Qt, QTimer, QPointF, QRectF
-from PySide6.QtGui import QPainter, QPixmap, QTransform, QColor, QFont, QIcon, QAction, QPainterPath, QPen
+from PySide6.QtGui import QPainter, QPixmap, QTransform, QColor, QFont, QIcon, QAction, QPainterPath, QPen, QPolygonF
 import moves as MV
 from PySide6.QtWidgets import QApplication, QWidget, QSystemTrayIcon, QMenu
 
@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUNDLE = getattr(sys, "_MEIPASS", HERE)
 ASSETS = os.path.join(BUNDLE, "assets")
 APPDIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else HERE
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 DATADIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "PulseDeck")
 os.makedirs(DATADIR, exist_ok=True)
 CFG = os.path.join(DATADIR, "settings.json")            # survives updates / reinstalls
@@ -301,10 +301,12 @@ class Buddy(QWidget):
                                if R.get("glitch") else {})}
                            if not R.get("code") else None) for k, R in RIG.items()}
         self.trick = None; self.walkstyle = "Walk"; self.rest_count = 0
-        self.dance = 0.0; self.beat = 0.0; self.beat_at = 0.0; self.beat_len = 0.5; self.loud = 0.6          # set by Partner.groove while music plays
+        self.dance = 0.0; self.beat = 0.0; self.beat_at = 0.0; self.beat_len = 0.5; self.loud = 0.6; self.song = "groove"          # set by Partner.groove while music plays
         self.hot = False; self.look_at = None; self.look_rot = 0.0; self.carry_until = 0; self.carry_name = ""; self.pet_hearts = 0
         self.rigT = 0.0
         self.web_state, self.web_t, self.angry_on_arrive, self.debris = "rebuild", 0, False, []; self.weave = 0.0
+        from weblife import Life
+        self.life = Life(self); self.rail0 = 0.0; self.x = self.y = 0.0
         self.apply_area()
         # state
         self.x = self.width() - self.margin(); self._placed = True
@@ -406,12 +408,10 @@ class Buddy(QWidget):
     def break_web(self):
         if self.web_state != "ok": return
         self.web_state, self.web_t = "broken", 0
-        wsz = self.web_size(); ax, ay, _ = self.web_anchor()
-        sx_ = -1 if ax > 0 else 1; sy_ = -1 if ay > 0 else 1
-        self.debris = [[ax + sx_ * random.random() * wsz * 0.8, ay + sy_ * random.random() * wsz * 0.8, random.uniform(-1, 1), random.uniform(0, 1.5),
-                        random.uniform(0, 360), random.uniform(-6, 6), random.uniform(8, 22)] for _ in range(14)]
-        if self.mode in ("pulse", "hex"):
-            self.tx = self.web_side_x(); self.wait = 0; self.vel = 0.4; self.angry_on_arrive = True
+        self.debris = self.life.pieces(); self.life.drop_all(); self.life.brush = None
+        if self.mode in ("pulse", "hex"):               # furious first, then it comes and builds a new one
+            self.trick = None; self.angry_on_arrive = False; self.prev_mode = self.mode; self.set_mode("angry")
+            self.speak("hexweb" if self.prev_mode == "hex" else "web", hexy=self.prev_mode == "hex", force=True)
 
     def rigkey(self):
         sk = self.cfg.get("skin", "auto")
@@ -425,6 +425,7 @@ class Buddy(QWidget):
         return "h" if self.mode == "hex" else "p"
 
     def play_move(self, name):
+        if self.life.active: return                     # busy on the web
         if name in MV.WALKS:
             self.walkstyle = name; self.trick = None
             W = self.width(); m = self.margin(); self.tx = m if self.x > W / 2 else W - m; self.wait = 0; self.vel = 0.3
@@ -466,6 +467,15 @@ class Buddy(QWidget):
         base = {"tr": 90, "tl": 0, "bl": 270, "br": 180}[c]
         return ax, ay, [math.radians(base + i * 15) for i in range(7)]
 
+    def span_x(self):
+        """Where the creature may hang: beside its web, not in front of it, so the web and the cocoon stay visible."""
+        m = self.margin(); lo, hi = m, max(m, self.width() - m)
+        if self.life.webbed() and not self.in_taskbar():
+            k = self.web_size() * 0.8 + self.BOX * 0.5 * self.size_pct() / 100 * 0.35
+            if self.web_corner()[1] == "r": hi = max(lo + 30, min(hi, self.width() - k)) if hi - lo > 60 else hi
+            else: lo = min(hi - 30, max(lo, k)) if hi - lo > 60 else lo
+        return lo, hi
+
     def web_side_x(self):
         m = self.margin(); return self.width() - m if self.web_corner()[1] == "r" else m
 
@@ -475,7 +485,7 @@ class Buddy(QWidget):
         self.say_free(msg, sk == "glitch" or self.mode == "hex", 4)
 
     def web_size(self):
-        return (min(self.height(), 46) * 0.95) if self.in_taskbar() else max(60.0, 150 * self.size_pct() / 100)
+        return (min(self.height(), 46) * 0.95) if self.in_taskbar() else max(84.0, 200 * self.size_pct() / 100)
 
     def place_webzone(self):
         if hasattr(self, "webzone"):
@@ -592,29 +602,24 @@ class Buddy(QWidget):
                 if self.web_state == "broken": self.web_state, self.web_t, self.weave = "rebuild", 0, 0.0
         self.web_t += 1
         if self.cfg.get("skin") in NO_WEB_SKINS: self.web_state = "ok"
-        if self.web_state == "rebuild":
-            side = self.web_side_x()
-            if abs(self.x - side) < 12 and self.mode not in ("angry", "fight"):
-                self.weave = min(1.0, self.weave + 1 / (60 * 7)); self.wait = max(self.wait, 30)   # ~7 s of weaving
-                if self.weave >= 1.0: self.web_state = "ok"; self.weave = 0.0; self.speak_done_web()
-            elif self.mode in ("pulse", "hex") and not self.trick and self.wait > 0 and abs(self.tx - side) > 4:
-                self.tx = side; self.wait = 0; self.vel = 0.3
+        self.life.step(1 / 60)
         if self.web_state == "broken" and self.web_t > 60 * 20: self.web_state, self.web_t, self.weave = "rebuild", 0, 0.0   # rebuilds anyway
         for d_ in self.debris: d_[0] += d_[2]; d_[3] += 0.18; d_[1] += d_[3]; d_[4] += d_[5]
         self.debris = [d_ for d_ in self.debris if d_[1] < self.height() + 30]
-        roaming = self.mode in ("pulse", "hex")
+        roaming = self.mode in ("pulse", "hex") and not self.life.active
         if self.cfg.get("skin") in CLIP_SKINS and CLIP_SKINS[self.cfg["skin"]]["kind"] == "still":      # people and scenes sit in one place
             m_ = self.margin(); self.x = self.tx = min(max(self.width() * 0.8, m_), max(m_, self.width() - m_))
         sc = self.size_pct() / 100
         W = self.width()
         if self.trick and self.t - self.trick[1] > self.trick[2] * 60: self.trick = None
+        lo, hi = self.span_x(); self.tx = min(max(self.tx, lo), hi)
         if roaming and not self.trick:
             if self.wait > 0:
-                self.wait -= 1
+                self.wait -= 1; self.rail0 = self.x
                 if self.wait == 0:
                     ws = [w for w in self.cfg.get("moves", MV.ALL_MOVES) if w in MV.WALKS] or ["Walk"]
                     self.walkstyle = random.choice(ws)
-                    m = self.margin(); span = max(1.0, W - 2 * m)
+                    m, hi_ = self.span_x(); span = max(1.0, hi_ - m)
                     stops = [m + span * f for f in (1.0, 0.7, 0.4, 0.0)]
                     far = [s for s in stops if abs(s - self.x) > span * 0.2]
                     self.tx = random.choice(far) if far else self.x
@@ -638,7 +643,7 @@ class Buddy(QWidget):
                     wsd = MV.WALKS.get(self.walkstyle, MV.WALKS["Walk"])
                     spd = 2.4 * sc * self.vel * pace * wsd["speed"] * self.cfg.get("speed", 100) / 100 * RIG[self.rigkey()].get("travel", 1.0)
                     self.x += math.copysign(min(abs(d), max(0.6, spd)), d)
-        m = self.margin(); self.x = min(max(self.x, m), W - m)
+        lo, hi = self.span_x(); self.x = min(max(self.x, lo), hi)
         self.update()
 
     def current_pixmap(self):
@@ -682,63 +687,32 @@ class Buddy(QWidget):
         st = self.web_style(); wsz = self.web_size(); ax, ay, ang = self.web_anchor(); now = _tm.time()
         col = {"silk": (124, 242, 198), "laser": (255, 73, 62), "void": (155, 92, 255), "glitch": (168, 92, 255), "volt": (255, 210, 31)}[st]
         prog = 1.0 if self.web_state == "ok" else (self.weave if self.web_state == "rebuild" else 0)
-        P = lambda a, r: QPointF(ax + math.cos(a) * wsz * r, ay + math.sin(a) * wsz * r)
-        rings = [0.25, 0.45, 0.65, 0.85, 1.0]
-        segs = []                               # build order: spokes first, then rings
-        for i, a in enumerate(ang): segs.append((QPointF(ax, ay), P(a, 1.0)))
-        for rr in rings:
-            for a1, a2 in zip(ang, ang[1:]): segs.append((P(a1, rr), P(a2, rr)))
-        n_done = prog * len(segs); weave_pt = None
         if self.web_state in ("ok", "rebuild"):
-            fl = random.Random(int(now * 20))
+            fl = random.Random(int(now * 20)); p.setBrush(Qt.NoBrush)
             burst = st == "glitch" and fl.random() < (0.5 if self.web_state == "rebuild" else 0.06)
-            for i, (a_, b_) in enumerate(segs):
-                if i >= n_done: break
-                part = min(1.0, n_done - i); bb = QPointF(a_.x() + (b_.x() - a_.x()) * part, a_.y() + (b_.y() - a_.y()) * part)
-                if part < 1: weave_pt = bb
-                if st == "silk" or st == "void":
-                    p.setPen(QPen(QColor(*col, 80 if st == "silk" else 110), 1.2)); p.drawLine(a_, bb)
+            for i, pts in enumerate(self.life.strands(prog)):
+                line = QPolygonF([QPointF(x, y) for x, y in pts])
+                if st in ("silk", "void"):
+                    p.setPen(QPen(QColor(*col, 80 if st == "silk" else 110), 1.2)); p.drawPolyline(line)
                 elif st == "volt":                      # electric net: zig-zag strands that crackle
-                    fz = random.Random(int(now * 12) + i); path = QPainterPath(a_); n_ = 5
-                    for k_ in range(1, n_ + 1):
-                        u_ = k_ / n_; j_ = 0 if k_ == n_ else fz.uniform(-2.5, 2.5)
-                        path.lineTo(a_.x() + (bb.x() - a_.x()) * u_ + j_, a_.y() + (bb.y() - a_.y()) * u_ + j_)
-                    p.setPen(QPen(QColor(255, 122, 26, 60), 3)); p.drawPath(path)
-                    p.setPen(QPen(QColor(255, 225, 120, 190), 1)); p.drawPath(path)
+                    fz = random.Random(int(now * 12) + i); z = QPolygonF([q if k in (0, line.size() - 1) else q + QPointF(fz.uniform(-2.5, 2.5), fz.uniform(-2.5, 2.5)) for k, q in enumerate(line)])
+                    p.setPen(QPen(QColor(255, 122, 26, 60), 3)); p.drawPolyline(z); p.setPen(QPen(QColor(255, 225, 120, 190), 1)); p.drawPolyline(z)
                 elif st == "laser":
-                    p.setPen(QPen(QColor(*col, 40), 4)); p.drawLine(a_, bb)
-                    p.setPen(QPen(QColor(255, 200, 180, 170), 1)); p.drawLine(a_, bb)
-                else:                               # glitch: data strands with RGB split + dropouts
+                    p.setPen(QPen(QColor(*col, 40), 4)); p.drawPolyline(line); p.setPen(QPen(QColor(255, 200, 180, 170), 1)); p.drawPolyline(line)
+                else:                                   # glitch: data strands with RGB split + dropouts
                     if burst and fl.random() < 0.3: continue
                     off = fl.uniform(-3, 3) if burst else 0
-                    p.setPen(QPen(QColor(61, 242, 255, 90), 1)); p.drawLine(a_ + QPointF(-1.5 + off, 0), bb + QPointF(-1.5 + off, 0))
-                    p.setPen(QPen(QColor(255, 61, 203, 90), 1)); p.drawLine(a_ + QPointF(1.5, 0), bb + QPointF(1.5, 0))
-                    pen = QPen(QColor(*col, 170), 1.2); pen.setDashPattern([4, 2, 1, 2]); p.setPen(pen); p.drawLine(a_, bb)
-            if st == "laser" and prog >= 1:        # glowing nodes on a finished laser web
-                p.setPen(Qt.NoPen)
-                for a in ang[::2]:
-                    p.setBrush(QColor(255, 73, 62, int(120 + 100 * math.sin(now * 3 + a * 5)))); p.drawEllipse(P(a, 1.0), 2.4, 2.4)
-            if st == "glitch" and prog >= 1 and fl.random() < 0.15:    # finished web: stray hex digits flicker on strands
-                p.setFont(QFont("Consolas", 7)); p.setPen(QColor(61, 242, 255, 180))
-                a = fl.choice(ang); p.drawText(P(a, fl.uniform(0.3, 0.95)), fl.choice(["0x", "1F", "A7", "FF", "01", "C0"]))
-            if self.web_state == "rebuild" and weave_pt is not None:
-                # the spider builds it: a line from the spider to the point being woven
-                src = QPointF(cx, cy - box * 0.25)
-                if st == "laser":
-                    p.setPen(QPen(QColor(255, 73, 62, 60), 5)); p.drawLine(src, weave_pt); p.setPen(QPen(QColor(255, 220, 200, 220), 1.2)); p.drawLine(src, weave_pt)
-                    p.setPen(Qt.NoPen); p.setBrush(QColor(255, 240, 220)); p.drawEllipse(weave_pt, 3, 3)
-                elif st == "glitch":
-                    p.setFont(QFont("Consolas", 8, QFont.Bold)); fr = random.Random(int(now * 15))
-                    for k in range(6):                     # code stream flowing up the hack line
-                        u = ((now * 1.6 + k / 6) % 1.0)
-                        pt_ = QPointF(src.x() + (weave_pt.x() - src.x()) * u, src.y() + (weave_pt.y() - src.y()) * u)
-                        p.setPen(QColor(61, 242, 255, 200) if k % 2 else QColor(255, 61, 203, 200)); p.drawText(pt_, fr.choice("01ABCDEF<>/#"))
-                    pen = QPen(QColor(168, 92, 255, 140), 1); pen.setDashPattern([2, 3]); p.setPen(pen); p.drawLine(src, weave_pt)
-                    p.setPen(QColor(61, 242, 255)); p.drawText(QPointF(min(max(8, cx - 70), self.width() - 170), cy + box * 0.55 + 14),
-                                                              f"HACKING WEB… {int(prog * 100):02d}%")
-                else:
-                    p.setPen(QPen(QColor(230, 240, 240, 120), 0.9)); p.drawLine(src, weave_pt)
-                    p.setPen(Qt.NoPen); p.setBrush(QColor(*col, 200)); p.drawEllipse(weave_pt, 2.5, 2.5)
+                    p.setPen(QPen(QColor(61, 242, 255, 90), 1)); p.drawPolyline(line.translated(-1.5 + off, 0))
+                    p.setPen(QPen(QColor(255, 61, 203, 90), 1)); p.drawPolyline(line.translated(1.5, 0))
+                    pen = QPen(QColor(*col, 170), 1.2); pen.setDashPattern([4, 2, 1, 2]); p.setPen(pen); p.drawPolyline(line)
+            if prog >= 1 and st in ("laser", "glitch"):
+                spots = self.life.spots; p.setPen(Qt.NoPen)
+                if st == "laser":                       # glowing knots on a finished laser web
+                    for k, (x, y) in enumerate(spots[2::3]): p.setBrush(QColor(255, 73, 62, int(120 + 100 * math.sin(now * 3 + k * 1.3)))); p.drawEllipse(QPointF(x, y), 2.2, 2.2)
+                elif fl.random() < 0.15:                # stray hex digits flicker on the strands
+                    p.setFont(QFont("Consolas", 7)); p.setPen(QColor(61, 242, 255, 180)); x, y = fl.choice(spots); p.drawText(QPointF(x, y), fl.choice(["0x", "1F", "A7", "FF", "01", "C0"]))
+            if self.web_state == "rebuild" and self.life.mode == "build":      # fresh silk shines where it is being laid
+                p.setPen(Qt.NoPen); p.setBrush(QColor(*col, 200)); p.drawEllipse(QPointF(self.life.x, self.life.y), 2.4, 2.4)
         else:  # broken: torn strands hanging from the corner
             p.setPen(QPen(QColor(*col, 70), 1.1)); dy_ = 1 if ay == 0 else -1
             for i, a in enumerate(ang[::2]):
@@ -748,32 +722,49 @@ class Buddy(QWidget):
         for x_, y_, _, _, rot, _, ln in self.debris:
             p.save(); p.translate(x_, y_); p.rotate(rot); p.drawLine(QPointF(-ln / 2, 0), QPointF(ln / 2, 0)); p.restore()
 
-    DANCES = ("sway", "hop", "step", "nod", "shimmy")
+    # what the spiders dance to each kind of song: slow and soft, a normal beat, fast and hard
+    DANCES = {"calm": ("drift", "sway", "breathe", "sway"), "groove": ("sway", "step", "nod", "step", "twist"), "hype": ("hop", "stomp", "shimmy", "bang", "hop", "step")}
+    SPIDER_CLIPS = ("pulse_spider", "hex_spider", "m_pulse", "m_hex", "mech_spider", "mech_wire", "nox", "spider")
+
+    def is_spider(self):
+        sk = self.cfg.get("skin", "auto"); return sk in self.SPIDER_CLIPS or sk in ("auto", "pulse", "hex", "mech", "mech2", "glitch")
 
     def beat_now(self):
         """The music is read 16 times a second; in between the beat simply runs on, so the dance is smooth."""
         import time as _tm
         return self.beat + min(0.15, max(0.0, _tm.time() - self.beat_at)) / self.beat_len
 
+    def dance_step(self):
+        L = self.DANCES[self.song]; return L[int(self.beat_now() // 8) % len(L)]
+
     def dance_pose(self, box, top):
         """How the body sits on this beat: (dx, dy, degrees, wide, tall). The step changes every 8 beats. Nothing ever flips over."""
-        e = self.dance * self.dance * (3 - 2 * self.dance) * (0.55 + 0.45 * self.loud); B = self.beat_now(); u = B % 1
-        hit = math.exp(-5 * u) + (0.5 * (u - 0.8) / 0.2 if u > 0.8 else 0); arc = math.sin(math.pi * u); side = 1 if int(B) % 2 else -1
-        turn = math.sin(math.pi * B); k = self.DANCES[int(B // 8) % 5]                          # turn: one way on one beat, the other way on the next
+        e = self.dance * self.dance * (3 - 2 * self.dance); B = self.beat_now(); k = self.dance_step()
+        e *= (0.8 + 0.2 * self.loud) if self.song == "calm" else (0.55 + 0.45 * self.loud) if self.song == "groove" else (0.75 + 0.45 * self.loud)
+        u = B % 1; hit = math.exp(-5 * u) + (0.5 * (u - 0.8) / 0.2 if u > 0.8 else 0); arc = math.sin(math.pi * u); side = 1 if int(B) % 2 else -1; S = math.sin
+        turn = S(math.pi * B); slow = S(math.pi * B / 2); P = math.pi                               # turn: one way on one beat, back on the next; slow: over four beats
         if top: return 0, 0, 5 * turn * e, 1 + 0.05 * hit * e, 1 + 0.05 * hit * e                # on the move: only a pulse
-        if k == "sway": v = (0.10 * turn, -0.03 * arc, 11 * turn, 0.04 * hit, -0.07 * hit)
-        elif k == "hop": v = (0.04 * turn, -0.15 * arc, 6 * turn * arc, 0.08 * hit, -0.11 * hit)
-        elif k == "step": v = (0.20 * math.sin(math.pi * B / 2), -0.06 * arc, 5 * side * arc, 0.03 * hit, -0.05 * hit)
-        elif k == "nod": v = (0.02 * turn, 0.05 * hit, 9 * hit - 3, 0.05 * hit, -0.09 * hit)
-        else: v = (0.05 * math.sin(4 * math.pi * B), -0.02 * arc, 5 * math.sin(4 * math.pi * B), 0.04 * hit, -0.05 * hit)
-        if CLIP_SKINS.get(self.cfg.get("skin"), {}).get("kind") == "still": e *= 0.55              # people and little places: gentler
+        v = {"drift": (0.16 * slow, 0.05 * S(P * B), 7 * slow, 0, 0), "breathe": (0.03 * slow, -0.03 * S(P * B / 2), 3 * slow, 0.05 * slow, 0.05 * slow),
+             "sway": (0.10 * turn, -0.03 * arc, 11 * turn, 0.04 * hit, -0.07 * hit) if self.song != "calm" else (0.09 * slow, 0.03 * abs(slow), 12 * slow, 0, 0),
+             "step": (0.20 * slow, -0.06 * arc, 5 * side * arc, 0.03 * hit, -0.05 * hit), "nod": (0.02 * turn, 0.05 * hit, 9 * hit - 3, 0.05 * hit, -0.09 * hit),
+             "twist": (0.05 * turn, 0.04 * hit, 17 * turn, 0.03 * hit, -0.05 * hit), "hop": (0.05 * turn, -0.20 * arc, 7 * turn * arc, 0.10 * hit, -0.13 * hit),
+             "stomp": (0.07 * side * hit, 0.07 * hit, 8 * side * hit, 0.10 * hit, -0.12 * hit), "bang": (0, 0.10 * hit - 0.03, 15 * hit * side, 0.04 * hit, -0.10 * hit),
+             "shimmy": (0.06 * S(4 * P * B), -0.02 * arc, 7 * S(4 * P * B), 0.04 * hit, -0.05 * hit)}[k]
         return v[0] * box * e, v[1] * box * e * (0.5 if self.in_taskbar() else 1), v[2] * e, 1 + v[3] * e, 1 + v[4] * e
 
     def dance_legs(self):
-        """For the spiders with real legs: they tap and wave in turn, on the beat."""
-        B = self.beat_now(); u = B % 1; up = math.sin(math.pi * u) * self.dance * (0.6 + 0.4 * self.loud); n = int(B) % 4; side = -1 if int(B) % 2 else 1
-        if int(B // 8) % 2:                                                                      # both front legs up, the others tap
-            L = {(-1, 0): (-50 * up, -230 * up), (1, 0): (50 * up, -230 * up), (side, 3): (30 * side * up, -60 * up), (-side, 2): (0, -50 * up)}
+        """Every leg has a part, and it depends on the song."""
+        B = self.beat_now(); u = B % 1; d = self.dance; up = math.sin(math.pi * u) * d * (0.6 + 0.4 * self.loud); side = -1 if int(B) % 2 else 1; k = self.dance_step(); S = math.sin; P = math.pi; L = {}
+        if self.song == "calm":                                        # a slow wave runs through all eight legs, like something under water
+            for s_ in (-1, 1):
+                for i in range(4): a = S(P * B / 2 - i * 0.8 + (0 if s_ < 0 else 1.2)); L[(s_, i)] = (26 * s_ * a * d, -70 * max(0.0, a) * d)
+        elif k in ("hop", "bang"): L = {(-1, 0): (-60 * up, -260 * up), (1, 0): (60 * up, -260 * up), (-1, 1): (-30 * up, -120 * up), (1, 1): (30 * up, -120 * up)}        # arms up
+        elif k == "stomp":
+            for i in range(4): L[(side if i % 2 == 0 else -side, i)] = (0, -150 * up)                                                                                   # four legs up, and down hard
+        elif k == "shimmy":
+            for s_ in (-1, 1):
+                for i in range(4): L[(s_, i)] = (16 * S(4 * P * B + i) * d, -40 * abs(S(2 * P * B + i * P / 2)) * d)
+        elif k == "nod": L = {(-1, 0): (0, -110 * abs(S(2 * P * B)) * d), (1, 0): (0, -110 * abs(S(2 * P * B + P / 2)) * d), (side, 3): (20 * side * up, -40 * up)}           # drumming with the front legs
         else: L = {(side, 0): (60 * side * up, -210 * up), (-side, 1): (0, -80 * up), (side, 2): (0, -60 * up), (-side, 3): (-30 * side * up, -60 * up)}
         return L
 
@@ -788,19 +779,29 @@ class Buddy(QWidget):
         p.setRenderHint(QPainter.SmoothPixmapTransform)
         p.setRenderHint(QPainter.Antialiasing)
         sc = self.size_pct() / 100
-        pm, top = self.current_pixmap()
+        pm, top = self.current_pixmap(); lf = self.life if self.life.active else None
+        if lf: top = True
         box = self.BOX * 0.5 * sc * (1.7 if self.mode == "fight" else 1)
         bob = (0.0 if top else math.sin(self.t * 0.08) * 1.5)   # no screen-bounce while walking
         cx, cy = self.x, self.y + bob
+        if lf: cx, cy = lf.x, lf.y; box *= lf.k
         D = None
-        if self.dance > 0.01 and self.mode in ("pulse", "hex", "happy"):        # music: everything of the creature moves as one piece, around its feet
+        if self.dance > 0.01 and not lf and self.is_spider() and self.mode in ("pulse", "hex", "happy"):        # music: everything of the creature moves as one piece, around its feet
             dx_, dy_, ro_, wi_, ta_ = self.dance_pose(box, top); fy_ = cy + (0 if top else box * 0.42)
             D = QTransform(); D.translate(cx + dx_, fy_ + dy_); D.rotate(ro_); D.scale(wi_, ta_); D.translate(-cx, -fy_)
         # spider web in its corner (breakable, self-built, styled per skin)
-        p.save(); self.draw_web(p, cx, cy, box); p.restore(); p.save()
-        if not top and self.mode in ("pulse", "hex", "happy", "angry"):
-            if self.cfg.get("skin") not in NO_WEB_SKINS + ("centi",):
-                p.setPen(QPen(QColor(220, 230, 235, 110), 1.1)); p.drawLine(QPointF(cx, 0), D.map(QPointF(cx, cy - box * 0.38)) if D else QPointF(cx, cy - box * 0.38))
+        p.save(); self.draw_web(p, cx, cy, box); p.restore(); p.save(); self.life.draw_lines(p); self.life.draw_flies(p); p.restore(); p.save()
+        if not lf and self.mode in ("pulse", "hex", "happy", "angry") and self.cfg.get("skin") not in NO_WEB_SKINS + ("centi",):
+            p.setPen(QPen(QColor(220, 230, 235, 110), 1.1)); at = QPointF(cx, cy - box * 0.38)        # its silk always ends on the spider
+            if top:                                     # walking: it runs on a line between where it hung and where it will hang
+                at = QPointF(cx, cy + (10 * math.sin(self.t * 0.12) if MV.WALKS.get(self.walkstyle, {}).get("zig") else 0)); p.drawLine(QPointF(self.rail0, 0), D.map(at) if D else at)
+                if abs(self.tx - self.rail0) > 3: p.drawLine(QPointF(self.tx, 0), D.map(at) if D else at)
+            else:
+                mv = None; rs_ = box * 1.9 / 1700
+                if self.trick and self.trick[0] in MV.TRICKS: mv = MV.TRICKS[self.trick[0]][1]((self.t - self.trick[1]) / (self.trick[2] * 60), (self.t - self.trick[1]) / 60)
+                elif self.mode == "happy": mv = MV._jump(min(1, self.mt / 12), self.t / 60)
+                if mv: at = QPointF(cx + mv.get("dx", 0) * rs_, cy + mv.get("dy", 0) * rs_)
+                p.drawLine(QPointF(cx, 0), D.map(at) if D else at)
         p.restore(); p.save()
         if D: p.setTransform(D, True)
         if self.mode == "angry":   # shake + red rage glow
@@ -822,10 +823,11 @@ class Buddy(QWidget):
             rs = box * 1.9 / 1700           # rig box ~2x idle size (legs spread wide)
             if top:
                 wsd = MV.WALKS.get(self.walkstyle, MV.WALKS["Walk"])
-                self.rigT += R["speed"] * wsd["gait"] * self.cfg.get("speed", 100) / 100
+                self.rigT += R["speed"] * (lf.gait if lf else wsd["gait"] * self.cfg.get("speed", 100) / 100)
                 Mv = dict(stride=wsd["stride"], lift=wsd["lift"])
-                if wsd.get("zig"): Mv["dx"] = 0; Mv["rot"] = 18 * math.sin(self.t * 0.12); cy += 10 * math.sin(self.t * 0.12)
-                ang = -90 if self.tx > self.x else 90
+                if lf: Mv = dict(stride=0.25, lift=1.0, legs={(-1, 0): (40 * math.sin(self.t * 0.9), 150 * abs(math.sin(self.t * 0.45))), (1, 0): (-40 * math.sin(self.t * 0.9), 150 * abs(math.cos(self.t * 0.45)))}) if lf.mode == "wrap" else dict(stride=0.9, lift=1.0)
+                elif wsd.get("zig"): Mv["dx"] = 0; Mv["rot"] = 18 * math.sin(self.t * 0.12); cy += 10 * math.sin(self.t * 0.12)
+                ang = lf.head if lf else -90 if self.tx > self.x else 90
             else:
                 if self.trick and name_in_spider(self.trick[0]):
                     name, t0, dur = self.trick; u = (self.t - t0) / (dur * 60); Mv = MV.TRICKS[name][1](u, (self.t - t0) / 60)
@@ -837,8 +839,6 @@ class Buddy(QWidget):
                     if self.mode == "angry": Mv = dict(stride=0.0, dx=14 * math.sin(self.t * 1.7), rot=4 * math.sin(self.t * 1.3))
                     if self.mode == "happy": Mv = MV._jump(min(1, self.mt / 12), self.t / 60)
                 ang = self.look_rot if not self.trick else 0
-                if Mv.get("thread"):   # silk line for abseil / swing
-                    p.save(); p.setPen(QPen(QColor(220, 230, 235, 140), 1.2)); p.drawLine(QPointF(cx, 0), QPointF(cx + Mv.get("dx", 0) * rs, cy + Mv.get("dy", 0) * rs - box * 0.3)); p.restore()
             if R.get("creature"):
                 cr = self.creature_obj(); cfx = {}; hx_, hy_ = cx, cy
                 face = 1 if self.tx >= self.x else -1
@@ -868,7 +868,7 @@ class Buddy(QWidget):
                     from centipede import Centipede
                     self.centi = Centipede(os.path.join(BUNDLE, "assets"))
                     self.centi.reset(cx, cy, 0.0 if self.tx >= self.x else math.pi)
-                wig = (math.sin(self.x * 0.028) * box * 0.30) if top else 0.0     # slither: head weaves while travelling
+                wig = (math.sin(self.x * 0.028) * box * 0.30) if top and not lf else 0.0     # slither: head weaves while travelling
                 trick_on = bool(self.trick and not name_in_spider(self.trick[0]))
                 self.centi.draw(p, hx_, hy_ + wig, box, self.t / 60, top or trick_on, self.mode,
                                 (Mv.get("dx", 0) * rs, Mv.get("dy", 0) * rs * 0.5, Mv.get("rot", 0) * 0.3), cfx)

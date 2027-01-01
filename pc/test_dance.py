@@ -8,25 +8,26 @@ out = sys.argv[1] if len(sys.argv) > 1 else None; fails = []
 D._crash_log = lambda w: fails.append((w, repr(sys.exc_info()[1])))
 b = D.Buddy(); b.timer.stop() if hasattr(b, "timer") else None
 b.cfg["talk"] = False
-skins = ["pulse", "hex", "mech", "mech2", "glitch", "centi"] + list(D.CREATURE_SKINS); moved = {}; rows = []
-def pic(): 
+skins = ["pulse", "hex", "mech", "mech2", "glitch", "nox", "mech_wire", "m_hex", "spider", "centi", "ember", "yumi", "ronin"]; rows = []; spiders = []
+def pic():
     i = QImage(b.size(), QImage.Format_ARGB32_Premultiplied); i.fill(Qt.transparent); b.render(i, QPoint(), QRegion(), QWidget.DrawChildren); return i
-real = time.time
+b.cfg["size"] = 100
 for sk in skins:
-    b.cfg["skin"] = sk; b.mode = "pulse"; b.trick = None; b.centi = None; b.x = b.tx = b.width() * 0.5; b.wait = 9999; b.look_at = None; b.look_rot = 0; b.dance = 0
-    for _ in range(30): b._tick()
-    b.wait = 9999; b.dance = 1.0; b.loud = 0.8; ims = []
-    for f in range(8): b.beat = 8 * [0, 0, 1, 1, 2, 3, 4, 4][f] + [0.05, .5, .5, 1.5, .5, .05, .1, .6][f]; b.beat_at = 0; b.beat_len = 1e9; ims.append(pic())
-    n = sum(1 for i in range(1, 8) if ims[i] != ims[i - 1]); moved[sk] = n; rows.append((sk, ims, int(b.x)))
-print("creatures", len(skins), "moving", sum(v >= 6 for v in moved.values()), "errors", fails[:4])
+    if D.Buddy.is_spider(types.SimpleNamespace(cfg={"skin": sk}, SPIDER_CLIPS=b.SPIDER_CLIPS)): spiders.append(sk)
+    for song in ("calm", "groove", "hype"):
+        b.cfg["skin"] = sk; b.mode = "pulse"; b.trick = None; b.centi = None; b.web_state = "ok"; b.look_at = None; b.look_rot = 0; b.dance = 0
+        for _ in range(3): b.wait = 9999; b._tick()
+        b.dance = 1.0; b.loud = 0.8; b.song = song; ims = []
+        for f in range(4): b.beat = [0.5, 9.5, 17.05, 25.5][f]; b.beat_at = 0; b.beat_len = 1e9; ims.append(pic())
+        rows.append((sk + " " + song, ims, int(b.x)))
+print("dancing", [s for s in spiders], "errors", fails[:4])
 if out:
-    c = int(b.BOX * 0.62 * b.size_pct() / 100 * 1.5); S = QImage(8 * 110, len(rows) * 110, QImage.Format_RGB32); S.fill(QColor("#26332b")); p = QPainter(S); p.setRenderHint(QPainter.SmoothPixmapTransform)
-    for y, (sk, ims, cx) in enumerate(rows):
-        for x, i in enumerate(ims):
-            cy = int(b.y)
-            p.drawImage(QRect(x * 110, y * 110, 110, 110), i, QRect(cx - c // 2, cy - c // 2, c, c))
-        p.setPen(QColor("white")); p.drawText(4, y * 110 + 12, sk)
+    c = 210; S = QImage(12 * 130, len(skins) * 130, QImage.Format_RGB32); S.fill(QColor("#26332b")); p = QPainter(S); p.setRenderHint(QPainter.SmoothPixmapTransform)
+    for n, (sk, ims, cx) in enumerate(rows):
+        for x, i in enumerate(ims): p.drawImage(QRect((x + 4 * (n % 3)) * 130, n // 3 * 130, 130, 130), i, QRect(cx - c // 2, int(b.y) - c // 2, c, c))
+        p.setPen(QColor("white")); p.drawText(4 + 520 * (n % 3), n // 3 * 130 + 12, sk)
     p.end(); S.save(os.path.join(out, "dance.png"))
+b.cfg["skin"] = "mech2"
 # the beat: a made-up song at 100 beats a minute
 T = [1000.0]; F.time = types.SimpleNamespace(time=lambda: T[0]); sp = 0.6
 o = types.SimpleNamespace(b=b, beat_prev=0, dance_t=0); m = types.SimpleNamespace(playing=True, meter=1, peak=lambda: 0.15 + 0.6 * math.exp(-9 * ((T[0] % sp) / sp)))
@@ -35,6 +36,15 @@ for i in range(1000):
     T[0] += 0.06; F.Partner.groove(o, m, T[0])
     if i > 700: ph = (b.beat - T[0] / sp) % 1; off.append(min(ph, 1 - ph))
 print("beat length %.3f (song 0.600), off the beat by %.0f%%" % (b.beat_len, 100 * sum(off) / len(off)), "dance", b.dance)
+def song(bpm, hit, level, title=""):
+    global sp, o
+    sp = 60 / bpm; o = types.SimpleNamespace(b=b, beat_prev=0, dance_t=0); mm = types.SimpleNamespace(playing=True, meter=1, title=title, artist="", peak=lambda: level + hit * math.exp(-9 * ((T[0] % sp) / sp))); b.beat_len = 0.5; b.loud = 0.5; b.song = "groove"
+    for _ in range(330): T[0] += 0.06; F.Partner.groove(o, mm, T[0])
+    return "%s (%.0f bpm, %.2f)" % (b.song, 60 / b.beat_len, o._mood)
+print("soft slow song:", song(78, 0.06, 0.10)); print("normal song:", song(104, 0.25, 0.25)); print("loud fast song:", song(138, 0.65, 0.3)); print("same normal song, title says kuthu remix:", song(104, 0.25, 0.25, "Vaathi kuthu remix")); print("title says sad slowed:", song(104, 0.25, 0.25, "Starboy (sad slowed)"))
+b.cfg["skin"] = "yumi"; b.dance = 1.0
+for _ in range(20): T[0] += 0.06; F.Partner.groove(o, m, T[0])
+print("others stay as they are", b.dance == 0); b.cfg["skin"] = "mech2"; b.dance = 1.0
 m.playing = False
 for i in range(20): T[0] += 0.06; F.Partner.groove(o, m, T[0])
 print("stops", b.dance == 0)

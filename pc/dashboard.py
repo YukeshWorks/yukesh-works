@@ -570,7 +570,7 @@ class Dashboard(QWidget):
                       "(only counts keys, never records them) • naps after 10 min idle • Hex takes over if CPU stays maxed 30 s")
         info.setWordWrap(True); info.setStyleSheet(f"color:{DIM};background:transparent"); v.addWidget(info)
         h = QHBoxLayout(); v.addLayout(h)
-        for key, label in (("partner", "Partner lines"), ("typing", "Typing reactions"), ("pocket", "Show pocket cocoon by the web"), ("chase", "Taskbar chase (every few min)"), ("bugs", "Message bugs on the web"), ("media", "Music controls + dancing"), ("dlmeter", "Download meter")):
+        for key, label in (("partner", "Partner lines"), ("typing", "Typing reactions"), ("pocket", "Show pocket cocoon by the web"), ("chase", "Taskbar chase (every few min)"), ("bugs", "Message bugs on the web"), ("media", "Music controls + spider dance"), ("dlmeter", "Download meter"), ("flies", "Fly for each copy")):
             cb = QCheckBox(label); cb.setChecked(self.b.cfg.get(key, True))
             cb.toggled.connect(lambda on, k=key: (self.b.cfg.update({k: on}), self.save_cfg(self.b.cfg))); h.addWidget(cb)
         cb_ = QPushButton("▶ Chase now")
