@@ -595,8 +595,8 @@ class Partner(QObject):
     # ---------- media: hover controls + dance to the beat ----------
     def media_tick(self, c, now, d, near):
         if not self.b.cfg.get("media", True): self.mbar.hide(); return
-        m = self.media
-        if m.playing and d < near * 0.9:
+        m = self.media; self.mbar.sync(m.playing); over = self.mbar.isVisible() and self.mbar.frameGeometry().contains(c)
+        if (m.playing or self.mbar.holding()) and d < near * 0.9 and not over:      # it stays still under the mouse
             gx, gy = self.buddy_global(); self.mbar_t = now
             self.mbar.show_for(gx, gy, (m.title + (" — " + m.artist if m.artist else "")) or "Now playing")
         elif self.mbar.isVisible() and now - self.mbar_t > 1.2 and not self.mbar.frameGeometry().adjusted(-15, -15, 15, 15).contains(c):
@@ -1012,21 +1012,63 @@ class Media(QObject):
             self.playing = self.peak() > 0.02                                     # fallback: something is making sound
 
 
+class PlayKey(QPushButton):
+    """A round player button, painted (Windows draws the ⏮ ⏯ ⏭ characters as blue emoji squares)."""
+    def __init__(self, kind, tip):
+        super().__init__(); self.kind = kind; self.on = True; self.big = kind == "play"; n = 38 if self.big else 32
+        self.setFixedSize(n, n); self.setCursor(Qt.PointingHandCursor); self.setFocusPolicy(Qt.NoFocus); self.setToolTip(tip); self.setAccessibleName(tip)
+
+    def set_playing(self, on):
+        if on != self.on: self.on = on; t = "Pause" if on else "Play"; self.setToolTip(t); self.setAccessibleName(t); self.update()
+
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing); n = self.width(); hot = self.underMouse(); k = 0.9 if self.isDown() else 1.0
+        p.translate(n / 2, n / 2); p.scale(k, k); p.setPen(Qt.NoPen); R = n / 2 - 3
+        if self.big:
+            g = QRadialGradient(0, 0, n / 2); g.setColorAt(0.7, QColor(124, 242, 198, 150 if hot else 80)); g.setColorAt(1, QColor(124, 242, 198, 0))
+            p.setBrush(g); p.drawEllipse(QPointF(0, 0), n / 2, n / 2)
+            p.setBrush(QColor("#a6ffdf" if hot else "#7cf2c6")); p.drawEllipse(QPointF(0, 0), R, R); ink = QColor("#07130f")
+        else:
+            p.setBrush(QColor(124, 242, 198, 56 if hot else 0)); p.drawEllipse(QPointF(0, 0), R, R); ink = QColor("#ffffff" if hot else "#c9f7e6")
+        p.setBrush(ink); p.setPen(QPen(ink, 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))               # the thin pen rounds the corners
+        if self.big and self.on:
+            for x in (-5.2, 1.8): p.drawRoundedRect(QRectF(x, -6, 3.4, 12), 1, 1)
+        elif self.big: self.tri(p, -3.8, 7, 6.6)
+        else:
+            if self.kind == "prev": p.scale(-1, 1)
+            self.tri(p, -5.6, 3.4, 5.2); p.drawRoundedRect(QRectF(5, -5.2, 1.4, 10.4), 0.7, 0.7)
+        p.end()
+
+    def tri(self, p, x0, x1, h):
+        q = QPainterPath(); q.moveTo(x0, -h); q.lineTo(x1, 0); q.lineTo(x0, h); q.closeSubpath(); p.drawPath(q)
+
+
 class MediaBar(QWidget):
-    """⏮ ⏯ ⏭ + track title, shown when the cursor hovers the spider while music plays."""
+    """Back, play/pause, next + track title, shown when the cursor hovers the spider while music plays."""
     def __init__(self, partner):
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
-        self.p = partner; self.setAttribute(Qt.WA_TranslucentBackground); self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.p = partner; self.setAttribute(Qt.WA_TranslucentBackground); self.setAttribute(Qt.WA_ShowWithoutActivating); self.pressed_at = 0; self.paused_at = 0
         box = QFrame(self); box.setObjectName("m")
-        box.setStyleSheet("QFrame#m{background:rgba(12,14,18,240);border:1px solid #2f5a4b;border-radius:14px}"
-                          "QLabel{color:#e1f5ee;font-size:11px} QPushButton{background:transparent;color:#7cf2c6;border:0;font-size:17px;padding:2px 6px}"
-                          "QPushButton:hover{color:white}")
-        h = QHBoxLayout(box); h.setContentsMargins(10, 4, 10, 4); h.setSpacing(2)
-        for txt, vk in (("⏮", VK_PREV), ("⏯", VK_PLAY), ("⏭", VK_NEXT)):
-            b_ = QPushButton(txt); b_.clicked.connect(lambda _=False, v=vk: (media_key(v), self.p.b.play_move("Drum roll")))
-            h.addWidget(b_)
-        self.lbl = QLabel(""); self.lbl.setMaximumWidth(200); h.addWidget(self.lbl)
+        box.setStyleSheet("QFrame#m{background:rgba(12,14,18,240);border:1px solid #2f5a4b;border-radius:24px} QLabel{color:#e1f5ee;font-size:12px}")
+        h = QHBoxLayout(box); h.setContentsMargins(8, 4, 16, 4); h.setSpacing(4); self.keys = {}
+        for kind, tip, vk in (("prev", "Previous", VK_PREV), ("play", "Pause", VK_PLAY), ("next", "Next", VK_NEXT)):
+            b_ = PlayKey(kind, tip); b_.clicked.connect(lambda _=False, k=kind, v=vk: self.press(k, v)); h.addWidget(b_); self.keys[kind] = b_
+        h.addSpacing(6); self.lbl = QLabel(""); self.lbl.setMaximumWidth(220); h.addWidget(self.lbl)
         box.adjustSize(); self.box = box
+
+    def press(self, kind, vk):
+        if kind == "play":
+            on = not self.keys["play"].on; self.keys["play"].set_playing(on); self.pressed_at = time.time(); self.paused_at = 0 if on else time.time()
+        media_key(vk); self.p.b.play_move("Drum roll")
+
+    def sync(self, playing):
+        """The picture on the button follows the real player, which is read every 2 seconds: right after a press it would still be old."""
+        if time.time() - self.pressed_at > 4.5: self.keys["play"].set_playing(playing)
+        if playing and time.time() - self.pressed_at > 4.5: self.paused_at = 0
+
+    def holding(self):
+        """Paused from here: stay ready for half a minute, so that play can be pressed again."""
+        return time.time() - self.paused_at < 30
 
     def show_for(self, gx, gy, title):
         t = title if len(title) <= 34 else title[:31] + "…"

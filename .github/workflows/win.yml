@@ -40,6 +40,7 @@ jobs:
             Stop-Process -Name PulseDeck -Force -ErrorAction SilentlyContinue; Start-Sleep 2
             $f = if ($c) { $c.FullName } else { "$env:APPDATA\PulseDeck\settings.json" }; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
             [IO.File]::WriteAllText($f, "{`"skin`": `"$k`", `"size`": 90}"); Start-Process $x; Start-Sleep 12; Snap $k }
+      - { name: music bar, timeout-minutes: 2, run: 'python test_bar.py' }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: win, path: pc/installer_out/* }
