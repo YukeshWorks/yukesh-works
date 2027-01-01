@@ -64,26 +64,31 @@ def show(tab,k,swipes=0):
     T((170,432,694,950)[k],1475,6);sh('input tap 888 218');time.sleep(5);p=find('Add to home screen')
     if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(7)
     last();log(tab,swipes,k,'pin',bool(p),'moving',moving(8));shot(f'h_{tab[:2]}{swipes}{k}')
-log('install 2.7',sh('!adb install test/pd27.apk')[-10:].strip());time.sleep(30)
-pin(kick);last();log('2.7 widget',moving(8));log('2.7 alarms\n',alarms())
-sh('logcat -c');t=S.run('adb install -r test/pd2.apk',shell=True,capture_output=True,text=True);log('UPDATE to 2.8:',t.stdout.strip()[-10:],t.stderr[-200:],ver());time.sleep(15);last();log('still moving',moving(8));shot('q_kick');log('2.8 alarms\n',alarms())
-sh('logcat -c')
-def saver(on):
-    if on: sh('dumpsys battery unplug');sh('settings put global low_power 1')
-    else: sh('settings put global low_power 0');sh('dumpsys battery reset')
-def watch(name,want,sec,every=8):
-    t0=time.time();n=0
-    while time.time()-t0<sec:
-        m=int(moving(6)[0]);n+=1
-        log('   ',name,int(time.time()-t0),'s moving',m,sh('dumpsys power | grep -E "mWakefulness=|mBatterySaverEnabled|mIsPowered"').split());
-        if (m>3)==want: break
-        time.sleep(every)
-    shot('w_'+name);pdlog()
-F='/data/data/app.pulsedeck/shared_prefs/keep.xml'
-for turn in (1,2):
-  last();shot('n_before');sh('am force-stop app.pulsedeck');time.sleep(3);log(sh('cat '+F))
-  x=re.sub(r'(name="numbers" value=")\d+',r'\g<1>99999999999',sh('cat '+F).replace('BAT 100','BAT 1'))
-  f=open('/tmp/k.xml','w');f.write(x);f.close();log(S.run(f"adb push /tmp/k.xml /data/local/tmp/k.xml; adb shell 'cat /data/local/tmp/k.xml > {F}'",shell=True,capture_output=True,text=True));log(sh('cat '+F));shot('n_mid')
-  sh('logcat -c');beat();pdlog();log(sh('cat '+F));last();log('after numbers',moving(8));shot('n_after')
-sh('input keyevent SLEEP');time.sleep(2);sh('am kill app.pulsedeck');time.sleep(75);sh('input keyevent WAKEUP');time.sleep(6);last();log('app killed while asleep, woken',moving(8))
-log('alarms at the end\n',alarms());log('warn',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap|TransactionTooLarge|Error inflating RemoteViews" | grep -v Chimera | tail -14'));log('crash',sh('logcat -d -b crash')[-3000:])
+
+def page(n,w=3): time.sleep(w);shot(n)
+log('install 2.8',sh('!adb install test/pd28.apk')[-10:].strip());time.sleep(25)
+pin(kick);last();log('2.8 widget',moving(8));shot('a_old_widget')
+sh('logcat -c');t=S.run('adb install -r test/pd2.apk',shell=True,capture_output=True,text=True);log('UPDATE:',t.stdout.strip()[-10:],t.stderr[-200:],ver());time.sleep(12);last();log('old widget still moving',moving(8));shot('a_after')
+sh('am start -n app.pulsedeck/.Dashboard');page('b_home',9);log('home moving',moving(6));log('resolve',sh('cmd package resolve-activity --brief -c android.intent.category.LAUNCHER app.pulsedeck').split())
+sh('input swipe 540 1900 540 700 400');page('b_home2',2)
+tap('Apps');page('c_apps',6);tap('Last used');page('c_ask');tap('Cancel') or tap('CANCEL')
+sh('input tap 540 400');sh('input text set');page('c_find');sh('input keyevent BACK');time.sleep(1);p=find('Settings');log('found',p)
+if p: sh(f'input tap {p[0]} {p[1]}');page('c_open');sh('input keyevent BACK');time.sleep(1)
+sh('appops set app.pulsedeck GET_USAGE_STATS allow');tap('Last used');page('c_recent')
+tap('Back');page('b_back')
+for t,n in(('Free up memory','d_ram'),('Duplicate files','d_dup'),('Internet speed','d_net'),('Bluetooth and side panel','d_side'),('Phone status widget','d_status')):
+    ok=tap(t,2);page(n,4);log(n,ok);sh('input keyevent BACK');time.sleep(2)
+    if n=='d_side':
+        sh('am start -n app.pulsedeck/.SideHub') ;sh('input swipe 540 1900 540 500 400');page('d_side2',3);sh('input keyevent BACK')
+sh('am start -S -n app.pulsedeck/.Dashboard');time.sleep(6);tap('Change animation');page('e_choose',8)
+tap('Creatures');page('e_creatures',9);tap('Storm Bat');page('e_storm',5);tap('Adjust');page('e_adjust',3);tap('Show memory, battery and storage');page('e_info',5)
+tap('More options');sh('input swipe 540 1900 540 900 400');page('e_more',3);sh('input swipe 540 1900 540 500 400');page('e_more2',3)
+tap('Add to home screen');page('e_pin',4);p=find('Add to home screen');log('pin',p)
+if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(7)
+last();log('new widget moving',moving(8));shot('f_widget')
+sh('am start -S -n app.pulsedeck/.WidgetStudio');time.sleep(6);tap('Spiders');page('e_spiders',9);tap('Pixel');page('e_pixel',9);tap('Water tank');tap('Adjust');page('e_tank',4);tap('Choose');sh('input swipe 950 1020 150 1020 300');time.sleep(1);tap('Mine');page('e_mine',4);tap('Add your own*');page('e_pick',3);sh('input keyevent BACK')
+sh('am start -S -n app.pulsedeck/.Dashboard');time.sleep(6);tap('Phone status widget',2);tap('Add to home screen');time.sleep(3);p=find('Add to home screen');log('pin status',p)
+if p: sh(f'input tap {p[0]} {p[1]}');time.sleep(7)
+last();shot('f_status');tap('Apps');page('f_open_apps',4);last()
+beat();last();log('after the timer',moving(8));offon(20);last();log('after screen off',moving(8))
+log('warn',sh('logcat -d | grep -E " PulseDeck|exceeds maximum bitmap|TransactionTooLarge|Error inflating RemoteViews" | grep -v Chimera | tail -14'));log('crash',sh('logcat -d -b crash')[-3000:])
