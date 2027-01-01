@@ -6,5 +6,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for u in https://your-profile-showcase.vercel.app https://yukeshworks.github.io/yukesh-works; do
-            curl -sSL -o f.exe -w "LIVE %{http_code} %{size_download}\n" $u/downloads/pulsedeck/PulseDeck-Windows-Setup.exe; echo "LIVE $(sha256sum f.exe | cut -d' ' -f1) $u"; done
+          D=downloads/pulsedeck/PulseDeck-Windows-Setup.exe
+          for u in https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Windows-Setup.exe https://your-profile-showcase.vercel.app/$D https://yukeshworks.github.io/yukesh-works/$D; do
+            curl -sSL -o f.exe -w "LIVE %{http_code} %{size_download}\n" $u; echo "LIVE $(sha256sum f.exe | cut -c1-16) $u"; done
