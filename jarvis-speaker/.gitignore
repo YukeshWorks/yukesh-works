@@ -1,0 +1,6 @@
+ci/out
+ci/data
+node_modules
+/windows/app
+.gradle
+build

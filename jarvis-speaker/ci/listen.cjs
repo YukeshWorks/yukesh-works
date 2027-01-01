@@ -1,0 +1,5 @@
+// A pretend second speaker joining the phone: is real sound arriving, steadily?
+const W = require('../windows/node_modules/ws'), w = new W('ws://127.0.0.1:9092/ws?v=1&k=' + process.argv[2], { origin: 'http://127.0.0.1:9092' });
+let n = 0, peak = 0, gap = 0, last = null, clicks = [], q = 9999, st = ''; w.on('error', e => console.log('ERROR', e.message));
+w.on('message', (d, b) => { if (!b) { st = String(d); return; } n++; const t = d.readDoubleLE(0), N = (d.length - 16) / 2, R = d.readUInt32LE(8); if (last !== null) gap = Math.max(gap, Math.abs(t - last - 50)); last = t; for (let i = 0; i < N; i++) { const v = Math.abs(d.readInt16LE(16 + i * 2)); if (v > peak) peak = v; if (v > 3000) { if (q > 9600) clicks.push(t + i / R * 1000); q = 0; } else q++; } });
+setTimeout(() => { console.log('pieces', n, 'loudest', peak, 'worst piece timing', gap.toFixed(2), 'ms; beep spacing', clicks.slice(1).map((c, i) => (c - clicks[i]).toFixed(1)).join(' '), '(should be 700)'); console.log(st); process.exit(); }, 9000);

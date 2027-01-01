@@ -1,0 +1,6 @@
+plugins { id 'com.android.application' }
+android { namespace 'app.yukeshworks.jarvisspeaker'; compileSdk 34
+  defaultConfig { applicationId 'app.yukeshworks.jarvisspeaker'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+  compileOptions { sourceCompatibility 17; targetCompatibility 17 }
+  lint { abortOnError false } }
+dependencies { implementation 'com.google.zxing:core:3.5.3' }

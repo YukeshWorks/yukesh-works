@@ -1,0 +1,63 @@
+# Builds and tests JARVIS Speaker. The Android file is unsigned: the signing key is never kept in this repository.
+name: JARVIS Speaker
+on:
+  workflow_dispatch:
+  push: { branches: [claude/jarvis-speaker], paths: ['jarvis-speaker/**', '.github/workflows/jarvis-speaker.yml'] }
+permissions: { contents: write }
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Test the sound engine
+        run: cd jarvis-speaker && javac --release 11 -d /tmp/o android/app/src/main/java/jspk/*.java core-test/T.java && timeout 60 java -cp /tmp/o T host
+      - name: Build
+        run: cd jarvis-speaker/android && gradle :app:assembleRelease :app:assembleDebug :tone:assembleDebug --no-daemon -q && mkdir -p ../ci/out && cp app/build/outputs/apk/release/*.apk ../ci/out/unsigned.apk && cp app/build/outputs/apk/debug/*.apk ../ci/out/app.apk && cp tone/build/outputs/apk/debug/*.apk ../ci/out/tone.apk
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          cd jarvis-speaker/windows && npm i --silent
+          JSPK_DATA=$PWD/../ci/data ALLOW_SELF=1 NO_PLAYER=1 TAP=$PWD/../ci/fake-sound.js nohup node server.js >../ci/out/server.txt 2>&1 &
+      - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, ram-size: 4096M, emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot, script: python3 -u jarvis-speaker/ci/emu.py 2>&1 | tee jarvis-speaker/ci/out/emu.txt }
+      - if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/o2 && cd /tmp/o2 && git init -q && git checkout -q --orphan x && for f in jarvis-speaker/ci/out/unsigned.apk jarvis-speaker/ci/out/*.txt jarvis-speaker/ci/out/*.png; do cp "$GITHUB_WORKSPACE"/$f . 2>/dev/null || true; done
+          git config user.name ci; git config user.email ci@users.noreply.github.com; git add -A; git commit -qm "build output"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:claude/jarvis-speaker-out-android
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - shell: pwsh
+        working-directory: jarvis-speaker/windows
+        run: |
+          $c='C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'; npm i --omit=dev --silent; mkdir app | Out-Null
+          & $c /nologo /optimize /platform:x64 /out:app\SoundTap.exe SoundTap.cs; if($LASTEXITCODE){exit 1}
+          & $c /nologo /optimize /target:winexe /win32icon:icon.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:app\JARVIS Speaker.exe" Launcher.cs; if($LASTEXITCODE){exit 1}
+          cp (Get-Command node).Source app\JarvisSpeakerServer.exe; cp server.js,match.js,package.json app; cp -r public,node_modules app
+          if(-not (Get-Command makensis -EA 0) -and -not (Test-Path 'C:\Program Files (x86)\NSIS\makensis.exe')){ choco install nsis -y --no-progress | Out-Null }
+          & 'C:\Program Files (x86)\NSIS\makensis.exe' /V2 setup.nsi; if($LASTEXITCODE){exit 1}
+          & { Start-Process .\JARVIS-Speaker-Windows-Setup.exe /S -Wait; $d="$env:LOCALAPPDATA\Programs\JARVIS Speaker"; dir $d | Select Name,Length
+          (New-Object -ComObject Shell.Application).MinimizeAll(); $t=Get-Date; Start-Process "$d\JARVIS Speaker.exe"; while(-not (Get-Process | ? MainWindowTitle -like "JARVIS Speaker*") -and ((Get-Date)-$t).TotalSeconds -lt 60){Start-Sleep -m 200}; "window open after $([math]::Round(((Get-Date)-$t).TotalSeconds,1)) s"; Start-Sleep 6
+          $r=(Invoke-WebRequest -UseBasicParsing http://localhost:8090/api/pc).Content | ConvertFrom-Json; "RUNNING networks: $($r.networks.link -join ' ') tap: $($r.tap)"
+          Get-Content "$env:LOCALAPPDATA\JARVIS Speaker\log.txt"
+          Add-Type -A System.Windows.Forms,System.Drawing; $b=New-Object Drawing.Bitmap 1024,768; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$PWD\window.png")
+          $u=New-Object Net.Sockets.UdpClient; $u.Client.SetSocketOption('Socket','ReuseAddress',$true); $u.Client.Bind((New-Object Net.IPEndPoint ([Net.IPAddress]::Any),8091)); $u.Client.ReceiveTimeout=5000; $e=New-Object Net.IPEndPoint ([Net.IPAddress]::Any),0; try{ "ANNOUNCE " + ([Text.Encoding]::UTF8.GetString($u.Receive([ref]$e)) -replace '"k":"\w+"','"k":"…"') }catch{ "no announce heard" }
+          Invoke-WebRequest -UseBasicParsing -Method Post -Headers @{Origin='http://localhost:8090'} http://localhost:8090/api/quit | Out-Null; Start-Sleep 7; "after turning off, still running: " + (@(Get-Process JarvisSpeakerServer,SoundTap,'JARVIS Speaker' -EA 0).Name -join ',')
+          Start-Process "$d\Uninstall.exe" '/S' -Wait; Start-Sleep 5; "after uninstall, files left: $(Test-Path "$d\server.js")" } 2>&1 | Out-String -Width 200 | Tee-Object test.txt
+      - if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/o2 && cd /tmp/o2 && git init -q && git checkout -q --orphan x && for f in jarvis-speaker/windows/JARVIS-Speaker-Windows-Setup.exe jarvis-speaker/windows/window.png jarvis-speaker/windows/test.txt; do cp "$GITHUB_WORKSPACE"/$f . 2>/dev/null || true; done
+          git config user.name ci; git config user.email ci@users.noreply.github.com; git add -A; git commit -qm "build output"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:claude/jarvis-speaker-out-windows

@@ -1,0 +1,3 @@
+package app.yukeshworks.tone;
+import android.app.Activity; import android.media.*; import android.os.Bundle;
+public class T extends Activity { @Override protected void onCreate(Bundle b) { super.onCreate(b); int R = 48000; short[] x = new short[R * 7 / 10]; for (int i = 0; i < 2400; i++) x[i] = (short) (Math.sin(i * .1) * 16000); AudioTrack t = new AudioTrack.Builder().setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()).setAudioFormat(new AudioFormat.Builder().setSampleRate(R).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()).setBufferSizeInBytes(x.length * 2).setTransferMode(AudioTrack.MODE_STATIC).build(); t.write(x, 0, x.length); t.setLoopPoints(0, x.length, -1); t.play(); } }

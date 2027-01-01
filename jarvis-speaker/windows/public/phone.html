@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c0a1f"><title>JARVIS Speaker</title><style>
+:root{--ink:#0c0a1f;--panel:#17133a;--line:#332b6b;--hot:#ff2e88;--pale:#ffb3d4;--cyan:#4de8ff;--text:#f7f3ff;--dim:#aaa2d0}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;background:var(--ink);color:var(--text);font:17px/1.45 system-ui,Roboto,sans-serif;display:grid;align-content:center;justify-items:center;gap:26px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}
+#big{position:relative;width:min(80vw,340px);aspect-ratio:1;border-radius:50%;background:var(--panel);display:grid;place-items:center;box-shadow:6px 5px 0 -1px var(--cyan)}
+#big i{position:absolute;border-radius:50%}#big i:nth-child(1){inset:6%;background:#a3155a}#big i:nth-child(2){inset:13%;background:var(--hot)}#big i:nth-child(3){inset:20%;background:var(--pale)}
+#big b{position:relative;width:52%;aspect-ratio:1;border-radius:50%;background:var(--ink);display:grid;place-items:center;font-size:23px;line-height:1.15;font-weight:800;padding:14px}
+#big i{transform:scale(var(--k,1))}
+h1{font-size:25px;line-height:1.2;margin:0;font-weight:800}#d{margin:6px 0 0;color:var(--dim);max-width:32ch}.row{display:flex;gap:12px}.row button{background:var(--panel);min-height:52px;border-radius:14px;padding:0 22px;font-weight:700}
+.mt{min-height:56px;border-radius:14px;background:var(--cyan);color:#00222a;font-weight:800}.mt:disabled{opacity:.5}#mn{margin:-6px 0 0;font-size:15px;color:var(--dim)}summary{color:var(--dim);font-size:15px;min-height:44px;display:grid;place-items:center;cursor:pointer}.more{width:100%;max-width:340px;display:grid;gap:16px}label{font-size:15px;color:var(--dim)}input{width:100%;accent-color:var(--hot);height:32px}
+</style></head><body>
+<button id="big"><i></i><i></i><i></i><b id="bt">Tap to play</b></button>
+<div role="status"><h1 id="h">Ready</h1><p id="d">One tap and this phone becomes a speaker.</p></div>
+<div class="more" id="more" hidden><div class="row" style="justify-content:center"><button id="pl">Play / Pause</button><button id="nx">Next</button></div><button id="mt" class="mt">Match all phones</button><p id="mn">A microphone listens for a few seconds while each phone beeps. Nothing is saved.</p><details><summary>Adjust this phone by hand</summary><input id="trim" aria-label="Adjust this phone" type="range" min="-500" max="500" step="5" value="0"></details></div>
+<script src="/sync.js"></script><script>
+const $=i=>document.getElementById(i);let key=new URLSearchParams(location.search).get('k');try{if(key)localStorage.setItem('k',key);else key=localStorage.getItem('k')}catch{}
+let ver='',mode='off',st=null,lock=null;const L=new Listener(key,s=>{mode=s;draw()},s=>{if(ver&&s.v!==ver)return location.reload();ver=s.v;st=s;draw()});
+function draw(){const on=mode!=='off';$('more').hidden=!on;$('bt').textContent=on?'Stop':'Tap to play';let h='Ready',d='One tap and this phone becomes a speaker.';
+ if(on){if(!st||mode==='lost'){h=mode==='lost'?'Can’t connect':'Connecting…';d='Check that this phone is on the same Wi-Fi. It keeps trying by itself.'}else if(st.sound){h='Playing';d=st.phones>1?`${st.phones} phones together. Keep this page open.`:'Keep this page open.'}else{h='Connected';d=st.tap?'Now play a song.':'Getting the sound ready…'}}
+ $('mt').disabled=!st||st.matching||st.phones<2;$('mt').textContent=st&&st.matching?'Matching…':'Match all phones';$('mn').textContent=st&&st.match?st.match:st&&st.phones<2?'Connect one more phone to match them.':'A microphone listens for a few seconds while each phone beeps. Nothing is saved.';if(on&&st&&st.matching){h='Matching…';d='Turn the volume up and keep the phones close together.'}
+ $('h').textContent=h;$('d').textContent=d}
+$('big').onclick=()=>mode==='off'?L.start():(st=null,L.stop());$('pl').onclick=()=>L.send({do:'play'});$('nx').onclick=()=>L.send({do:'next'});setInterval(()=>{if(mode==='on'){const q=L.steady,w=q.w.map(x=>x[1]);L.send({stats:{...L.stats,err:Math.round(L.stats.err*1e4)/10,rtt:Math.round(Math.min(...L.clock.s.map(x=>x.rtt))),trim:L.trim,lag:Math.round(q.lag),lumps:Math.round(Math.max(...w)-Math.min(...w)),rate:L.ctx.sampleRate}})}},10000);
+const keep=v=>{L.trim=v;$('trim').value=v;try{localStorage.setItem('trim3',v)}catch{}};try{keep(+localStorage.getItem('trim3')||0)}catch{keep(0)}
+$('trim').oninput=()=>keep(+$('trim').value);L.ontrim=keep;$('mt').onclick=()=>L.send({do:'match'});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode!=='off')L.ctx.resume()});
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>$('big').style.setProperty('--k',mode==='off'?1:(1+Math.min(.06,L.level*.12)).toFixed(3)),83);
+</script></body></html>
