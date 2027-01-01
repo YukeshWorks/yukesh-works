@@ -1,0 +1,14 @@
+name: winpub
+on: { push: { branches: [apk-ci], paths: ['.github/workflows/winpub.yml'] } }
+permissions: { contents: write, actions: read }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: win, path: dl, run-id: 53176605221, github-token: '${{ github.token }}' }
+      - run: |
+          set -euo pipefail
+          F=$(find dl -name 'PulseDeck-Setup-2.5.0.exe'); mkdir -p winout; cp "$F" winout/PulseDeck-Windows-Setup.exe; (cd winout; sha256sum *.exe | tee sha.txt); rm -rf dl
+          git config user.name ci; git config user.email ci@users.noreply.github.com; git add -f winout; git commit -qm winout; git pull -q --rebase origin apk-ci; git push -q origin HEAD:apk-ci
