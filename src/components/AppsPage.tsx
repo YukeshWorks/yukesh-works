@@ -31,7 +31,7 @@ const APKS: AppTile[] = [
   { id: "ringshift", name: "RingShift", href: `${BASE}downloads/ringshift/RingShift-1.1.0.apk` },
   { id: "nova", name: "NOVA", href: NOVA_APK },
   { id: "mycloudpc", name: "My Cloud PC", href: `${BASE}downloads/mycloudpc/MyCloudPC-2.2.apk` },
-  { id: "jarvis", name: "JARVIS Speaker", href: `${BASE}downloads/jarvis-speaker/JARVIS-Speaker-1.0.apk` },
+  { id: "jarvis", name: "JARVIS Speaker", href: `${BASE}downloads/jarvis-speaker/JARVIS-Speaker-1.1.apk` },
   { id: "jarvis-windows", name: "JARVIS for Windows", href: `${BASE}downloads/jarvis-speaker/JARVIS-Speaker-Windows-Setup.exe` },
 ];
 
