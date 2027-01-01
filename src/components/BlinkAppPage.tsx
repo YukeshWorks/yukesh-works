@@ -13,7 +13,7 @@ import bg from "@/assets/art/bg-bl1nk.webp";
 import bgMd from "@/assets/art/bg-bl1nk-md.webp";
 
 const APK_URL = appFile(DOWNLOADS.bl1nk);
-const VERSION = "1.23";
+const VERSION = "1.24";
 const SIZE = "24.4 MB";
 
 const features = [
