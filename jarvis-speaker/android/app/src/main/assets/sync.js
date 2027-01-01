@@ -14,8 +14,10 @@ class SteadyClock {
     this.w.push([now, c.currentTime * 1000 - now]); while (this.w[0][0] < now - 4000) this.w.shift();
     if (this.lat.length < 60) { this.lat.push((c.outputLatency || c.baseLatency || 0) * 1000); this.lag = [...this.lat].sort((a, b) => a - b)[this.lat.length >> 1]; }
     if (now - this.t0 < 1200) return;
-    const edge = Math.max(...this.w.map(x => x[1]));
-    if (this.m === null || Math.abs(edge - this.m) > 25) this.m = edge; else this.m += (edge - this.m) * .02;
+    // After an interruption the newest readings sit lower: forget the old ones at once instead of echoing for seconds.
+    const near = Math.max(...this.w.filter(x => x[0] > now - 600).map(x => x[1])); let edge = Math.max(...this.w.map(x => x[1]));
+    if (near < edge - 15 && this.w[this.w.length - 1][0] - this.w[0][0] > 600) { this.w = this.w.filter(x => x[0] > now - 600); edge = near; }
+    if (this.m === null || Math.abs(edge - this.m) > 12) this.m = edge; else this.m += (edge - this.m) * .02;
   }
   // audio time (s) at which to schedule something that must be heard at performance time p (ms)
   at(p) { return (p + this.m - this.lag) / 1000; }
@@ -25,7 +27,7 @@ class Listener {
   start() {
     this.on = true;
     this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-    this.ctx.resume(); this.steady = new SteadyClock(this.ctx); this.timer = setInterval(() => this.steady.sample(), 25);
+    this.ctx.resume(); this.ctx.onstatechange = () => { if (this.on && this.ctx.state !== 'running' && this.ctx.state !== 'closed') setTimeout(() => this.on && this.ctx.resume().catch(() => {}), 300); }; this.steady = new SteadyClock(this.ctx); this.timer = setInterval(() => this.steady.sample(), 25);
     this.connect(); this.cb('wait');
   }
   stop() { this.on = false; clearInterval(this.timer); this.ws?.close(1000, 'stopped by hand'); this.ctx?.close(); this.cb('off'); }

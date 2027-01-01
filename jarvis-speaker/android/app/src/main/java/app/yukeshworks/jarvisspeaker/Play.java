@@ -26,19 +26,26 @@ public final class Play extends Service {
   void locks() { wl = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jspk:play"); wl.acquire(12 * 3600 * 1000L); WifiManager w = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
     int[] kinds = Build.VERSION.SDK_INT >= 29 ? new int[]{ WifiManager.WIFI_MODE_FULL_HIGH_PERF, WifiManager.WIFI_MODE_FULL_LOW_LATENCY } : new int[]{ WifiManager.WIFI_MODE_FULL_HIGH_PERF }; for (int k : kinds) { WifiManager.WifiLock l = w.createWifiLock(k, "jspk" + k); l.acquire(); wf.add(l); } }
   String tag() { return pr.getString("id", ""); }
-  Speaker make(final String trimKey) { Speaker s = new Speaker(new Speaker.Watch() {
+  volatile String trimKey = "trim";
+  /** Each output (phone speaker, earbuds, Bluetooth speaker) keeps its own matching. */
+  Out.Moved route(final Speaker s) { final String base = trimKey; return type -> { trimKey = base + (type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ? "" : ":" + type); s.trim = pr.getFloat(trimKey, 0); }; }
+  final BroadcastReceiver volume = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { hush(); } };
+  /** While sharing, this phone's early original must stay silent, or it echoes. A volume key then moves the in-time copy instead. */
+  void hush() { if (mode != Mode.HOST || !quiet) return; int v = am.getStreamVolume(AudioManager.STREAM_MUSIC); if (v == 0) return; try { am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0); am.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_RAISE, 0); } catch (SecurityException e) { } }
+  volatile boolean quiet;
+  Speaker make(final String key) { trimKey = key; Speaker s = new Speaker(new Speaker.Watch() {
       public void status(String j) { phones = J.num(j, "phones") == null ? 0 : J.num(j, "phones").intValue(); sound = J.yes(j, "sound"); matching = J.yes(j, "matching"); String m = J.str(j, "match"); note = m == null ? "" : m; linked = true; changed(); }
       public void trim(double ms) { pr.edit().putFloat(trimKey, (float) ms).apply(); }
       public void closed(String why) { linked = false; changed(); }
       public void listen(final int ms) { new Thread(() -> { Speaker q = sp; Link l = cur; if (q == null || l == null) return; try { Mic.listen(am, J.now() + ms, p -> { Double t = q.serverTime(p.at); if (t != null) l.sound(new Frame(t, p.rate, 0, p.x).pack()); }); } catch (Exception e) { } }, "jspk-ear").start(); } });
-    s.trim = pr.getFloat(trimKey, 0); return s; }
+    s.trim = pr.getFloat(key, 0); return s; }
   volatile Link cur;
-  void speak(final Intent i) { sp = make(i.hasExtra("bt") ? "trimBt" : "trim"); out = new Out(sp, AudioAttributes.USAGE_MEDIA); out.start(); final int my = ++turn; final Speaker s = sp;
+  void speak(final Intent i) { sp = make(i.hasExtra("bt") ? "trimBt" : "trim"); out = new Out(sp, AudioAttributes.USAGE_MEDIA, am, route(sp)); out.start(); final int my = ++turn; final Speaker s = sp;
     new Thread(() -> { while (my == turn) { try {
         StreamLink l; if (i.hasExtra("bt")) { BluetoothDevice d = BluetoothAdapter.getDefaultAdapter().getRemoteDevice(i.getStringExtra("bt")); BluetoothSocket k = d.createRfcommSocketToServiceRecord(BT); k.connect(); l = new BtLink(k.getInputStream(), k.getOutputStream(), k, who, s); }
         else l = WsLink.connect(i.getStringExtra("host"), i.getIntExtra("port", 8090), i.getStringExtra("key"), s);
         if (my != turn) { l.close(); return; } final boolean[] up = { true }; cur = l; s.attach(l); l.begin(); linked = true; changed(); int k = 0;
-        while (my == turn && linked) { Thread.sleep(200); if (++k % 50 == 0) l.text("{\"stats\":{\"app\":\"1.0\",\"missed\":" + s.missed + ",\"jumps\":" + s.jumps + ",\"err\":" + r1(s.err) + ",\"rtt\":" + r1(s.rtt) + ",\"trim\":" + r1(s.trim) + ",\"lag\":" + r1(out == null ? 0 : out.lag) + ",\"clock\":\"" + (out == null ? "" : out.how) + "\",\"level\":" + r1(s.level) + "}}"); }
+        while (my == turn && linked) { Thread.sleep(200); if (++k % 50 == 0) l.text("{\"stats\":{\"app\":\"1.1\",\"missed\":" + s.missed + ",\"jumps\":" + s.jumps + ",\"err\":" + r1(s.err) + ",\"rtt\":" + r1(s.rtt) + ",\"trim\":" + r1(s.trim) + ",\"lag\":" + r1(out == null ? 0 : out.lag) + ",\"clock\":\"" + (out == null ? "" : out.how) + "\",\"hiccups\":" + (out == null ? 0 : out.hiccups) + ",\"shifts\":" + (out == null || out.clock == null ? 0 : out.clock.shifts) + ",\"level\":" + r1(s.level) + "}}"); }
       } catch (Exception e) { linked = false; } changed(); try { Thread.sleep(900); } catch (InterruptedException e) { } } }, "jspk-join").start(); }
   static double r1(double d) { return Double.isNaN(d) || Double.isInfinite(d) ? 0 : Math.round(d * 10) / 10.0; }
   void share(int code, Intent data) throws Exception {
@@ -52,8 +59,8 @@ public final class Play extends Service {
     find = new Find(); find.announce(Build.MODEL, h.port, key, tag()); blue(h); linked = true;
     // Silence the early original and play this phone's own copy in time with the others.
     int v = am.getStreamVolume(AudioManager.STREAM_MUSIC), vm = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), a = am.getStreamVolume(AudioManager.STREAM_ALARM), x = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
-    pr.edit().putInt("music", v).putInt("alarm", a).putBoolean("moved", true).commit(); try { am.setStreamVolume(AudioManager.STREAM_ALARM, Math.max(1, Math.round((float) v / vm * x)), 0); } catch (SecurityException e) { } am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
-    sp = make("trimOwn"); own(h, sp); out = new Out(sp, AudioAttributes.USAGE_ALARM); out.start(); final int my = ++turn; final MediaProjection m = mp; new Thread(() -> capture(m, h, my), "jspk-capture").start(); }
+    pr.edit().putInt("music", v).putInt("alarm", a).putBoolean("moved", true).commit(); try { am.setStreamVolume(AudioManager.STREAM_ALARM, Math.max(1, Math.round((float) v / vm * x)), 0); } catch (SecurityException e) { } am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0); quiet = true; IntentFilter vf = new IntentFilter("android.media.VOLUME_CHANGED_ACTION"); if (Build.VERSION.SDK_INT >= 33) registerReceiver(volume, vf, RECEIVER_EXPORTED); else registerReceiver(volume, vf);
+    sp = make("trimOwn"); own(h, sp); out = new Out(sp, AudioAttributes.USAGE_ALARM, am, route(sp)); out.start(); final int my = ++turn; final MediaProjection m = mp; new Thread(() -> capture(m, h, my), "jspk-capture").start(); }
   void own(final Host h, final Speaker s) { final Link[] hs = new Link[1]; final Link mine = new Link() { public void text(String t) { h.onText(hs[0], t); } public void sound(byte[] f) { } public void close() { } public String name() { return "this phone"; } };
     hs[0] = new Link() { public void text(String t) { s.onText(mine, t); } public void sound(byte[] f) { s.onSound(mine, f); } public void close() { } public String name() { return "this phone"; } }; own = mine; h.join(hs[0]); s.attach(mine); }
   @android.annotation.TargetApi(29) void capture(MediaProjection m, Host h, int my) { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO); int R = 48000, n = 2400; AudioRecord r = null;
@@ -66,6 +73,6 @@ public final class Play extends Service {
   void match() { if (mode == Mode.HOST && host != null) host.match(); else { Link l = cur; if (l != null) l.text("{\"do\":\"match\",\"ear\":" + (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) + "}"); } }
   void key(String k) { Host h = host; if (h != null) h.keys.press(k); else { Link l = cur; if (l != null) l.text("{\"do\":\"" + k + "\"}"); } }
   static void restore(Context c) { SharedPreferences p = c.getSharedPreferences("s", 0); if (!p.getBoolean("moved", false)) return; AudioManager a = (AudioManager) c.getSystemService(AUDIO_SERVICE); try { a.setStreamVolume(AudioManager.STREAM_MUSIC, p.getInt("music", 5), 0); a.setStreamVolume(AudioManager.STREAM_ALARM, Math.max(1, p.getInt("alarm", 5)), 0); } catch (SecurityException e) { } p.edit().putBoolean("moved", false).commit(); }
-  void clear() { boolean was = mode == Mode.HOST; mode = Mode.OFF; turn++; linked = sound = matching = false; phones = 0; note = ""; if (sp != null) sp.detach(); sp = null; cur = null; if (out != null) out.run = false; out = null; if (find != null) find.stop(); find = null; Host h = host; host = null; if (h != null) h.stop(); try { if (bs != null) bs.close(); } catch (IOException e) { } bs = null; if (mp != null) { MediaProjection m = mp; mp = null; m.stop(); } if (was) restore(this); if (wl != null && wl.isHeld()) wl.release(); wl = null; for (WifiManager.WifiLock l : wf) if (l.isHeld()) l.release(); wf.clear(); }
+  void clear() { boolean was = mode == Mode.HOST; if (quiet) { quiet = false; try { unregisterReceiver(volume); } catch (Exception e) { } } mode = Mode.OFF; turn++; linked = sound = matching = false; phones = 0; note = ""; if (sp != null) sp.detach(); sp = null; cur = null; if (out != null) out.run = false; out = null; if (find != null) find.stop(); find = null; Host h = host; host = null; if (h != null) h.stop(); try { if (bs != null) bs.close(); } catch (IOException e) { } bs = null; if (mp != null) { MediaProjection m = mp; mp = null; m.stop(); } if (was) restore(this); if (wl != null && wl.isHeld()) wl.release(); wl = null; for (WifiManager.WifiLock l : wf) if (l.isHeld()) l.release(); wf.clear(); }
   @Override public void onDestroy() { clear(); me = null; changed(); }
 }

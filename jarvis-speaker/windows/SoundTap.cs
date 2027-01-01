@@ -56,7 +56,7 @@ static class SoundTap {
     try {
       while (!quit) {
         Thread.Sleep(8);
-        if (!mic && wantMute != muted) { if (wantMute) { bool was; vol.GetMute(out was); if (!was) { vol.SetMute(true, IntPtr.Zero); muted = true; } else if (tick % 100 == 0) { } } else { vol.SetMute(false, IntPtr.Zero); muted = false; } }
+        if (!mic && tick % 12 == 0) { if (wantMute) { bool was; vol.GetMute(out was); if (!was) { vol.SetMute(true, IntPtr.Zero); muted = true; } } else if (muted) { vol.SetMute(false, IntPtr.Zero); muted = false; } } // checked ten times a second: a volume key would unmute it and cause an echo
         if (++tick % 100 == 0 && !mic) { IMMDevice d2; string id2; if (en.GetDefaultAudioEndpoint(0, 1, out d2) < 0) return; d2.GetId(out id2); if (id2 != id) return; }
         int p; Check(cap.GetNextPacketSize(out p));
         while (p > 0) {

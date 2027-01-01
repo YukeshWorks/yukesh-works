@@ -18,11 +18,16 @@ def tap(rx,tries=8):
 print(a('install','-g','-t','jarvis-speaker/ci/out/app.apk'),a('install','-t','jarvis-speaker/ci/out/tone.apk'))
 sh('logcat -c'); K=json.load(open('jarvis-speaker/ci/data/config.json'))['key']
 sh(f'am start -n {P}/.Main'); time.sleep(5); shot('1-start')
-sh(f"am start -a android.intent.action.VIEW -d 'jspk://10.0.2.2:8090/?k={K}'"); time.sleep(2); tap('Tap to play'); time.sleep(8); shot('2-speaker'); sh('input keyevent 26'); time.sleep(25); sh('input keyevent 26'); sh('wm dismiss-keyguard'); time.sleep(2); shot('3-after-screen-off'); tap('^\\|?Stop|Stop$'); time.sleep(2)
+sh(f"am start -a android.intent.action.VIEW -d 'jspk://10.0.2.2:8090/?k={K}'"); time.sleep(2); tap('Tap to play'); time.sleep(8); shot('2-speaker'); sh('input keyevent 26'); time.sleep(12)
+def last(): return open('jarvis-speaker/ci/out/server.txt').read().strip().splitlines()[-1]
+print('BEFORE',last())
+for i in range(3): sh(f"cmd notification post -S bigtext -t Ping tag{i} 'message {i}'"); time.sleep(3)
+time.sleep(9); print('AFTER 3 NOTIFICATIONS',last())
+print('call',a('emu','gsm','call','5551234')); time.sleep(7); print('mode',re.findall(r'mMode[^\n]*|Audio mode[^\n]*|- mode[^\n]*',sh('dumpsys audio'))[:3]); print('DURING CALL',last()); a('emu','gsm','cancel','5551234'); time.sleep(14); print('AFTER CALL',last()); sh('input keyevent 26'); sh('wm dismiss-keyguard'); time.sleep(2); shot('3-after-screen-off'); tap('^\\|?Stop|Stop$'); time.sleep(2)
 print('--- HOST'); sh('am start -n app.yukeshworks.tone/.T'); time.sleep(2); sh(f'am start -n {P}/.Main'); time.sleep(2)
 print('music before',re.findall(r'volume is \S+',sh('cmd media_session volume --stream 3 --get'))); tap('Share this phone'); time.sleep(3); shot('4-consent')
 if not tap('^(Start now|Start recording|Start|Share screen)\\|',5): shot('4b')
-time.sleep(6); shot('5-sharing'); print('music while sharing',re.findall(r'volume is \S+',sh('cmd media_session volume --stream 3 --get')))
+time.sleep(6); shot('5-sharing'); [sh('input keyevent 3'), sh('input keyevent 24'), time.sleep(2)]; print('after volume key outside the app:',re.findall(r'volume is \S+',sh('cmd media_session volume --stream 3 --get'))); sh(f'am start -n {P}/.Main'); time.sleep(2); print('music while sharing',re.findall(r'volume is \S+',sh('cmd media_session volume --stream 3 --get')))
 key=re.search(r'name="key">(\w+)',sh(f'run-as {P} cat shared_prefs/s.xml')); print('key',bool(key)); a('forward','tcp:9092','tcp:8092')
 if key: x=sp.Popen(['node','jarvis-speaker/ci/listen.cjs',key.group(1)],stdout=sp.PIPE,stderr=sp.STDOUT,text=True); time.sleep(5); shot('6-joined'); print(x.communicate()[0])
 tap('Match all'); time.sleep(16); shot('7-match'); tap('Stop'); time.sleep(2); print('music after',re.findall(r'volume is \S+',sh('cmd media_session volume --stream 3 --get'))); shot('8-end')

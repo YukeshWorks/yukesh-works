@@ -7,11 +7,11 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 Icon "icon.ico"
 UninstallIcon "icon.ico"
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.1.0.0"
 VIAddVersionKey "ProductName" "${N}"
 VIAddVersionKey "CompanyName" "Yukesh Kumar"
 VIAddVersionKey "FileDescription" "${N} setup"
-VIAddVersionKey "FileVersion" "1.0"
+VIAddVersionKey "FileVersion" "1.1"
 VIAddVersionKey "LegalCopyright" "Yukesh Kumar"
 Page instfiles
 UninstPage instfiles
@@ -30,7 +30,7 @@ Section
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\JarvisSpeaker" "DisplayName" "${N}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\JarvisSpeaker" "Publisher" "Yukesh Kumar"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\JarvisSpeaker" "DisplayVersion" "1.0"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\JarvisSpeaker" "DisplayVersion" "1.1"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\JarvisSpeaker" "DisplayIcon" "$INSTDIR\${N}.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\JarvisSpeaker" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
