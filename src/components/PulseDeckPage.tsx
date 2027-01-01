@@ -43,7 +43,7 @@ const features = [
   { icon: Sparkles, title: "Always alive", text: "Every creature breathes, glows and moves on its own, with 29+ moves and tricks of its own." },
   { icon: MousePointerClick, title: "Reacts to you", text: "Looks at your cursor, runs if you chase it, and loves being petted with a quick wiggle." },
   { icon: Bug, title: "Message bugs", text: "Unread WhatsApp, Gmail, Telegram or Discord? A glowing bug gets caught in its home. Click to open." },
-  { icon: Music, title: "Music mode", text: "Hover while music plays for ⏮ ⏯ ⏭ controls; it dances on the beat." },
+  { icon: Music, title: "Music mode", text: "Hover while music plays for back, pause and next. Spiders dance to the mood of the song." },
   { icon: Timer, title: "Focus guard", text: "Start a focus timer and it calls out YouTube or Instagram if they sneak in." },
   { icon: Clipboard, title: "Clipboard pocket", text: "Your last 10 copies, text and images. Drag them into any app, star the ones to keep." },
 ];
@@ -63,7 +63,7 @@ const PulseDeckPage = () => {
         {/* hero: one creature at a time sits in the painted web */}
         <div className="page-hero relative">
           <h1 className="page-title">Pulse<b>Deck</b></h1>
-          <p className="mt-3 text-sm text-foreground/75">Windows, browser and Android. Version 2.0, free.</p>
+          <p className="mt-3 text-sm text-foreground/75">Windows, browser and Android. Free.</p>
           <p className="page-lede">
             Tiny living creatures for your screen. They roam the edge of your desktop or browser, react to you,
             and quietly help: unread messages, music, focus and your clipboard.
