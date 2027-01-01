@@ -1,0 +1,21 @@
+
+Name                    Length
+----                    ------
+node_modules            
+public                  
+JARVIS Speaker.exe      62976
+JarvisSpeakerServer.exe 91081032
+match.js                2249
+package.json            108
+server.js               17100
+SoundTap.exe            10240
+Uninstall.exe           96217
+window open after 5.1 s
+RUNNING networks: http://10.1.0.80:8090/?k=1acd574caa tap: False
+6:58:49 PM  JARVIS Speaker is on: http://10.1.0.80:8090/?k=1acd574caa
+6:58:49 PM  Element not found. (Exception from HRESULT: 0x80070490)
+ANNOUNCE JSPK1{"name":"runnervm8z2it","port":8090,"k":"…","id":"8b6e9855"}
+after turning off, still running: 
+after uninstall, files left: False
+
+
