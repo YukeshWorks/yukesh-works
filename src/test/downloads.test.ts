@@ -10,7 +10,7 @@ describe("app downloads", () => {
   });
   it("sends old links to the file's new place", () => {
     const old = {
-      "/yukesh-works/downloads/BL1NK.apk": "BL1NK-Island-1.23.apk",
+      "/yukesh-works/downloads/BL1NK.apk": "BL1NK-Island-1.24.apk",
       "/yukesh-works/nova/NOVA-1.0.apk": "NOVA-2.2.apk", "/yukesh-works/nova/NOVA-2.2.apk": "NOVA-2.2.apk",
       "/yukesh-works/docuflow/DocuFlow-1.2.0.apk": "DocuFlow-1.3.0.apk", "/yukesh-works/my-gallery/MyGallery-2.1.apk": "MyGallery-2.4.apk",
       "/yukesh-works/downloads/mycloudpc/MyCloudPC-2.0.apk": "MyCloudPC-2.0.apk", "/downloads/pulsedeck/PulseDeck-Android-2.3.apk": "PulseDeck-Android-2.8.apk",
