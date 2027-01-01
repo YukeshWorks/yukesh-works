@@ -19,7 +19,7 @@ A personal portfolio and interactive playground for Yukesh Kumar.
 
 | Category | Project | Code |
 | --- | --- | --- |
-| Phone and PC apps | BL1NK | `mindful-life-hub-62` (private) |
+| Phone and PC apps | BL1NK | `mindful-life-hub-62` (private), branch `blink-island` |
 | Phone and PC apps | PulseDeck, PulseDeck AOD | `android-pulsedeck-widget/`, `android-aod/`, `public/aod/`, `public/extension/` |
 | Phone and PC apps | RingShift | `shuffle-`, branch `ringshift` |
 | Phone and PC apps | Dayshift | APK in `public/downloads/dayshift`; source saved in Notion |
