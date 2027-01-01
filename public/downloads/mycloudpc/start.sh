@@ -67,10 +67,10 @@ git config --global user.name >/dev/null || git config --global user.name "$me"
 git config --global user.email >/dev/null || git config --global user.email "$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
 
 # Bring older copies up to date, unless you changed these files yourself.
-parts=(bin desktop phone .devcontainer)
+parts=(bin desktop phone .devcontainer .claude .mcp.json CLAUDE.md)
 git -C "$dir" pull -q --ff-only 2>/dev/null || true
 if [ -z "$(git -C "$dir" status --porcelain)" ] && ! git -C "$dir" log --format=%s -- "${parts[@]}" | grep -qvxE 'My cloud PC|Update My Cloud PC'; then
-  for p in "${parts[@]}"; do cp -R "$tmp/$p/." "$dir/$p/"; done
+  for p in "${parts[@]}"; do cp -R "$tmp/$p" "$dir/"; done
   git -C "$dir" add -A
   if ! git -C "$dir" diff --cached --quiet; then
     git -C "$dir" commit -q -m "Update My Cloud PC"
@@ -79,5 +79,5 @@ if [ -z "$(git -C "$dir" status --porcelain)" ] && ! git -C "$dir" log --format=
 fi
 
 bash "$dir/phone/setup.sh"
-"$PREFIX/bin/pc" cloud desktop
+"$PREFIX/bin/pc" computer
 echo "On a phone that is not yours, sign out when you finish: gh auth logout"
