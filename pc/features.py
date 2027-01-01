@@ -454,7 +454,7 @@ class Partner(QObject):
         self.notion = NotionSync(buddy); self.qnote = QuickNote(self); self.hk_prev = False
         self.favs = self._load_favs()          # starred text clips: never drop out
         self.panel = ClipPanel(self); self.icon = PocketIcon(self)
-        self.notify = NotifyWatcher(self); self.media = Media(); self.mbar = MediaBar(self); self.mbar_t = 0; self.beat_prev = 0; self.dance_t = 0
+        self.notify = NotifyWatcher(self); self.media = Media(); self.mbar = MediaBar(self); self.meter = None; self.mbar_t = 0; self.beat_prev = 0; self.dance_t = 0
         self.sync_t = QTimer(self, timeout=lambda: threading.Thread(target=self.notion.flush, daemon=True).start()); self.sync_t.start(5 * 60 * 1000)
         self.chase = None   # created lazily (needs rig images)
         self.focus_end = 0; self.focus_min = 0; self.focus_warn = 0
@@ -465,7 +465,7 @@ class Partner(QObject):
         self.slow = QTimer(self, timeout=self.slow_tick); self.slow.start(2000)
         cb = QApplication.clipboard(); cb.dataChanged.connect(self.on_clip)
         self.dl_dir = os.path.join(os.path.expanduser("~"), "Downloads"); self.dl_known = self._list_dl()
-        self.dl_pending = {}
+        self.dl_pending = {}; self.meter = DownloadMeter(self)
         if os.path.isdir(self.dl_dir):
             self.watch = QFileSystemWatcher([self.dl_dir]); self.watch.directoryChanged.connect(self.on_dl_dir)
 
@@ -594,18 +594,29 @@ class Partner(QObject):
 
     # ---------- media: hover controls + dance to the beat ----------
     def media_tick(self, c, now, d, near):
-        if not self.b.cfg.get("media", True): self.mbar.hide(); return
+        if not self.b.cfg.get("media", True): self.mbar.hide(); self.b.dance = 0.0; return
         m = self.media; self.mbar.sync(m.playing); over = self.mbar.isVisible() and self.mbar.frameGeometry().contains(c)
         if (m.playing or self.mbar.holding()) and d < near * 0.9 and not over:      # it stays still under the mouse
             gx, gy = self.buddy_global(); self.mbar_t = now
             self.mbar.show_for(gx, gy, (m.title + (" — " + m.artist if m.artist else "")) or "Now playing")
         elif self.mbar.isVisible() and now - self.mbar_t > 1.2 and not self.mbar.frameGeometry().adjusted(-15, -15, 15, 15).contains(c):
             self.mbar.hide()
-        if m.playing and self.calm() and not self.b.trick and self.b.wait > 0:
-            pk = m.peak()
-            if pk > 0.35 and pk > self.beat_prev * 1.35 and now - self.dance_t > 0.45:      # a beat: bounce on it
-                self.dance_t = now; self.b.play_move("Bounce" if random.random() < 0.7 else "Dance")
-            self.beat_prev = pk * 0.6 + self.beat_prev * 0.4
+        self.groove(m, now)
+
+    def groove(self, m, now):
+        """Keeps the beat: a steady pulse that is pulled towards the loud hits of the song. The creature dances on it, whichever it is."""
+        b = self.b; dt = min(0.2, max(0.0, now - getattr(self, "_gt", now))); self._gt = now; pk = m.peak() if m.playing and m.meter else 0.0
+        if pk > 0.015: self._loud = now
+        on = m.playing and (not m.meter or now - getattr(self, "_loud", 0) < 1.5)                    # a muted or silent player: no dance
+        b.dance += (1 if on else -1) * dt * 2.5; b.dance = max(0.0, min(1.0, b.dance))
+        if not on: self.beat_prev = 0; return
+        b.beat += dt / b.beat_len; b.beat_at = now; b.loud += ((min(1.0, pk * 1.6) if m.meter else 0.7) - b.loud) * min(1.0, dt * 3)
+        if m.meter and pk > 0.08 and pk > self.beat_prev * 1.22 and now - self.dance_t > 0.28:
+            gap = now - self.dance_t; self.dance_t = now
+            while gap > 0.8: gap /= 2
+            if 0.33 <= gap <= 0.8: b.beat_len += (gap - b.beat_len) * 0.12
+            b.beat -= ((b.beat + 0.5) % 1 - 0.5) * 0.3
+        self.beat_prev = max(pk, self.beat_prev * max(0.0, 1 - dt * 3.5)) if pk > self.beat_prev else self.beat_prev * max(0.0, 1 - dt * 3.5) + pk * min(1.0, dt * 3.5)
 
     # ---------- quick notes + favourites (synced to Notion) ----------
     def save_note(self, text):
@@ -989,7 +1000,7 @@ class Media(QObject):
         try:
             from pycaw.pycaw import AudioUtilities, IAudioMeterInformation
             from comtypes import CLSCTX_ALL
-            dev = AudioUtilities.GetSpeakers(); it = dev.Activate(IAudioMeterInformation._iid_, CLSCTX_ALL, None)
+            dev = AudioUtilities.GetSpeakers(); dev = getattr(dev, "_dev", dev); it = dev.Activate(IAudioMeterInformation._iid_, CLSCTX_ALL, None)
             self.meter = it.QueryInterface(IAudioMeterInformation)
         except Exception: self.meter = None
         self.t = QTimer(self, timeout=lambda: threading.Thread(target=self.refresh, daemon=True).start()); self.t.start(2000)
@@ -1012,10 +1023,69 @@ class Media(QObject):
             self.playing = self.peak() > 0.02                                     # fallback: something is making sound
 
 
+def beside(w, gx, gy, sc, skip=0):
+    """Puts a small bar above the creature (below it in the upper half of the screen); skip leaves room for another bar."""
+    scr = QApplication.primaryScreen().geometry(); gap = 14 + 52 * max(0.5, sc) + skip
+    y = gy - gap - w.height() if gy > scr.center().y() else gy + gap
+    w.move(int(max(scr.left() + 4, min(gx - w.width() / 2, scr.right() - w.width() - 4))), int(max(scr.top() + 2, min(y, scr.bottom() - w.height() - 2))))
+
+
+def nice(n, rate=False):
+    for u in ("B", "KB", "MB", "GB", "TB"):
+        if n < 1000 or u == "TB": break
+        n /= 1024
+    return f"{n:.1f} {u}" if n < 10 and u not in ("B", "KB") else f"{n:.0f} {u}"
+
+
+class DownloadMeter(QWidget):
+    """A tiny pill by the creature while something downloads: speed now, the last seconds as small bars, and how much has arrived."""
+    def __init__(self, partner):
+        super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool | Qt.WindowTransparentForInput)
+        self.p = partner; self.setAttribute(Qt.WA_TranslucentBackground); self.setAttribute(Qt.WA_ShowWithoutActivating); self.setFixedSize(136, 20)
+        self.sizes = {}; self.hist = [0.0] * 10; self.speed = 0.0; self.got = 0; self.grew = 0; self.at = time.time()
+        self.t = QTimer(self, timeout=self.read); self.t.start(1000); self.f = QTimer(self, timeout=self.frame)
+
+    def read(self):
+        """Browsers write to a part file first: how fast those files grow is the download speed."""
+        now = time.time(); dt = max(0.2, now - self.at); self.at = now; new = {}; more = 0
+        if self.p.b.cfg.get("dlmeter", True):
+            for n in self.p.dl_known:
+                if not n.lower().endswith(PARTIAL): continue
+                try: new[n] = os.stat(os.path.join(self.p.dl_dir, n)).st_size
+                except OSError: continue
+                if n in self.sizes: more += max(0, new[n] - self.sizes[n])
+        self.sizes = new; v = more / dt; self.hist = self.hist[1:] + [v]
+        if more > 0: self.grew = now; self.speed = v if self.speed == 0 else self.speed * 0.5 + v * 0.5
+        self.got = sum(new.values())
+        if new and now - self.grew < 5:
+            if not self.isVisible(): self.place(); self.show(); self.f.start(66)
+            keep_top(self)
+        elif self.isVisible(): self.hide(); self.f.stop(); self.speed = 0.0; self.hist = [0.0] * 10
+
+    def place(self):
+        gx, gy = self.p.buddy_global(); bar = self.p.mbar
+        beside(self, gx, gy, self.p.b.size_pct() / 100, bar.height() + 4 if bar.isVisible() else 0)
+
+    def frame(self): self.place(); self.update()
+
+    def paintEvent(self, _):
+        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing); mint = QColor("#7cf2c6"); w, h = self.width(), self.height()
+        p.setPen(QPen(QColor("#2f5a4b"), 1)); p.setBrush(QColor(12, 14, 18, 240)); p.drawRoundedRect(QRectF(0.5, 0.5, w - 1, h - 1), h / 2 - 0.5, h / 2 - 0.5)
+        u = (time.time() * 1.3) % 1; p.save(); p.setClipRect(QRectF(5, 3, 10, h - 6)); p.setPen(QPen(mint, 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))      # an arrow that keeps falling
+        for k in (u - 1, u):
+            y = 10 + k * 14; p.drawLine(QPointF(10, y - 4), QPointF(10, y + 3)); p.drawPolyline([QPointF(7.2, y + 0.4), QPointF(10, y + 3.2), QPointF(12.8, y + 0.4)])
+        p.restore(); f = QFont("Segoe UI"); f.setPixelSize(10); f.setBold(True); p.setFont(f); p.setPen(QColor("#e1f5ee"))
+        p.drawText(QRectF(18, 0, 52, h), Qt.AlignVCenter | Qt.AlignLeft, nice(self.speed) + "/s")
+        top = max(max(self.hist), 1.0); p.setPen(Qt.NoPen)
+        for i, v in enumerate(self.hist):
+            x = 1.5 + 9 * v / top; c = QColor(mint); c.setAlpha(90 + 16 * i); p.setBrush(c); p.drawRoundedRect(QRectF(70 + i * 3, 15 - x, 2, x), 0.8, 0.8)
+        f.setBold(False); f.setPixelSize(9); p.setFont(f); p.setPen(QColor("#8fb5a6")); p.drawText(QRectF(100, 0, 31, h), Qt.AlignVCenter | Qt.AlignRight, nice(self.got).replace(" ", "")); p.end()
+
+
 class PlayKey(QPushButton):
     """A round player button, painted (Windows draws the ⏮ ⏯ ⏭ characters as blue emoji squares)."""
     def __init__(self, kind, tip):
-        super().__init__(); self.kind = kind; self.on = True; self.big = kind == "play"; n = 38 if self.big else 32
+        super().__init__(); self.kind = kind; self.on = True; self.big = kind == "play"; n = 24 if self.big else 20
         self.setFixedSize(n, n); self.setCursor(Qt.PointingHandCursor); self.setFocusPolicy(Qt.NoFocus); self.setToolTip(tip); self.setAccessibleName(tip)
 
     def set_playing(self, on):
@@ -1023,7 +1093,7 @@ class PlayKey(QPushButton):
 
     def paintEvent(self, _):
         p = QPainter(self); p.setRenderHint(QPainter.Antialiasing); n = self.width(); hot = self.underMouse(); k = 0.9 if self.isDown() else 1.0
-        p.translate(n / 2, n / 2); p.scale(k, k); p.setPen(Qt.NoPen); R = n / 2 - 3
+        p.translate(n / 2, n / 2); p.scale(k * 0.63, k * 0.63); n /= 0.63; p.setPen(Qt.NoPen); R = n / 2 - 3
         if self.big:
             g = QRadialGradient(0, 0, n / 2); g.setColorAt(0.7, QColor(124, 242, 198, 150 if hot else 80)); g.setColorAt(1, QColor(124, 242, 198, 0))
             p.setBrush(g); p.drawEllipse(QPointF(0, 0), n / 2, n / 2)
@@ -1049,11 +1119,11 @@ class MediaBar(QWidget):
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
         self.p = partner; self.setAttribute(Qt.WA_TranslucentBackground); self.setAttribute(Qt.WA_ShowWithoutActivating); self.pressed_at = 0; self.paused_at = 0
         box = QFrame(self); box.setObjectName("m")
-        box.setStyleSheet("QFrame#m{background:rgba(12,14,18,240);border:1px solid #2f5a4b;border-radius:24px} QLabel{color:#e1f5ee;font-size:12px}")
-        h = QHBoxLayout(box); h.setContentsMargins(8, 4, 16, 4); h.setSpacing(4); self.keys = {}
+        box.setStyleSheet("QFrame#m{background:rgba(12,14,18,240);border:1px solid #2f5a4b;border-radius:14px} QLabel{color:#e1f5ee;font-size:10px}")
+        h = QHBoxLayout(box); h.setContentsMargins(5, 2, 10, 2); h.setSpacing(2); self.keys = {}
         for kind, tip, vk in (("prev", "Previous", VK_PREV), ("play", "Pause", VK_PLAY), ("next", "Next", VK_NEXT)):
             b_ = PlayKey(kind, tip); b_.clicked.connect(lambda _=False, k=kind, v=vk: self.press(k, v)); h.addWidget(b_); self.keys[kind] = b_
-        h.addSpacing(6); self.lbl = QLabel(""); self.lbl.setMaximumWidth(220); h.addWidget(self.lbl)
+        h.addSpacing(3); self.lbl = QLabel(""); self.lbl.setMaximumWidth(130); h.addWidget(self.lbl)
         box.adjustSize(); self.box = box
 
     def press(self, kind, vk):
@@ -1071,11 +1141,9 @@ class MediaBar(QWidget):
         return time.time() - self.paused_at < 30
 
     def show_for(self, gx, gy, title):
-        t = title if len(title) <= 34 else title[:31] + "…"
+        t = title if len(title) <= 22 else title[:21].rstrip() + "…"
         if self.lbl.text() != t: self.lbl.setText(t); self.box.adjustSize()
         self.resize(self.box.size())
-        scr = QApplication.primaryScreen().geometry()
-        y = gy - 70 - self.height() if gy > scr.center().y() else gy + 50
-        self.move(int(max(4, min(gx - self.width() / 2, scr.right() - self.width() - 4))), int(y))
+        beside(self, gx, gy, self.p.b.size_pct() / 100)
         if not self.isVisible(): self.show()
         keep_top(self)

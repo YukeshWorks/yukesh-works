@@ -301,6 +301,7 @@ class Buddy(QWidget):
                                if R.get("glitch") else {})}
                            if not R.get("code") else None) for k, R in RIG.items()}
         self.trick = None; self.walkstyle = "Walk"; self.rest_count = 0
+        self.dance = 0.0; self.beat = 0.0; self.beat_at = 0.0; self.beat_len = 0.5; self.loud = 0.6          # set by Partner.groove while music plays
         self.hot = False; self.look_at = None; self.look_rot = 0.0; self.carry_until = 0; self.carry_name = ""; self.pet_hearts = 0
         self.rigT = 0.0
         self.web_state, self.web_t, self.angry_on_arrive, self.debris = "rebuild", 0, False, []; self.weave = 0.0
@@ -747,6 +748,35 @@ class Buddy(QWidget):
         for x_, y_, _, _, rot, _, ln in self.debris:
             p.save(); p.translate(x_, y_); p.rotate(rot); p.drawLine(QPointF(-ln / 2, 0), QPointF(ln / 2, 0)); p.restore()
 
+    DANCES = ("sway", "hop", "step", "nod", "shimmy")
+
+    def beat_now(self):
+        """The music is read 16 times a second; in between the beat simply runs on, so the dance is smooth."""
+        import time as _tm
+        return self.beat + min(0.15, max(0.0, _tm.time() - self.beat_at)) / self.beat_len
+
+    def dance_pose(self, box, top):
+        """How the body sits on this beat: (dx, dy, degrees, wide, tall). The step changes every 8 beats. Nothing ever flips over."""
+        e = self.dance * self.dance * (3 - 2 * self.dance) * (0.55 + 0.45 * self.loud); B = self.beat_now(); u = B % 1
+        hit = math.exp(-5 * u) + (0.5 * (u - 0.8) / 0.2 if u > 0.8 else 0); arc = math.sin(math.pi * u); side = 1 if int(B) % 2 else -1
+        turn = math.sin(math.pi * B); k = self.DANCES[int(B // 8) % 5]                          # turn: one way on one beat, the other way on the next
+        if top: return 0, 0, 5 * turn * e, 1 + 0.05 * hit * e, 1 + 0.05 * hit * e                # on the move: only a pulse
+        if k == "sway": v = (0.10 * turn, -0.03 * arc, 11 * turn, 0.04 * hit, -0.07 * hit)
+        elif k == "hop": v = (0.04 * turn, -0.15 * arc, 6 * turn * arc, 0.08 * hit, -0.11 * hit)
+        elif k == "step": v = (0.20 * math.sin(math.pi * B / 2), -0.06 * arc, 5 * side * arc, 0.03 * hit, -0.05 * hit)
+        elif k == "nod": v = (0.02 * turn, 0.05 * hit, 9 * hit - 3, 0.05 * hit, -0.09 * hit)
+        else: v = (0.05 * math.sin(4 * math.pi * B), -0.02 * arc, 5 * math.sin(4 * math.pi * B), 0.04 * hit, -0.05 * hit)
+        if CLIP_SKINS.get(self.cfg.get("skin"), {}).get("kind") == "still": e *= 0.55              # people and little places: gentler
+        return v[0] * box * e, v[1] * box * e * (0.5 if self.in_taskbar() else 1), v[2] * e, 1 + v[3] * e, 1 + v[4] * e
+
+    def dance_legs(self):
+        """For the spiders with real legs: they tap and wave in turn, on the beat."""
+        B = self.beat_now(); u = B % 1; up = math.sin(math.pi * u) * self.dance * (0.6 + 0.4 * self.loud); n = int(B) % 4; side = -1 if int(B) % 2 else 1
+        if int(B // 8) % 2:                                                                      # both front legs up, the others tap
+            L = {(-1, 0): (-50 * up, -230 * up), (1, 0): (50 * up, -230 * up), (side, 3): (30 * side * up, -60 * up), (-side, 2): (0, -50 * up)}
+        else: L = {(side, 0): (60 * side * up, -210 * up), (-side, 1): (0, -80 * up), (side, 2): (0, -60 * up), (-side, 3): (-30 * side * up, -60 * up)}
+        return L
+
     def paintEvent(self, e):
         try: self._paint(e)
         except Exception:
@@ -762,12 +792,17 @@ class Buddy(QWidget):
         box = self.BOX * 0.5 * sc * (1.7 if self.mode == "fight" else 1)
         bob = (0.0 if top else math.sin(self.t * 0.08) * 1.5)   # no screen-bounce while walking
         cx, cy = self.x, self.y + bob
+        D = None
+        if self.dance > 0.01 and self.mode in ("pulse", "hex", "happy"):        # music: everything of the creature moves as one piece, around its feet
+            dx_, dy_, ro_, wi_, ta_ = self.dance_pose(box, top); fy_ = cy + (0 if top else box * 0.42)
+            D = QTransform(); D.translate(cx + dx_, fy_ + dy_); D.rotate(ro_); D.scale(wi_, ta_); D.translate(-cx, -fy_)
         # spider web in its corner (breakable, self-built, styled per skin)
         p.save(); self.draw_web(p, cx, cy, box); p.restore(); p.save()
         if not top and self.mode in ("pulse", "hex", "happy", "angry"):
             if self.cfg.get("skin") not in NO_WEB_SKINS + ("centi",):
-                p.setPen(QPen(QColor(220, 230, 235, 110), 1.1)); p.drawLine(QPointF(cx, 0), QPointF(cx, cy - box * 0.38))
-        p.restore()
+                p.setPen(QPen(QColor(220, 230, 235, 110), 1.1)); p.drawLine(QPointF(cx, 0), D.map(QPointF(cx, cy - box * 0.38)) if D else QPointF(cx, cy - box * 0.38))
+        p.restore(); p.save()
+        if D: p.setTransform(D, True)
         if self.mode == "angry":   # shake + red rage glow
             cx += math.sin(self.t * 1.7) * 3 * (1 if self.mt < 20 else 0.4)
             pass   # (red glow circle removed)
@@ -779,7 +814,7 @@ class Buddy(QWidget):
         want = (self.look_at - 90) if self.look_at is not None else 0.0
         dd = (want - self.look_rot + 180) % 360 - 180; self.look_rot += dd * 0.12
         rig_rest = (self.trick is not None) or (key in ("m", "k", "g", "c") + CREATURE_SKINS and self.mode in ("pulse", "hex", "angry", "happy")) \
-            or (self.look_at is not None and not top) or abs(self.look_rot) > 2
+            or (self.look_at is not None and not top) or abs(self.look_rot) > 2 or (D is not None and key in ("p", "h"))
         if top or rig_rest:
             glow = MV_GLOW = MECH_COL.get(self.cfg.get("glow", "mint"), (124, 242, 198))
             if self.mode == "hex" and key == "m": glow = MECH_COL["violet"]
@@ -798,6 +833,7 @@ class Buddy(QWidget):
                 else:
                     Mv = dict(stride=0.0, lift=0.0, reach=1.0)
                     if R.get("idlewave"): self.rigT += R["speed"] * 0.6; Mv = dict(stride=0.25, lift=0.5, reach=1.0)
+                    if D is not None: Mv["legs"] = self.dance_legs()
                     if self.mode == "angry": Mv = dict(stride=0.0, dx=14 * math.sin(self.t * 1.7), rot=4 * math.sin(self.t * 1.3))
                     if self.mode == "happy": Mv = MV._jump(min(1, self.mt / 12), self.t / 60)
                 ang = self.look_rot if not self.trick else 0
@@ -847,6 +883,7 @@ class Buddy(QWidget):
             r = pm.rect(); k = box / max(r.width(), r.height()); w, h = r.width() * k, r.height() * k
             p.drawPixmap(QRectF(-w / 2, -h / 2, w, h), pm, QRectF(r))
             p.restore()
+        p.restore()
         import time as _tm
         nowt = _tm.time()
         if nowt < self.carry_until:     # (7) carrying the finished download
