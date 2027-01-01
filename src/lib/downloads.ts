@@ -5,7 +5,7 @@ export const WEB_TOOLS_URL = "https://yukeshworks.github.io/yukesh-works/";
 // limits a site to about 1 GB. GitHub refuses single files of 100 MB or more.
 const APP_FILES = "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/";
 export const DOWNLOADS = {
-  bl1nk: "BL1NK-Island-1.22.apk",
+  bl1nk: "BL1NK-Island-1.23.apk",
   docuflow: "DocuFlow-1.3.0.apk",
   gallery: "MyGallery-2.4.apk",
   jarvisWindows: "JARVIS-Speaker-Windows-Setup.exe",
@@ -21,7 +21,7 @@ export const MY_GALLERY_APK = appFile(DOWNLOADS.gallery);
 
 /** Links shared for older versions give the current one. */
 const OLDER: [RegExp, string][] = [
-  [/^BL1NK\.apk$/, DOWNLOADS.bl1nk],
+  [/^BL1NK(-Island-1\.22)?\.apk$/, DOWNLOADS.bl1nk],
   [/^DocuFlow-1\.2\.0\.apk$/, DOWNLOADS.docuflow],
   [/^MyGallery-2\.[0-3]\.apk$/, DOWNLOADS.gallery],
   [/^NOVA-(1\.0|1\.0\.1|2\.0|2\.1)\.apk$/, DOWNLOADS.nova],
