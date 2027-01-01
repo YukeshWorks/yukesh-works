@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUNDLE = getattr(sys, "_MEIPASS", HERE)
 ASSETS = os.path.join(BUNDLE, "assets")
 APPDIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else HERE
-VERSION = "2.5.0"
+VERSION = "2.6.0"
 DATADIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "PulseDeck")
 os.makedirs(DATADIR, exist_ok=True)
 CFG = os.path.join(DATADIR, "settings.json")            # survives updates / reinstalls
@@ -247,7 +247,7 @@ def draw_rig(p, R, img, T, Mv=None, glow=(124, 242, 198)):
 
 
 DEFAULTS = {"size": 55, "tone": 1, "area": "top", "rect": None, "skin": "mech2", "glow": "red",
-            "moves": MV.ALL_MOVES, "trick_rate": 50, "speed": 100}
+            "moves": MV.ALL_MOVES, "trick_rate": 50, "speed": 100, "web_light": 100}
 
 
 def _crash_log(where):
@@ -676,7 +676,16 @@ class Buddy(QWidget):
         if sk == "hex" or (sk == "auto" and self.mode == "hex"): return "void"
         return "silk"
 
+    def silk(self, a):
+        """How strong a thread is drawn, by the web brightness in Settings."""
+        return max(0, min(255, int(a * self.cfg.get("web_light", 100) / 100)))
+
     def draw_web(self, p, cx, cy, box):
+        """Web brightness: below 100% the web is see-through; above it, the same strands are laid over each other again, so they get brighter but not thicker."""
+        k = 1.0 if self.cfg.get("skin") in NO_WEB_SKINS else self.cfg.get("web_light", 100) / 100
+        while k > 0.01: p.save(); p.setOpacity(min(1.0, k)); self.draw_web_once(p, cx, cy, box); p.restore(); k -= 1
+
+    def draw_web_once(self, p, cx, cy, box):
         if self.cfg.get("skin") in NO_WEB_SKINS:        # creatures live in their own home, no web
             import time as _tm
             ax, ay, _ = self.web_anchor(); s = self.web_size()
@@ -792,7 +801,7 @@ class Buddy(QWidget):
         # spider web in its corner (breakable, self-built, styled per skin)
         p.save(); self.draw_web(p, cx, cy, box); p.restore(); p.save(); self.life.draw_nest(p); self.life.draw_lines(p); self.life.draw_flies(p); p.restore(); p.save()
         if not lf and self.mode in ("pulse", "hex", "happy", "angry") and self.cfg.get("skin") not in NO_WEB_SKINS + ("centi",):
-            p.setPen(QPen(QColor(220, 230, 235, 110), 1.1)); at = QPointF(cx, cy - box * 0.38)        # its silk always ends on the spider
+            p.setPen(QPen(QColor(220, 230, 235, self.silk(110)), 1.1)); at = QPointF(cx, cy - box * 0.38)        # its silk always ends on the spider
             if top:                                     # walking: it runs on a line between where it hung and where it will hang
                 at = QPointF(cx, cy + (10 * math.sin(self.t * 0.12) if MV.WALKS.get(self.walkstyle, {}).get("zig") else 0)); p.drawLine(QPointF(self.rail0, 0), D.map(at) if D else at)
                 if abs(self.tx - self.rail0) > 3: p.drawLine(QPointF(self.tx, 0), D.map(at) if D else at)

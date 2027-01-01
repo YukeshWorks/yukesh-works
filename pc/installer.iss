@@ -1,6 +1,6 @@
 ; PulseDeck installer (Inno Setup 6). Built by build_installer.bat
 #define AppName "PulseDeck"
-#define AppVer "2.5.0"
+#define AppVer "2.6.0"
 #define AppExe "PulseDeck.exe"
 
 [Setup]

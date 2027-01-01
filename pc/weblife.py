@@ -290,7 +290,7 @@ class Life:
     def draw_lines(self, p):
         """The silk the spider runs on."""
         if not self.active: return
-        (x0, y0), (x1, y1) = self.hang, self.end; f = self.bridge; p.setPen(QPen(QColor(220, 230, 235, 110), 1.1)); p.setBrush(Qt.NoBrush); p.drawLine(QPointF(x0, 0), QPointF(x0, y0))
+        (x0, y0), (x1, y1) = self.hang, self.end; f = self.bridge; p.setPen(QPen(QColor(220, 230, 235, self.b.silk(110)), 1.1)); p.setBrush(Qt.NoBrush); p.drawLine(QPointF(x0, 0), QPointF(x0, y0))
         ex, ey = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f; d = math.hypot(ex - x0, ey - y0); q = QPainterPath(QPointF(x0, y0)); on = min(abs(self.x - x0), abs(self.x - ex)) > 12 and min(x0, ex) < self.x < max(x0, ex)
         if on and self.mode == "run": q.lineTo(QPointF(self.x, self.y)); q.lineTo(QPointF(ex, ey))
         else: q.quadTo(QPointF((x0 + ex) / 2, (y0 + ey) / 2 + min(26.0, d * 0.05)), QPointF(ex, ey))

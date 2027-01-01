@@ -674,6 +674,11 @@ class Dashboard(QWidget):
         lab = QLabel(f"{self.b.cfg['size']}%")
         def setsize(x): self.b.cfg["size"] = x; lab.setText(f"{x}%"); self.save_cfg(self.b.cfg); self.b.apply_area()
         sl.valueChanged.connect(setsize); h = QHBoxLayout(); h.addWidget(sl); h.addWidget(lab); h.addStretch(); v.addLayout(h)
+        v.addWidget(QLabel("Web brightness"))
+        wb = QSlider(Qt.Horizontal); wb.setRange(10, 300); wb.setSingleStep(5); wb.setPageStep(25); wb.setValue(self.b.cfg.get("web_light", 100)); wb.setMaximumWidth(420); wbl = QLabel(f"{wb.value()}%"); self.web_light = wb
+        def setlight(x): self.b.cfg["web_light"] = x; wbl.setText(f"{x}%"); self.save_cfg(self.b.cfg); self.b.update()
+        wb.valueChanged.connect(setlight); wr = QPushButton("Reset"); wr.clicked.connect(lambda: wb.setValue(100))
+        h = QHBoxLayout(); h.addWidget(wb); h.addWidget(wbl); h.addWidget(wr); h.addStretch(); v.addLayout(h)
         v.addWidget(QLabel("Tone"))
         tone = QComboBox(); tone.addItems(["Clean", "Spicy", "Savage"]); tone.setCurrentIndex(self.b.cfg["tone"]); tone.setMaximumWidth(200)
         tone.currentIndexChanged.connect(lambda i: (self.b.cfg.update(tone=i), self.save_cfg(self.b.cfg), setattr(self.b, "last_key", "")))
