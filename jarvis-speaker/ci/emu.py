@@ -23,7 +23,7 @@ def last(): return open('jarvis-speaker/ci/out/server.txt').read().strip().split
 print('BEFORE',last())
 for i in range(3): sh(f"cmd notification post -S bigtext -t Ping tag{i} 'message {i}'"); time.sleep(3)
 time.sleep(9); print('AFTER 3 NOTIFICATIONS',last())
-print('call',a('emu','gsm','call','5551234')); time.sleep(7); print('mode',re.findall(r'mMode[^\n]*|Audio mode[^\n]*|- mode[^\n]*',sh('dumpsys audio'))[:3]); print('DURING CALL',last()); a('emu','gsm','cancel','5551234'); time.sleep(14); print('AFTER CALL',last()); sh('input keyevent 26'); sh('wm dismiss-keyguard'); time.sleep(2); shot('3-after-screen-off'); tap('^\\|?Stop|Stop$'); time.sleep(2)
+print('call',a('emu','gsm','call','5551234')); time.sleep(5); print(a('emu','gsm','accept','5551234')); sh('input keyevent 5'); time.sleep(7); print('mode',re.findall(r'mMode[^\n]*|Audio mode[^\n]*|- mode[^\n]*',sh('dumpsys audio'))[:3]); print('DURING CALL',last()); a('emu','gsm','cancel','5551234'); time.sleep(14); print('AFTER CALL',last()); sh('input keyevent 3'); sh('input keyevent 224'); sh('wm dismiss-keyguard'); sh(f'am start -n {P}/.Main'); time.sleep(2); shot('3-after-screen-off'); tap('^\\|?Stop|Stop$'); time.sleep(2)
 print('--- HOST'); sh('am start -n app.yukeshworks.tone/.T'); time.sleep(2); sh(f'am start -n {P}/.Main'); time.sleep(2)
 print('music before',re.findall(r'volume is \S+',sh('cmd media_session volume --stream 3 --get'))); tap('Share this phone'); time.sleep(3); shot('4-consent')
 if not tap('^(Start now|Start recording|Start|Share screen)\\|',5): shot('4b')
