@@ -26,6 +26,7 @@ const APKS: AppTile[] = [
   { id: "gallery", name: "My Gallery", href: MY_GALLERY_APK },
   { id: "docuflow", name: "DocuFlow", href: appFile(DOWNLOADS.docuflow) },
   { id: "ringshift", name: "RingShift", href: `${BASE}downloads/ringshift/RingShift-1.1.0.apk` },
+  { id: "dayshift", name: "Dayshift", href: `${BASE}downloads/dayshift/Dayshift-1.0.apk` },
   { id: "nova", name: "NOVA", href: appFile(DOWNLOADS.nova) },
   { id: "mycloudpc", name: "My Cloud PC", href: appFile(DOWNLOADS.myCloudPc) },
   { id: "jarvis", name: "JARVIS Speaker", href: `${BASE}downloads/jarvis-speaker/JARVIS-Speaker-1.1.apk` },
