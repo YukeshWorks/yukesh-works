@@ -1,6 +1,6 @@
 install 2.8 l
 Success
-ACTIVITY app.pulsedeck/.WidgetStudio a9af3d6 pid=5826 userId=0 uid=10192 displayId=0(type=INTERNAL)
+ACTIVITY app.pulsedeck/.WidgetStudio 18ebb77 pid=5633 userId=0 uid=10192 displayId=0(type=INTERNAL)
 pin (831, 2253)
 2.8 widget 8/8
 UPDATE: ll
@@ -10,7 +10,7 @@ home moving 6/6
 resolve ['priority=0', 'preferredOrder=0', 'match=0x108000', 'specificIndex=-1', 'isDefault=false', 'app.pulsedeck/.Dashboard']
 tap Apps (569, 1492)
 tap Last used (942, 207)
-tap CANCEL (709, 1379)
+tap Cancel (713, 1379)
 found (611, 530)
 tap Last used (942, 207)
 tap Back (84, 207)
@@ -24,6 +24,10 @@ tap Bluetooth and side panel (569, 2187)
 d_side True
 tap Phone status widget (569, 2319)
 d_status True
+tap Turn on side panel (540, 1413)
+panel on True
+tap Turn off side panel (540, 1413)
+tap Preview Stickman (540, 1820)
 tap Change animation (540, 603)
 tap Creatures (300, 1093)
 tap Storm Bat (665, 1294)
@@ -44,11 +48,15 @@ tap Phone status widget (569, 2319)
 tap Add to home screen (540, 1165)
 pin status (831, 2253)
 tap Apps (539, 1862)
-after the timer 8/8
+after the timer 7/8
 after screen off 8/8
-warn 01-01 22:07:17.362  6526  6778 I PulseDeck: widgets restarted, saver true
-01-01 22:10:46.452  7416  7728 I PulseDeck: widgets restarted, saver false
-01-01 22:11:23.342  7416  7920 I PulseDeck: widgets restarted, saver true
-01-01 22:13:16.392  8178  8369 I PulseDeck: widgets restarted, saver false
+warn 01-01 22:23:12.251  6341  6563 I PulseDeck: widgets restarted, saver true
+01-01 22:25:12.906   521  2572 D CoreBackPreview: Window{a19ef8c u0 PulseDeck side panel}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1fca424, mPriority=0, mIsAnimationCallback=false}
+01-01 22:25:31.726   521  2577 I InputDispatcher: Channel [Gesture Monitor] edge-swipe (server) is stealing touch from [a19ef8c PulseDeck side panel (server), [Gesture Monitor] swipe-up (server)]
+01-01 22:25:56.327   521   599 D CoreBackPreview: Window{a19ef8c u0 PulseDeck side panel}: Setting back callback null
+01-01 22:25:56.328   521   599 W InputManager-JNI: Input channel object 'a19ef8c PulseDeck side panel (client)' was disposed without first being removed with the input manager!
+01-01 22:27:36.401  7397  7693 I PulseDeck: widgets restarted, saver false
+01-01 22:28:16.246  7397  7890 I PulseDeck: widgets restarted, saver true
+01-01 22:30:14.383  8162  8344 I PulseDeck: widgets restarted, saver false
 
 crash 
