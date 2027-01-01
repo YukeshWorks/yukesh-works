@@ -32,7 +32,7 @@ const creatures = [
 const SHOW = [hex, firefly, mech, glitch];
 
 const downloads = [
-  { icon: Monitor, title: "Windows", sub: "Version 2.5 · Windows 10 / 11", file: DOWNLOADS.pulseWindows, note: "Run it, pick a creature, done." },
+  { icon: Monitor, title: "Windows", sub: "Version 2.6 · Windows 10 / 11", file: DOWNLOADS.pulseWindows, note: "Run it, pick a creature, done." },
   { icon: Chrome, title: "Browser extension", sub: "Chrome, Edge, Brave", file: DOWNLOADS.pulseExtension, note: "It flies, hangs and has a home in the corner that keeps the text you copy.", href: `${import.meta.env.BASE_URL}extension/` },
   { icon: Smartphone, title: "Always-On Display", sub: "Android phone app", file: "PulseDeck AOD", note: "Ghost, jellyfish, dragon heart and more, alive on your black screen.", href: `${import.meta.env.BASE_URL}aod/` },
   { icon: Smartphone, title: "Android", sub: "APK · version 2.8", file: DOWNLOADS.pulseAndroid, note: "Animated widgets, your own GIFs and images, edge panel and RAM tools." },
