@@ -190,12 +190,12 @@ footer{padding:40px 0 110px;text-align:center;color:var(--dim);font-size:14px}
     <div class="step done"><div class="num">1</div><div><p><b>Open your extensions page</b></p><small>Click Copy, paste it in a new tab's address bar, and turn on <b>Developer mode</b> (top-right switch).</small>
       <div class="copy"><code id="url">chrome://extensions</code><button class="btn2" id="cp">Copy</button></div></div></div>
     <div class="step"><div class="num">2</div><div><p><b>Drag the download onto that page</b></p><small>Unzip <b>PulseDeck-Extension</b>, then drag the folder onto the extensions page. Done. Your creature appears on the next website you open.</small><div class="bar"><i id="pb"></i></div></div></div>
-    <p class="note">Didn't download? <a href="../downloads/pulsedeck/PulseDeck-Extension.zip" download>Download again</a></p>
+    <p class="note">Didn't download? <a href="https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Extension.zip" download>Download again</a></p>
   </div>
 </div>
 
 <script>
-const ZIP="../downloads/pulsedeck/PulseDeck-Extension.zip";
+const ZIP="https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Extension.zip";
 const isEdge=/Edg\//.test(navigator.userAgent), isOpera=/OPR\//.test(navigator.userAgent), isBrave=!!navigator.brave;
 const page=isEdge?"edge://extensions":isOpera?"opera://extensions":isBrave?"brave://extensions":"chrome://extensions";
 document.getElementById("url").textContent=page;

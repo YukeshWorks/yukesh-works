@@ -3,7 +3,7 @@ import { Download, ExternalLink } from "lucide-react";
 import { BIOPULSE_URL } from "@/lib/biopulse";
 import { SHATTERED_CROWNS_URL } from "@/lib/shatteredCrowns";
 import { cover } from "@/lib/covers";
-import { MY_GALLERY_APK, WEB_TOOLS_URL } from "@/lib/downloads";
+import { appFile, DOWNLOADS, MY_GALLERY_APK, WEB_TOOLS_URL } from "@/lib/downloads";
 import SceneGlow from "./SceneGlow";
 import Scene from "./Scene";
 import LiveSprite from "./LiveSprite";
@@ -13,9 +13,6 @@ import qr from "@/assets/pulsedeck/upi-qr.png";
 import jarSheet from "@/assets/apps/donate-jar-sheet.webp";
 const BASE = import.meta.env.BASE_URL;
 
-const DOCUFLOW_APK = `${WEB_TOOLS_URL}docuflow/DocuFlow-1.3.0.apk`;
-const NOVA_APK = `${WEB_TOOLS_URL}nova/NOVA-2.2.apk`;
-
 const LOGOS = import.meta.glob<string>("../assets/apps/icons/*.webp", { eager: true, query: "?url", import: "default" });
 const logo = (id: string) => LOGOS[`../assets/apps/icons/${id.replace("-windows", "")}.webp`];
 
@@ -24,15 +21,15 @@ type AppTile = { id: string; name: string; href: string };
 /** Phone and Windows apps: tap to download. */
 const APKS: AppTile[] = [
   { id: "aod", name: "PulseDeck AOD", href: `${BASE}downloads/pulsedeck/PulseDeck-AOD-1.4.apk` },
-  { id: "pulsedeck", name: "PulseDeck", href: `${BASE}downloads/pulsedeck/PulseDeck-Android-2.8.apk` },
-  { id: "bl1nk", name: "BL1NK", href: `${BASE}downloads/BL1NK.apk` },
+  { id: "pulsedeck", name: "PulseDeck", href: appFile(DOWNLOADS.pulseAndroid) },
+  { id: "bl1nk", name: "BL1NK", href: appFile(DOWNLOADS.bl1nk) },
   { id: "gallery", name: "My Gallery", href: MY_GALLERY_APK },
-  { id: "docuflow", name: "DocuFlow", href: DOCUFLOW_APK },
+  { id: "docuflow", name: "DocuFlow", href: appFile(DOWNLOADS.docuflow) },
   { id: "ringshift", name: "RingShift", href: `${BASE}downloads/ringshift/RingShift-1.1.0.apk` },
-  { id: "nova", name: "NOVA", href: NOVA_APK },
-  { id: "mycloudpc", name: "My Cloud PC", href: `${BASE}downloads/mycloudpc/MyCloudPC-2.2.apk` },
+  { id: "nova", name: "NOVA", href: appFile(DOWNLOADS.nova) },
+  { id: "mycloudpc", name: "My Cloud PC", href: appFile(DOWNLOADS.myCloudPc) },
   { id: "jarvis", name: "JARVIS Speaker", href: `${BASE}downloads/jarvis-speaker/JARVIS-Speaker-1.1.apk` },
-  { id: "jarvis-windows", name: "JARVIS for Windows", href: `${BASE}downloads/jarvis-speaker/JARVIS-Speaker-Windows-Setup.exe` },
+  { id: "jarvis-windows", name: "JARVIS for Windows", href: appFile(DOWNLOADS.jarvisWindows) },
 ];
 
 /** Everything that opens in the browser. */

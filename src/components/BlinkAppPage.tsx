@@ -6,12 +6,13 @@ import shotGym from "@/assets/blink/gym.jpg";
 
 import { cover } from "@/lib/covers";
 import SceneGlow from "./SceneGlow";
+import { appFile, DOWNLOADS } from "@/lib/downloads";
 import Scene from "./Scene";
 import LiveSprite from "./LiveSprite";
 import bg from "@/assets/art/bg-bl1nk.webp";
 import bgMd from "@/assets/art/bg-bl1nk-md.webp";
 
-const APK_URL = `${import.meta.env.BASE_URL}downloads/BL1NK.apk`;
+const APK_URL = appFile(DOWNLOADS.bl1nk);
 const VERSION = "1.5";
 const SIZE = "16.4 MB";
 

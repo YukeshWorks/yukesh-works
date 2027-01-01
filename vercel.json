@@ -57,19 +57,6 @@
       ]
     },
     {
-      "source": "/downloads/BL1NK.apk",
-      "headers": [
-        {
-          "key": "Content-Type",
-          "value": "application/vnd.android.package-archive"
-        },
-        {
-          "key": "Content-Disposition",
-          "value": "attachment; filename=\"BL1NK.apk\""
-        }
-      ]
-    },
-    {
       "source": "/downloads/pulsedeck/(.*)",
       "headers": [
         {
@@ -106,12 +93,12 @@
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-1.9.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.8.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Android-2.8.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.0.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.8.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Android-2.8.apk",
       "permanent": false
     },
     {
@@ -136,37 +123,82 @@
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.3.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.8.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Android-2.8.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.4.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.8.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Android-2.8.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.5.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.8.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Android-2.8.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.6.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.8.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Android-2.8.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.7.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.8.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Android-2.8.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.2.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.8.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Android-2.8.apk",
       "permanent": false
     },
     {
       "source": "/downloads/pulsedeck/PulseDeck-Android-2.1.apk",
-      "destination": "/downloads/pulsedeck/PulseDeck-Android-2.8.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Android-2.8.apk",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/BL1NK.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/BL1NK.apk",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/jarvis-speaker/JARVIS-Speaker-Windows-Setup.exe",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/JARVIS-Speaker-Windows-Setup.exe",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/mycloudpc/MyCloudPC-2.0.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/MyCloudPC-2.0.apk",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/mycloudpc/MyCloudPC-2.1.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/MyCloudPC-2.1.apk",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/mycloudpc/MyCloudPC-2.2.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/MyCloudPC-2.2.apk",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/pulsedeck/PulseDeck-Android-2.8.apk",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Android-2.8.apk",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/pulsedeck/PulseDeck-Extension.zip",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Extension.zip",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/pulsedeck/PulseDeck-Source.zip",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Source.zip",
+      "permanent": false
+    },
+    {
+      "source": "/downloads/pulsedeck/PulseDeck-Windows-Setup.exe",
+      "destination": "https://github.com/YukeshWorks/yukesh-works/raw/main/app-files/PulseDeck-Windows-Setup.exe",
       "permanent": false
     }
   ]

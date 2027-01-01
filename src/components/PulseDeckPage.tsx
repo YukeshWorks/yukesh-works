@@ -10,13 +10,13 @@ import popup from "@/assets/pulsedeck/popup.webp";
 import bugs from "@/assets/pulsedeck/bugs.webp";
 import qr from "@/assets/pulsedeck/upi-qr.png";
 
+import { appFile, DOWNLOADS } from "@/lib/downloads";
 import Scene from "./Scene";
 import SceneGlow from "./SceneGlow";
 import CreatureShow from "./CreatureShow";
 import bg from "@/assets/art/bg-pulse.webp";
 import bgMd from "@/assets/art/bg-pulse-md.webp";
 
-const REL = `${import.meta.env.BASE_URL}downloads/pulsedeck/`;
 const UPI_ID = "mailtoyukesh33-1@okicici";
 const UPI_LINK = `upi://pay?pa=${UPI_ID}&pn=Yukesh%20Kumar&tn=Support%20PulseDeck&cu=INR`;
 
@@ -32,11 +32,11 @@ const creatures = [
 const SHOW = [hex, firefly, mech, glitch];
 
 const downloads = [
-  { icon: Monitor, title: "Windows", sub: "Version 2.5 · Windows 10 / 11", file: "PulseDeck-Windows-Setup.exe", note: "Run it, pick a creature, done." },
-  { icon: Chrome, title: "Browser extension", sub: "Chrome, Edge, Brave", file: "PulseDeck-Extension.zip", note: "It flies, hangs and has a home in the corner that keeps the text you copy.", href: `${import.meta.env.BASE_URL}extension/` },
+  { icon: Monitor, title: "Windows", sub: "Version 2.5 · Windows 10 / 11", file: DOWNLOADS.pulseWindows, note: "Run it, pick a creature, done." },
+  { icon: Chrome, title: "Browser extension", sub: "Chrome, Edge, Brave", file: DOWNLOADS.pulseExtension, note: "It flies, hangs and has a home in the corner that keeps the text you copy.", href: `${import.meta.env.BASE_URL}extension/` },
   { icon: Smartphone, title: "Always-On Display", sub: "Android phone app", file: "PulseDeck AOD", note: "Ghost, jellyfish, dragon heart and more, alive on your black screen.", href: `${import.meta.env.BASE_URL}aod/` },
-  { icon: Smartphone, title: "Android", sub: "APK · version 2.8", file: "PulseDeck-Android-2.8.apk", note: "Animated widgets, your own GIFs and images, edge panel and RAM tools." },
-  { icon: Apple, title: "Mac & Linux", sub: "Source + build script", file: "PulseDeck-Source.zip", note: "Unzip and run build_mac.sh (Mac) or run.sh (Linux)." },
+  { icon: Smartphone, title: "Android", sub: "APK · version 2.8", file: DOWNLOADS.pulseAndroid, note: "Animated widgets, your own GIFs and images, edge panel and RAM tools." },
+  { icon: Apple, title: "Mac & Linux", sub: "Source + build script", file: DOWNLOADS.pulseSource, note: "Unzip and run build_mac.sh (Mac) or run.sh (Linux)." },
 ];
 
 const features = [
@@ -69,7 +69,7 @@ const PulseDeckPage = () => {
             and quietly help: unread messages, music, focus and your clipboard.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-5">
-            <a href={REL + "PulseDeck-Windows-Setup.exe"} className="cta"><Download className="h-5 w-5" /> Download for Windows</a>
+            <a href={appFile(DOWNLOADS.pulseWindows)} className="cta"><Download className="h-5 w-5" /> Download for Windows</a>
             <a href="#pd-downloads" className="about-link">All platforms</a>
           </div>
           <CreatureShow images={SHOW} className="pd-show-phone" />
@@ -108,7 +108,7 @@ const PulseDeckPage = () => {
         <h2 id="pd-downloads" className="section-title mt-16 scroll-mt-24">Download</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {downloads.map((d) => (
-            <a key={d.file} href={(d as { href?: string }).href ?? REL + d.file} className="group panel p-5 flex gap-4 transition hover:border-primary/60">
+            <a key={d.file} href={(d as { href?: string }).href ?? appFile(d.file)} className="group panel p-5 flex gap-4 transition hover:border-primary/60">
               <d.icon className="w-7 h-7 shrink-0 text-primary" />
               <div className="min-w-0">
                 <h3 className="font-display text-base font-semibold text-foreground">{d.title} <span className="text-foreground/50 font-normal text-sm">· {d.sub}</span></h3>

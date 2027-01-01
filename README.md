@@ -22,10 +22,10 @@ A personal portfolio and interactive playground for Yukesh Kumar.
 | Phone and PC apps | BL1NK | `mindful-life-hub-62` (private) |
 | Phone and PC apps | PulseDeck, PulseDeck AOD | `android-pulsedeck-widget/`, `android-aod/`, `public/aod/`, `public/extension/` |
 | Phone and PC apps | RingShift | `shuffle-`, branch `ringshift` |
-| Phone and PC apps | DocuFlow | APK in `web-tools/docuflow/`, served by GitHub Pages only |
-| Phone and PC apps | My Gallery | APK in `web-tools/my-gallery/`, served by GitHub Pages only |
-| Phone and PC apps | NOVA | `nova` (private); APK in `web-tools/nova/`, served by GitHub Pages only |
-| Phone and PC apps | My Cloud PC | `mycloudpc` (private), folder `app/`; APK in `public/downloads/mycloudpc/` |
+| Phone and PC apps | DocuFlow | APK in `app-files/` |
+| Phone and PC apps | My Gallery | APK in `app-files/` |
+| Phone and PC apps | NOVA | `nova` (private); APK in `app-files/` |
+| Phone and PC apps | My Cloud PC | `mycloudpc` (private), folder `app/`; APK in `app-files/`; setup files in `public/downloads/mycloudpc/` |
 | Phone and PC apps | Needle Pocket | `oombu`, folder `needle-pocket/` |
 | Tools | Inkdex | `web-tools/inkdex/`; Android project in `oombu` |
 | Tools | Pixelforge | `web-tools/pixelforge/` |
@@ -34,6 +34,8 @@ A personal portfolio and interactive playground for Yukesh Kumar.
 | Games | Orbit Forge, The 9:17, Umbra Duel, Wallop Grumbo, Chrome Dino | `public/` |
 
 ## Hosting
+
+Big app files (APK, EXE, ZIP) go in `app-files/`, not `public/` or `web-tools/`: GitHub Pages limits the whole site to about 1 GB. Buttons link to the copy on GitHub through `src/lib/downloads.ts`. For a new version, replace the file, update its name there, and add the old name to `OLDER`. Each file must be under 100 MB.
 
 The independent hosting target is Vercel, connected to this GitHub repository. `vercel.json` defines the Vite static build and SPA fallback. GitLab Pages configuration is included as an additional option after the repo has been imported into GitLab.
 
