@@ -71,9 +71,10 @@ jobs:
           cp -r web-tools/inkdex web-tools/pixelforge web-tools/docuflow web-tools/my-gallery web-tools/nova web-tools/locker dist/
           # Links shared for older versions now give the current one.
           cp dist/docuflow/DocuFlow-1.3.0.apk dist/docuflow/DocuFlow-1.2.0.apk
-          cp dist/nova/NOVA-2.1.apk dist/nova/NOVA-1.0.apk
-          cp dist/nova/NOVA-2.1.apk dist/nova/NOVA-1.0.1.apk
-          cp dist/nova/NOVA-2.1.apk dist/nova/NOVA-2.0.apk
+          cp dist/nova/NOVA-2.2.apk dist/nova/NOVA-1.0.apk
+          cp dist/nova/NOVA-2.2.apk dist/nova/NOVA-1.0.1.apk
+          cp dist/nova/NOVA-2.2.apk dist/nova/NOVA-2.0.apk
+          cp dist/nova/NOVA-2.2.apk dist/nova/NOVA-2.1.apk
           cp dist/my-gallery/MyGallery-2.4.apk dist/my-gallery/MyGallery-2.0.apk
           cp dist/my-gallery/MyGallery-2.4.apk dist/my-gallery/MyGallery-2.1.apk
           cp dist/my-gallery/MyGallery-2.4.apk dist/my-gallery/MyGallery-2.2.apk
