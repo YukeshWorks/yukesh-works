@@ -1,0 +1,10 @@
+name: livecheck
+on: { push: { branches: [apk-ci], paths: ['.github/workflows/livecheck.yml'] } }
+permissions: { contents: read }
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in https://your-profile-showcase.vercel.app https://yukeshworks.github.io/yukesh-works; do
+            curl -sSL -o f.exe -w "LIVE %{http_code} %{size_download} %{content_type}\n" $u/downloads/pulsedeck/PulseDeck-Windows-Setup.exe; echo "LIVE $(sha256sum f.exe | cut -d' ' -f1) $u"; done
