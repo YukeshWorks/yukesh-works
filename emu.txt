@@ -1,0 +1,40 @@
+Performing Streamed Install
+Success
+ Performing Streamed Install
+Success
+
+tapped |Tap to play
+BEFORE 7:01:30 PM  Speaker report: 127.0.0.1 {"app":"1.1","missed":121,"jumps":9,"err":0,"rtt":1.9,"trim":0,"lag":268.4,"clock":"exact","hiccups":12,"shifts":13,"level":0}
+AFTER 3 NOTIFICATIONS 7:01:50 PM  Speaker report: 127.0.0.1 {"app":"1.1","missed":121,"jumps":9,"err":0,"rtt":1.6,"trim":0,"lag":260,"clock":"exact","hiccups":12,"shifts":13,"level":0}
+call OK
+
+OK
+
+mode ['- mode (internal) = NORMAL', '- mode (external) = NORMAL', 'Audio mode: ']
+DURING CALL 7:02:00 PM  Speaker report: 127.0.0.1 {"app":"1.1","missed":121,"jumps":9,"err":0.1,"rtt":1.6,"trim":0,"lag":260.1,"clock":"exact","hiccups":14,"shifts":18,"level":0}
+AFTER CALL 7:02:10 PM  Speaker report: 127.0.0.1 {"app":"1.1","missed":121,"jumps":13,"err":12,"rtt":1.6,"trim":0,"lag":228.8,"clock":"exact","hiccups":15,"shifts":23,"level":0}
+tapped |Stop
+--- HOST
+music before ['volume is 5']
+tapped Share this phone’s sound|
+tapped Start now|
+after volume key outside the app: ['volume is 0']
+music while sharing ['volume is 0']
+key True
+pieces 161 loudest 15999 worst piece timing 0.39 ms; beep spacing 750.3 699.3 699.8 700.4 702.3 771.3 676.9 698.8 699.6 699.0 (should be 700)
+{"st":{"phones":2,"sound":true,"tap":true,"opened":0,"matching":false,"match":"","v":"host"}}
+
+tapped Match all speakers|
+tapped |Stop
+music after ['volume is 5']
+
+01-01 19:00:59.595  2729  2729 W ziparchive: Unable to open '/data/app/~~IjJjdsODwYkbiigwz5e4tA==/app.yukeshworks.jarvisspeaker-eY5wbejI1Eu7OCXcF_SicQ==/base.dm': No such file or directory
+01-01 19:00:59.595  2729  2729 W ziparchive: Unable to open '/data/app/~~IjJjdsODwYkbiigwz5e4tA==/app.yukeshworks.jarvisspeaker-eY5wbejI1Eu7OCXcF_SicQ==/base.dm': No such file or directory
+01-01 19:01:00.804   520  1750 W InputManager-JNI: Input channel object '565a749 Splash Screen app.yukeshworks.jarvisspeaker (client)' was disposed without first being removed with the input manager!
+01-01 19:01:03.557   520   539 W ziparchive: Unable to open '/data/app/~~IjJjdsODwYkbiigwz5e4tA==/app.yukeshworks.jarvisspeaker-eY5wbejI1Eu7OCXcF_SicQ==/base.dm': No such file or directory
+01-01 19:02:26.480  5861  5861 W ziparchive: Unable to open '/data/app/~~4xvWuEDH6hT1b7mUifMcXQ==/app.yukeshworks.tone-W6LoZkxm9qZqDV9S1T1B3Q==/base.dm': No such file or directory
+01-01 19:02:26.480  5861  5861 W ziparchive: Unable to open '/data/app/~~4xvWuEDH6hT1b7mUifMcXQ==/app.yukeshworks.tone-W6LoZkxm9qZqDV9S1T1B3Q==/base.dm': No such file or directory
+01-01 19:02:27.473   520   539 W ziparchive: Unable to open '/data/app/~~4xvWuEDH6hT1b7mUifMcXQ==/app.yukeshworks.tone-W6LoZkxm9qZqDV9S1T1B3Q==/base.dm': No such file or directory
+01-01 19:02:27.526   520   826 W InputManager-JNI: Input channel object '4246620 Splash Screen app.yukeshworks.tone (client)' was disposed without first being removed with the input manager!
+01-01 19:02:28.424   520   539 W ziparchive: Unable to open '/data/app/~~IjJjdsODwYkbiigwz5e4tA==/app.yukeshworks.jarvisspeaker-eY5wbejI1Eu7OCXcF_SicQ==/base.dm': No such file or directory
+01-01 19:02:50.144   520   539 W ziparchive: Unable to open '/data/app/~~IjJjdsODwYkbiigwz5e4tA==/app.yukeshworks.jarvisspeaker-eY5wbejI1Eu7OCXcF_SicQ==/base.dm': No such file or directory

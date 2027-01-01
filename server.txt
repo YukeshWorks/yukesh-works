@@ -1,0 +1,14 @@
+6:59:29 PM  JARVIS Speaker is on: http://10.1.1.14:8090/?k=1b9661788d
+6:59:29 PM  Listening
+6:59:29 PM  CMD unmute
+7:01:09 PM  Speaker joined: 127.0.0.1 (1 on)
+7:01:09 PM  CMD mute
+7:01:20 PM  Speaker report: 127.0.0.1 {"app":"1.1","missed":16,"jumps":8,"err":26.6,"rtt":2.3,"trim":0,"lag":255.2,"clock":"exact","hiccups":12,"shifts":12,"level":0}
+7:01:30 PM  Speaker report: 127.0.0.1 {"app":"1.1","missed":121,"jumps":9,"err":0,"rtt":1.9,"trim":0,"lag":268.4,"clock":"exact","hiccups":12,"shifts":13,"level":0}
+7:01:40 PM  Speaker report: 127.0.0.1 {"app":"1.1","missed":121,"jumps":9,"err":0.1,"rtt":1.9,"trim":0,"lag":263,"clock":"exact","hiccups":12,"shifts":13,"level":0}
+7:01:50 PM  Speaker report: 127.0.0.1 {"app":"1.1","missed":121,"jumps":9,"err":0,"rtt":1.6,"trim":0,"lag":260,"clock":"exact","hiccups":12,"shifts":13,"level":0}
+7:02:00 PM  Speaker report: 127.0.0.1 {"app":"1.1","missed":121,"jumps":9,"err":0.1,"rtt":1.6,"trim":0,"lag":260.1,"clock":"exact","hiccups":14,"shifts":18,"level":0}
+7:02:10 PM  Speaker report: 127.0.0.1 {"app":"1.1","missed":121,"jumps":13,"err":12,"rtt":1.6,"trim":0,"lag":228.8,"clock":"exact","hiccups":15,"shifts":23,"level":0}
+7:02:20 PM  Speaker report: 127.0.0.1 {"app":"1.1","missed":191,"jumps":14,"err":0,"rtt":1.6,"trim":0,"lag":258.4,"clock":"exact","hiccups":16,"shifts":25,"level":0}
+7:02:24 PM  Speaker left: 127.0.0.1 code 1006  (0 on)
+7:02:24 PM  CMD unmute
