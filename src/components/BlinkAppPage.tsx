@@ -13,12 +13,12 @@ import bg from "@/assets/art/bg-bl1nk.webp";
 import bgMd from "@/assets/art/bg-bl1nk-md.webp";
 
 const APK_URL = appFile(DOWNLOADS.bl1nk);
-const VERSION = "1.22";
+const VERSION = "1.23";
 const SIZE = "24.4 MB";
 
 const features = [
   { art: "plan", tab: "Plan", title: "Your day, in focus", text: "Schedule, college timetable, calendar and reminders that open at the camera, over any app." },
-  { art: "eyes", tab: "Mood", title: "Living eyes", text: "Two eyes live beside your camera. They dance to music, follow the plane in airplane mode and get sleepy at bedtime." },
+  { art: "eyes", tab: "Mood", title: "Living eyes", text: "Two eyes live at the top of your screen. Move and resize them. They dance to music, follow the plane in airplane mode and get sleepy at bedtime." },
   { art: "gym", tab: "Body", title: "Gym, food, sleep", text: "Workout library, meals, water and sleep tracking with gentle nudges." },
   { art: "buddy", tab: "Guard", title: "Study guard", text: "Start 25 minutes. Open Instagram and the eyes stare at you, then get angry. Pass your daily limit and a girl breaks the screen." },
 ];
@@ -63,7 +63,7 @@ const BlinkAppPage = () => (
           <div className="mt-5 grid gap-4 text-[15px] text-foreground/80">
             <div className="flex gap-3"><Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> Android 8.0 or newer.</div>
             <div className="flex gap-3"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> Installing outside the Play Store: open the file, then allow "Install unknown apps" for your browser when Android asks.</div>
-            <div className="flex gap-3"><Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> Tap the eyes to see today or start studying.</div>
+            <div className="flex gap-3"><Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> Tap the eyes to see today or start studying. Move them in Alerts.</div>
             <div className="flex gap-3"><RefreshCw className="mt-0.5 h-5 w-5 shrink-0 text-primary" /> Have the older BL1NK? This one installs beside it as "BL1NK Island". To keep your data: Download all data in the old app, then Upload data in the new one.</div>
           </div>
         </div>
