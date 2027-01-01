@@ -27,6 +27,10 @@ for s, n in ((0.9, "fly comes"), (0.75, "caught"), (0.5, "spider comes"), (0.7, 
 T = 4.0 + run(20, lambda: not b.life.active); print("stored", len(P.inside()) == 1, "whole trip %.1f s" % T); pic("stored")
 for x in texts[1:]: P.add_clip(("text", x))
 run(1.8); pic("four at once"); im = QImage(40, 30, QImage.Format_RGB32); im.fill(7); P.add_clip(("image", im)); run(40, lambda: not b.life.active and not b.life.flies); print("all stored", len(P.inside()), len(P.clips), "left", len(b.life.flies)); pic("all stored")
+L = b.life; q = [L.gaps[n["gap"]] for n in L.nest]; mm = P.icon_spot(); near = min(math.hypot(u[0] - v[0], u[1] - v[1]) for i, u in enumerate(q) for v in q[:i]) if len(q) > 1 else 0
+print("in gaps", len(L.nest), "different gaps", len(set(q)) == len(q), "nearest two %.0f px, cocoon %.0f px" % (near, L.mini()), "off the main one", all(math.hypot(u[0] - mm[0], u[1] - mm[1]) > L.mini() + 10 for u in q))
+for k in range(4): P.clips.append(("text", "more %d" % k))
+run(2.5); print("ten things:", len(P.clips), "in gaps", len(L.nest)); pic("ten"); del P.clips[-4:]; run(1); print("deleted ones go", len(L.nest))
 P.add_clip(("text", texts[0])); print("old one again: no fly", len(b.life.flies) == 0)
 # the mouse
 g = b.grect(); now = [100.0]

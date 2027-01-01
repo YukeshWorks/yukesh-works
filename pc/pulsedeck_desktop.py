@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUNDLE = getattr(sys, "_MEIPASS", HERE)
 ASSETS = os.path.join(BUNDLE, "assets")
 APPDIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else HERE
-VERSION = "2.4.0"
+VERSION = "2.5.0"
 DATADIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "PulseDeck")
 os.makedirs(DATADIR, exist_ok=True)
 CFG = os.path.join(DATADIR, "settings.json")            # survives updates / reinstalls
@@ -790,7 +790,7 @@ class Buddy(QWidget):
             dx_, dy_, ro_, wi_, ta_ = self.dance_pose(box, top); fy_ = cy + (0 if top else box * 0.42)
             D = QTransform(); D.translate(cx + dx_, fy_ + dy_); D.rotate(ro_); D.scale(wi_, ta_); D.translate(-cx, -fy_)
         # spider web in its corner (breakable, self-built, styled per skin)
-        p.save(); self.draw_web(p, cx, cy, box); p.restore(); p.save(); self.life.draw_lines(p); self.life.draw_flies(p); p.restore(); p.save()
+        p.save(); self.draw_web(p, cx, cy, box); p.restore(); p.save(); self.life.draw_nest(p); self.life.draw_lines(p); self.life.draw_flies(p); p.restore(); p.save()
         if not lf and self.mode in ("pulse", "hex", "happy", "angry") and self.cfg.get("skin") not in NO_WEB_SKINS + ("centi",):
             p.setPen(QPen(QColor(220, 230, 235, 110), 1.1)); at = QPointF(cx, cy - box * 0.38)        # its silk always ends on the spider
             if top:                                     # walking: it runs on a line between where it hung and where it will hang

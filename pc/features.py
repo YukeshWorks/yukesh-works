@@ -255,7 +255,7 @@ class PocketIcon(QWidget):
         col = {"glitch": QColor(168, 92, 255), "mech": QColor(255, 73, 62), "mech2": QColor(255, 73, 62)}.get(sk, QColor(124, 242, 198))
         sway = math.sin(t * 1.6) * 2; cx = 13 + sway; big = 1.18 if (self.drag_over or self.underMouse()) else 1.0
         q = max(0.0, 1 - (t - self.pop) / 0.6) if self.pop else 0.0; big *= 1 + 0.2 * math.sin((1 - q) * 9) * q        # a little gulp when something new is put in
-        self.minis(p, t); p.translate((self.width() - 26) / 2, 0)
+        p.translate((self.width() - 26) / 2, 0)
         if sk == "centi": return self.paint_nest(p, t, big)
         if sk in ("firefly", "beetle", "volt"):
             p.fillRect(QRect(0, 0, 26, 38), QColor(0, 0, 0, 1)); self.partner.b.creature_obj().draw_home(p, 0, 2, 26 * big, t, 1, 1)
@@ -283,16 +283,6 @@ class PocketIcon(QWidget):
         """Middle of the cocoon on the screen."""
         from PySide6.QtCore import QPoint
         return self.mapToGlobal(QPoint(self.width() // 2, self.height() // 2 if self.width() == self.height() else 24))
-
-    def minis(self, p, t):
-        """Every copied thing hangs under the main cocoon as a small cocoon of its own."""
-        from weblife import cocoon, look
-        if self.height() < 50: return
-        own = self.partner.inside()[:6]; x0 = self.width() / 2
-        for i, it in enumerate(own):
-            a = (i - (len(own) - 1) / 2); x = x0 + a * 8.2 + math.sin(t * 1.6 + i) * 1.2; y = 48 - abs(a) * 3.2 + (i % 2) * 2
-            p.setPen(QPen(QColor(220, 235, 235, 130), 0.8)); p.drawLine(QPointF(x0 + a * 2, 30), QPointF(x, y - 5))
-            p.setPen(Qt.NoPen); p.setBrush(QColor(0, 0, 0, 1)); p.drawRect(QRectF(x - 5, y - 8, 10, 16)); cocoon(p, x, y, 13, look(it))
 
     def paint_nest(self, p, t, big):
         """Centipede version of the pocket: a small burrow nest with glowing amber eggs (badge = item count)."""
@@ -473,7 +463,7 @@ class Partner(QObject):
         self.notion = NotionSync(buddy); self.qnote = QuickNote(self); self.hk_prev = False
         self.favs = self._load_favs()          # starred text clips: never drop out
         self.panel = ClipPanel(self); self.icon = PocketIcon(self)
-        self.b.life.store = self.stored; self.b.life.home = self.icon_spot
+        self.b.life.store = self.stored; self.b.life.home = self.icon_spot; self.b.life.items = self.inside; self.b.life.same = self._same
         if not self.b.cfg.get("cocoon_in_web"): self.b.cfg["cocoon_in_web"] = True; self.b.cfg["home_at"] = "web"        # the main cocoon lives in the web now (it can still be dragged away)
         self.notify = NotifyWatcher(self); self.media = Media(); self.mbar = MediaBar(self); self.meter = None; self.mbar_t = 0; self.beat_prev = 0; self.dance_t = 0
         self.sync_t = QTimer(self, timeout=lambda: threading.Thread(target=self.notion.flush, daemon=True).start()); self.sync_t.start(5 * 60 * 1000)
