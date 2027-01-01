@@ -84,8 +84,10 @@ sh('appops set app.pulsedeck GET_USAGE_STATS allow');tap('Last used');page('c_re
 tap('Back');page('b_back')
 for t,n in(('Free up memory','d_ram'),('Duplicate files','d_dup'),('Internet speed','d_net'),('Bluetooth and side panel','d_side'),('Phone status widget','d_status')):
     ok=tap(t,2);page(n,4);log(n,ok);sh('input keyevent BACK');time.sleep(2)
-    if n=='d_side':
-        sh('am start -n app.pulsedeck/.SideHub') ;sh('input swipe 540 1900 540 500 400');page('d_side2',3);sh('input keyevent BACK')
+sh('appops set app.pulsedeck SYSTEM_ALERT_WINDOW allow');sh('pm grant app.pulsedeck android.permission.BLUETOOTH_CONNECT');sh('am start -n app.pulsedeck/.SideHub')
+time.sleep(3);log('panel on',tap('Turn on side panel',2));time.sleep(4);page('g_panel',3);sh('input keyevent HOME');time.sleep(3)
+for y in(1100,900,1300,700): sh(f'input swipe 1076 {y} 600 {y} 250');time.sleep(2);shot(f'g_edge{y}')
+sh('am start -n app.pulsedeck/.Dashboard');time.sleep(4);tap('Bluetooth and side panel',2);time.sleep(3);tap('Turn off side panel',2);tap('Preview Stickman',2);page('g_prev',3);sh('am stopservice app.pulsedeck/.EdgePanelService')
 sh('am start -S -n app.pulsedeck/.Dashboard');time.sleep(6);tap('Change animation');page('e_choose',8)
 tap('Creatures');page('e_creatures',9);tap('Storm Bat');page('e_storm',5);tap('Adjust');page('e_adjust',3);tap('Show memory, battery and storage');page('e_info',5)
 tap('More options');sh('input swipe 540 1900 540 900 400');page('e_more',3);sh('input swipe 540 1900 540 500 400');page('e_more2',3)
