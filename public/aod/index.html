@@ -230,16 +230,16 @@ footer{margin-top:20px;text-align:center;color:var(--dim);font-size:12px}
   <div class="dock"><button class="go" id="start">Start Always-On</button></div>
 </div>
 
-<script src="../aod/pen.js?59"></script>
-<script src="../aod/hd.js?59"></script>
-<script src="../aod/home.js?59"></script>
-<script src="../aod/px.js?59"></script>
-<script src="../aod/light.js?59"></script>
-<script src="../aod/bugs.js?59"></script>
-<script src="../aod/crew.js?59"></script>
-<script src="../aod/ronin.js?59"></script>
-<script src="../aod/bats.js?59"></script>
-<script src="../aod/valka.js?59"></script>
+<script src="../aod/pen.js?60"></script>
+<script src="../aod/hd.js?60"></script>
+<script src="../aod/home.js?60"></script>
+<script src="../aod/px.js?60"></script>
+<script src="../aod/light.js?60"></script>
+<script src="../aod/bugs.js?60"></script>
+<script src="../aod/crew.js?60"></script>
+<script src="../aod/ronin.js?60"></script>
+<script src="../aod/bats.js?60"></script>
+<script src="../aod/valka.js?60"></script>
 <script>
 "use strict";
 // ---------- settings ----------
@@ -1326,10 +1326,12 @@ let last=performance.now(),shift={x:0,y:0,tx:0,ty:0},shiftT=0,shiftN=0;
 // Pace. Every picture costs battery, so it is smooth when somebody is looking and calm the rest of the time.
 // 30 a second for the first 15 seconds and after a touch, a notification or a pick-up, then 20, then 15; 12 while asleep or when the battery is low.
 let STEP=1000/30,due=0,dev=null,lively=0;const stir=()=>{lively=performance.now()};
-const pace=now=>{const q=(now-lively)/1000;return 1000/(q<15||S.smooth?30:st.sleepy||st.level!=null&&st.level<.2&&!st.charging?12:q<120?20:15)};
+// The phone app says when the phone itself is hot (0 normal, 1 warm, 2 hot): fewer pictures until it has cooled, nothing else changes.
+let heat=0;window.phoneHeat=n=>{heat=n};
+const pace=now=>{const q=(now-lively)/1000;return 1000/Math.min(heat>1?10:heat?15:30,q<15||S.smooth?30:st.sleepy||st.level!=null&&st.level<.2&&!st.charging?12:q<120?20:15)};
 const wake=()=>requestAnimationFrame(frame);
 function frame(now){
-  if(running){STEP=pace(now);const lag=now-due;if(lag<-6){if(performance.now()<due-8){next();return}due+=STEP;now=due-STEP}else due=now+STEP-(lag<=7?lag:0);next()}else{due=now;wake()}
+  if(running){STEP=pace(now);const lag=now-due;if(lag<-6){if(performance.now()<due-8){next();return}due+=STEP;now=due-STEP}else due=now+STEP-(lag<=7?lag:0);next()}else{STEP=1000/30;if(now<due-6){next();return}due=now+STEP;next();if(window.PD&&PD.exit)return}   // on the lock screen the menu behind is never drawn
   const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;
   if(dev&&S.dev){const a=performance.now();paint(dt);dev(now,performance.now()-a)}else paint(dt)}
 function next(){const w=due-performance.now()-5;w>2?setTimeout(wake,w):wake()}
@@ -1484,7 +1486,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){if(es){es.
 let es=null;function ntfyConnect(){if(es){es.close();es=null}if(!S.ntfyOn||document.hidden)return;try{es=new EventSource("https://ntfy.sh/"+S.ntfyTopic+"/sse");es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==="message")notify(m.message||m.title||"")}catch(_){}}}catch(_){}}
 $("ntfyOn").onchange=e=>{S.ntfyOn=e.target.checked;save();ntfyConnect()};ntfyConnect();
 $("ntfyTest").onclick=()=>{if(!S.ntfyOn){S.ntfyOn=true;$("ntfyOn").checked=true;save();ntfyConnect()}fetch("https://ntfy.sh/"+S.ntfyTopic,{method:"POST",body:"WhatsApp"}).then(()=>toast("Sent a test alert — watch the preview")).catch(()=>toast("Couldn't reach ntfy. Check your internet."))};
-const VER="59";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
+const VER="60";async function fresh(){try{const g=await navigator.serviceWorker.getRegistration();if(g){const c=new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});setTimeout(r,9000)});await g.update();if(g.installing||g.waiting)await c}}catch(e){}location.reload()}
 function checkVer(){fetch("../aod/ver.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(v=>{if(v.trim()&&v.trim()!==VER&&sessionStorage.getItem("pdv")!==v.trim()){sessionStorage.setItem("pdv",v.trim());fresh()}}).catch(()=>{})}
 checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!running)checkVer()});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("../aod/sw.js").catch(()=>{});
