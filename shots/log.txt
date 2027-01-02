@@ -1,62 +1,29 @@
-install 2.8 l
+Performing Streamed Install
 Success
-ACTIVITY app.pulsedeck/.WidgetStudio 18ebb77 pid=5633 userId=0 uid=10192 displayId=0(type=INTERNAL)
-pin (831, 2253)
-2.8 widget 8/8
-UPDATE: ll
-Success  ['versionCode=20', 'versionName=3.0']
-old widget still moving 8/8
-home moving 6/6
-resolve ['priority=0', 'preferredOrder=0', 'match=0x108000', 'specificIndex=-1', 'isDefault=false', 'app.pulsedeck/.Dashboard']
-tap Apps (569, 1492)
-tap Last used (942, 207)
-tap Cancel (713, 1379)
-found (611, 530)
-tap Last used (942, 207)
-tap Back (84, 207)
-tap Free up memory (569, 1761)
-d_ram True
-tap Duplicate files (569, 1903)
-d_dup True
-tap Internet speed (569, 2045)
-d_net True
-tap Bluetooth and side panel (569, 2187)
-d_side True
-tap Phone status widget (569, 2319)
-d_status True
-tap Turn on side panel (540, 1413)
-panel on True
-tap Turn off side panel (540, 1413)
-tap Preview Stickman (540, 1820)
-tap Change animation (540, 603)
-tap Creatures (300, 1093)
-tap Storm Bat (665, 1294)
-tap Adjust (783, 948)
-tap Show memory, battery and storage (540, 1559)
-tap More options (540, 1717)
-tap Add to home screen (540, 2229)
-pin (831, 2253)
-new widget moving 8/8
-tap Spiders (91, 1093)
-tap Pixel (850, 1093)
-tap Water tank (917, 1294)
-tap Adjust (783, 948)
-tap Choose (296, 948)
-tap Mine (983, 1093)
-tap Add your own* (162, 1294)
-tap Phone status widget (569, 2319)
-tap Add to home screen (540, 1165)
-pin status (831, 2253)
-tap Apps (539, 1862)
-after the timer 7/8
-after screen off 8/8
-warn 01-01 22:23:12.251  6341  6563 I PulseDeck: widgets restarted, saver true
-01-01 22:25:12.906   521  2572 D CoreBackPreview: Window{a19ef8c u0 PulseDeck side panel}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1fca424, mPriority=0, mIsAnimationCallback=false}
-01-01 22:25:31.726   521  2577 I InputDispatcher: Channel [Gesture Monitor] edge-swipe (server) is stealing touch from [a19ef8c PulseDeck side panel (server), [Gesture Monitor] swipe-up (server)]
-01-01 22:25:56.327   521   599 D CoreBackPreview: Window{a19ef8c u0 PulseDeck side panel}: Setting back callback null
-01-01 22:25:56.328   521   599 W InputManager-JNI: Input channel object 'a19ef8c PulseDeck side panel (client)' was disposed without first being removed with the input manager!
-01-01 22:27:36.401  7397  7693 I PulseDeck: widgets restarted, saver false
-01-01 22:28:16.246  7397  7890 I PulseDeck: widgets restarted, saver true
-01-01 22:30:14.383  8162  8344 I PulseDeck: widgets restarted, saver false
-
+1.5 over 1.4 Performing Streamed Install
+Success
+restarting adbd as root
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="asked" value="1" />
+    <boolean name="seen" value="true" />
+    <boolean name="on" value="true" />
+</map>
+['versionName=1.5']
+first 12 s after lock, CPU seconds {'surfaceflinger': 0.5, 'com.yukeshworks.pulsedeckaod': 8.2, 'com.google.android.webview': 0.6}
+1_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+normal 30C {'surfaceflinger': 1.8, 'com.yukeshworks.pulsedeckaod': 76.7, 'com.google.android.webview': 4.5}
+41C ['lock: ok', 'heat 1 at 41.0']
+warm 41C {'surfaceflinger': 2.1, 'com.yukeshworks.pulsedeckaod': 48.5, 'com.google.android.webview': 4.3}
+39C (stays warm) ['lock: ok', 'heat 1 at 41.0']
+38C (normal again) ['heat 1 at 41.0', 'heat 0 at 38.0']
+44C ['heat 0 at 38.0', 'heat 2 at 44.0']
+hot 44C {'surfaceflinger': 1.8, 'com.yukeshworks.pulsedeckaod': 40.8, 'com.google.android.webview': 3.0}
+2 | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+30C ['heat 2 at 44.0', 'heat 0 at 30.0']
+thermal service 
+['heat 0 at 30.0', 'heat 2 at 30.0']
+['heat 2 at 30.0', 'heat 0 at 30.0']
+48C ['heat 0 at 30.0', 'lock: hot']
+3_toohot | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
 crash 
