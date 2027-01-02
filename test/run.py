@@ -61,9 +61,21 @@ def heat(t): sh(f'dumpsys battery set temp {t}');time.sleep(6);return [l.split('
 log(re.findall(r'versionName=\S+',sh(f'dumpsys package {A}'))[:1])
 def measure(n,w=30):
     a,t0=cpu(),time.time();time.sleep(w);b=cpu();t=time.time()-t0;log(n,{k:round((b[k]-a.get(k,0))/t,1) for k in b})
-sh('dumpsys battery set temp 300');power(1);a,t0=cpu(),time.time();time.sleep(12);b=cpu();log('first 12 s after lock, CPU seconds',{k:round((b[k]-a.get(k,0))/100,1) for k in b});state('1_AOD');measure('normal 30C')
-log('41C',heat(410));measure('warm 41C');log('39C (stays warm)',heat(390));log('38C (normal again)',heat(380));log('44C',heat(440));measure('hot 44C');shot('2_hot');state('2')
-log('30C',heat(300));log('thermal service',sh('cmd thermalservice override-status 2'));time.sleep(4);log(heat(300));sh('cmd thermalservice override-status 0');time.sleep(4);log(heat(301))
-log('48C',heat(480));time.sleep(3);state('3_toohot');sh('dumpsys battery set temp 300')
-unlock_all();sh(f'am start -n {A}/.SetupActivity');time.sleep(5);shot('4_setup')
-log('crash',sh('logcat -d -b crash')[-2000:])
+
+def threads(n,w=20):
+    def g():
+        o={}
+        for p,nm in procs():
+            for l in sh(f'for t in /proc/{p}/task/*; do cat $t/stat; done').splitlines():
+                try:
+                    k=l[l.index('(')+1:l.rindex(')')];f=l.rsplit(')',1)[1].split();o[(l.split()[0],nm[-12:]+':'+k)]=int(f[11])+int(f[12])
+                except Exception: pass
+        return o
+    def fr(): return int((re.findall(r'Total frames rendered: (\d+)',sh(f'dumpsys gfxinfo {A}')) or [0])[0])
+    a,f0,t0=g(),fr(),time.time();time.sleep(w);b,f1=g(),fr();t=time.time()-t0;r={}
+    for k,v in b.items(): r[k[1]]=r.get(k[1],0)+v-a.get(k,v)
+    log(n,'view frames/s',round((f1-f0)/t,1),sorted(((k,round(v/t,1)) for k,v in r.items() if v/t>.4),key=lambda x:-x[1])[:12])
+def heat(t): sh(f'dumpsys battery set temp {t}');time.sleep(6)
+sh('dumpsys battery set temp 300');power(14);threads('30 fps');heat(410);threads('15 fps');heat(440);threads('10 fps');shot('1_AOD')
+heat(480);threads('dark')
+log('crash',sh('logcat -d -b crash')[-500:])
