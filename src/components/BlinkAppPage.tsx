@@ -13,12 +13,12 @@ import bg from "@/assets/art/bg-bl1nk.webp";
 import bgMd from "@/assets/art/bg-bl1nk-md.webp";
 
 const APK_URL = appFile(DOWNLOADS.bl1nk);
-const VERSION = "1.24";
-const SIZE = "24.4 MB";
+const VERSION = "1.31";
+const SIZE = "24.5 MB";
 
 const features = [
   { art: "plan", tab: "Plan", title: "Your day, in focus", text: "Schedule, college timetable, calendar and reminders that open at the camera, over any app." },
-  { art: "eyes", tab: "Mood", title: "Living eyes", text: "Two eyes live at the top of your screen. Move and resize them. They dance to music, follow the plane in airplane mode and get sleepy at bedtime." },
+  { art: "eyes", tab: "Mood", title: "Living eyes", text: "Two eyes live at the top of your screen. Move and resize them. They follow your tilt, like to be held, and now and then melt into a tiny helper who breaks things." },
   { art: "gym", tab: "Body", title: "Gym, food, sleep", text: "Workout library, meals, water and sleep tracking with gentle nudges." },
   { art: "buddy", tab: "Guard", title: "Study guard", text: "Start 25 minutes. Open Instagram and the eyes stare at you, then get angry. Pass your daily limit and a girl breaks the screen." },
 ];
