@@ -10,20 +10,8 @@ restarting adbd as root
     <boolean name="on" value="true" />
 </map>
 ['versionName=1.5']
-first 12 s after lock, CPU seconds {'surfaceflinger': 0.5, 'com.yukeshworks.pulsedeckaod': 8.2, 'com.google.android.webview': 0.6}
-1_AOD | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
-normal 30C {'surfaceflinger': 1.8, 'com.yukeshworks.pulsedeckaod': 76.7, 'com.google.android.webview': 4.5}
-41C ['lock: ok', 'heat 1 at 41.0']
-warm 41C {'surfaceflinger': 2.1, 'com.yukeshworks.pulsedeckaod': 48.5, 'com.google.android.webview': 4.3}
-39C (stays warm) ['lock: ok', 'heat 1 at 41.0']
-38C (normal again) ['heat 1 at 41.0', 'heat 0 at 38.0']
-44C ['heat 0 at 38.0', 'heat 2 at 44.0']
-hot 44C {'surfaceflinger': 1.8, 'com.yukeshworks.pulsedeckaod': 40.8, 'com.google.android.webview': 3.0}
-2 | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
-30C ['heat 2 at 44.0', 'heat 0 at 30.0']
-thermal service 
-['heat 0 at 30.0', 'heat 2 at 30.0']
-['heat 2 at 30.0', 'heat 0 at 30.0']
-48C ['heat 0 at 30.0', 'lock: hot']
-3_toohot | screen ['Awake'] | top ['com.yukeshworks.pulsedeckaod/.AodActivity'] | locked ['true', 'true']
+30 fps view frames/s 18.6 [('pulsedeckaod:Chrome_InProcGp', 44.5), ('pulsedeckaod:RenderThread', 16.0), ('ssService0:0:CrRendererMain', 4.2), ('pulsedeckaod:ks.pulsedeckaod', 2.6), ('ssService0:0:Compositor', 1.9), ('rfaceflinger:surfaceflinger', 1.7), ('pulsedeckaod:Chrome_IOThread', 1.0), ('pulsedeckaod:VizWebView', 0.9), ('ssService0:0:Chrome_ChildIOT', 0.9)]
+15 fps view frames/s 14.9 [('pulsedeckaod:Chrome_InProcGp', 26.1), ('pulsedeckaod:RenderThread', 12.1), ('pulsedeckaod:ks.pulsedeckaod', 3.5), ('ssService0:0:CrRendererMain', 3.3), ('ssService0:0:Compositor', 1.9), ('rfaceflinger:surfaceflinger', 1.2), ('pulsedeckaod:Chrome_IOThread', 1.0), ('pulsedeckaod:VizWebView', 0.8), ('ssService0:0:Chrome_ChildIOT', 0.8), ('rfaceflinger:binder:398_1', 0.7), ('rfaceflinger:TimerDispatch', 0.5)]
+10 fps view frames/s 10.0 [('pulsedeckaod:Chrome_InProcGp', 27.0), ('pulsedeckaod:RenderThread', 7.6), ('pulsedeckaod:ks.pulsedeckaod', 2.6), ('ssService0:0:CrRendererMain', 2.5), ('ssService0:0:Compositor', 1.2), ('rfaceflinger:surfaceflinger', 1.0), ('pulsedeckaod:Chrome_IOThread', 0.8), ('rfaceflinger:binder:398_2', 0.6), ('pulsedeckaod:VizWebView', 0.5), ('ssService0:0:Chrome_ChildIOT', 0.5)]
+dark view frames/s 0.0 []
 crash 
