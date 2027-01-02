@@ -48,7 +48,7 @@ public class AodActivity extends Activity {
       @JavascriptInterface public String stats() { return Stats.json(AodActivity.this); }
       @JavascriptInterface public String cam() { return Camera.find(AodActivity.this); }
       @JavascriptInterface public void exit() { ui.post(() -> unlock()); }
-      @JavascriptInterface public void ready() { ui.post(() -> { if (web != null) { clock.setVisibility(View.GONE); web.setAlpha(1f); } }); }
+      @JavascriptInterface public void ready() { ui.post(() -> { if (web != null) { clock.setVisibility(View.GONE); web.setAlpha(1f); ready = true; tellHeat(); } }); }
     }, "PD");
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !MainActivity.ours(r.getUrl()); }
@@ -66,9 +66,23 @@ public class AodActivity extends Activity {
     PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
     if (pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) pocket = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "pulsedeck:pocket");
     int m = Prefs.minutes(this); if (m > 0) ui.postDelayed(this::rest, m * 60000L);
-    level = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (!isInitialStickyBroadcast() && !Prefs.powerOk(AodActivity.this)) rest(); } };
+    level = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (!isInitialStickyBroadcast() && !Prefs.powerOk(AodActivity.this)) { rest(); return; } warmth(i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f); } };
+    if (Build.VERSION.SDK_INT >= 29) { PowerManager.OnThermalStatusChangedListener l = s2 -> { if (!ended) { status = s2; warmth(degrees); } }; thermal = l; pm.addThermalStatusListener(getMainExecutor(), l); }
     registerReceiver(level, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));      // told by the phone, instead of asking every minute
   }
+
+  private boolean ready;
+  private int heat, status;      // 0 normal, 1 warm, 2 hot
+  private float degrees;
+  private Object thermal;
+
+  /** Warm from 40 degrees, hot from 43. It has to cool by 1.5 degrees before it counts as better, so it does not flicker between the two. */
+  private void warmth(float d) {
+    degrees = d; int h = d >= 43f || heat == 2 && d >= 41.5f ? 2 : d >= 40f || heat >= 1 && d >= 38.5f ? 1 : 0;
+    h = Math.max(h, status >= 2 ? 2 : status); if (d >= 47f || status >= 4) { Prefs.last(this, "hot"); rest(); return; }      // too hot for anything: let the phone sleep
+    if (h != heat) { heat = h; android.util.Log.i("PulseDeckAOD", "heat " + h + " at " + d); tellHeat(); }
+  }
+  private void tellHeat() { if (ready && web != null) web.evaluateJavascript("window.phoneHeat&&phoneHeat(" + heat + ")", null); }
 
   private void light(float v) { WindowManager.LayoutParams p = getWindow().getAttributes(); p.screenBrightness = v; getWindow().setAttributes(p); }
 
@@ -140,6 +154,7 @@ public class AodActivity extends Activity {
   @Override protected void onPause() { up = false; if (web != null) web.onPause(); if (pocket != null && pocket.isHeld()) pocket.release(); super.onPause(); }
   @Override protected void onDestroy() {
     ui.removeCallbacksAndMessages(null); if (level != null) { unregisterReceiver(level); level = null; } if (live == this) live = null;
+    if (Build.VERSION.SDK_INT >= 29 && thermal != null) { ((PowerManager) getSystemService(POWER_SERVICE)).removeThermalStatusListener((PowerManager.OnThermalStatusChangedListener) thermal); thermal = null; }
     if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy();
   }
 }

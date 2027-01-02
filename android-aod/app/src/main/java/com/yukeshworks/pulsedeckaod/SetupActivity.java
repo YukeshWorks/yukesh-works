@@ -67,6 +67,7 @@ public class SetupActivity extends Activity {
       case "ok": a = "Working ✓"; d = "It opened the last time you locked the phone" + when + "."; c = ACC; break;
       case "blocked": a = "Your phone blocked it" + when; d = "Tap here, then allow Autostart and anything about pop-ups or opening in the background."; break;
       case "battery": a = "Skipped last time" + when; d = Prefs.chargeOnly(this) ? "The phone wasn't charging, and you chose Only while charging." : "The battery was at 15% or less."; break;
+      case "hot": a = "Your phone was very hot" + when; d = "The AOD went dark so the phone could cool down."; break;
       case "call": a = "Skipped last time" + when; d = "You were on a call."; break;
       case "awake": a = "Skipped last time" + when; d = "The screen came on again too quickly."; break;
       default: a = "Try it now"; d = "Press the power button to lock your phone. The AOD comes up about a second later.";
